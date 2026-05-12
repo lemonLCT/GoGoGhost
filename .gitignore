@@ -161,6 +161,10 @@ InitTestScene*.unity*
 CLAUDE.md
 .claude.json
 
+# Claude Code 
+/[Aa]ssets/**/README.md
+/[Aa]ssets/**/README.md.meta
+
 # Gemini CLI / assistant context
 GEMINI.md
 .gemini/
