@@ -35,7 +35,10 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
             return;
         }
 
+        float previousHealth = currentHealth;
         currentHealth = Mathf.Max(0f, currentHealth - damage);
+        float actualDamage = previousHealth - currentHealth;
+        Debug.Log($"Enemy {name} took {actualDamage} damage. Health: {currentHealth}/{maxHealth}", this);
         OnDamaged(damage);
 
         if (currentHealth <= 0f)
