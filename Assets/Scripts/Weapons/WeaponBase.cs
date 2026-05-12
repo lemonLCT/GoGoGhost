@@ -18,10 +18,17 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     [Header("Fire Rate")]
     [SerializeField, Min(0.01f)] private float shotsPerSecond = 4f;
 
+    [Header("Recoil")]
+    [SerializeField, Min(0f)] private float recoilImpulse = 0f;
+
     private bool isFireHeld;
     private bool hasFiredSincePressed;
     private float nextFireTime;
     private float nextChargeTime;
+    private bool hasRecoilOriginPosition;
+    private Vector3 recoilOriginPosition;
+
+    public event System.Action<Vector3> RecoilImpulseGenerated;
 
     public string WeaponName => weaponName;
     public FireMode FireMode => fireMode;
@@ -59,6 +66,12 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         hasFiredSincePressed = false;
     }
 
+    public void SetRecoilOriginPosition(Vector3 position)
+    {
+        recoilOriginPosition = position;
+        hasRecoilOriginPosition = true;
+    }
+
     public bool TryFire()
     {
         if (!CanFire)
@@ -80,6 +93,69 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     protected void SetFireMode(FireMode mode)
     {
         fireMode = mode;
+    }
+
+    protected void ConfigureFireStats(
+        float maxCharge,
+        float currentCharge,
+        float chargePerShot,
+        float chargeDelay,
+        float chargePerSecond,
+        bool chargeWhileFireHeld,
+        float shotsPerSecond)
+    {
+        this.maxCharge = Mathf.Max(0.01f, maxCharge);
+        this.currentCharge = Mathf.Clamp(currentCharge, 0f, this.maxCharge);
+        this.chargePerShot = Mathf.Max(0.01f, chargePerShot);
+        this.chargeDelay = Mathf.Max(0f, chargeDelay);
+        this.chargePerSecond = Mathf.Max(0.01f, chargePerSecond);
+        this.chargeWhileFireHeld = chargeWhileFireHeld;
+        this.shotsPerSecond = Mathf.Max(0.01f, shotsPerSecond);
+    }
+
+    protected void ConfigureRecoil(float impulse)
+    {
+        recoilImpulse = Mathf.Max(0f, impulse);
+    }
+
+    protected Vector3 GetRecoilOriginPosition(Vector3 fallbackPosition)
+    {
+        return hasRecoilOriginPosition ? recoilOriginPosition : fallbackPosition;
+    }
+
+    protected void NotifyRecoilImpulse(
+        Vector3 fireDirection,
+        Vector3 fallbackDirection = default(Vector3),
+        Vector3 secondaryFallbackDirection = default(Vector3))
+    {
+        if (recoilImpulse <= 0f)
+        {
+            return;
+        }
+
+        Vector3 recoilDirection = ResolveRecoilDirection(fireDirection, fallbackDirection, secondaryFallbackDirection);
+        Vector3 recoilVector = -recoilDirection * recoilImpulse;
+        RecoilImpulseGenerated?.Invoke(recoilVector);
+    }
+
+    private Vector3 ResolveRecoilDirection(Vector3 fireDirection, Vector3 fallbackDirection, Vector3 secondaryFallbackDirection)
+    {
+        if (fireDirection.sqrMagnitude > 0.0001f)
+        {
+            return fireDirection.normalized;
+        }
+
+        if (fallbackDirection.sqrMagnitude > 0.0001f)
+        {
+            return fallbackDirection.normalized;
+        }
+
+        if (secondaryFallbackDirection.sqrMagnitude > 0.0001f)
+        {
+            return secondaryFallbackDirection.normalized;
+        }
+
+        return transform.forward;
     }
 
     protected virtual void OnChargeChanged(float normalizedCharge)

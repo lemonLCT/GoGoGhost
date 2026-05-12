@@ -16,11 +16,12 @@ public class PlayerCameraFollow : MonoBehaviour
     [Header("Mouse Look")]
     [SerializeField, Min(0f)] private float mouseSensitivity = 2f;
     [SerializeField] private bool invertY = false;
-    [SerializeField] private float minPitch = -35f;
-    [SerializeField] private float maxPitch = 70f;
+    [SerializeField] private float minPitch = -89f;
+    [SerializeField] private float maxPitch = 89f;
 
     [Header("Collision")]
     [SerializeField] private LayerMask collisionLayers = Physics.DefaultRaycastLayers;
+    [SerializeField] private bool useMapAndObstacleCollisionLayers = true;
     [SerializeField, Min(0.01f)] private float collisionRadius = 0.25f;
     [SerializeField, Min(0f)] private float collisionOffset = 0.1f;
     [SerializeField, Min(0.01f)] private float minDistance = 1.2f;
@@ -44,8 +45,12 @@ public class PlayerCameraFollow : MonoBehaviour
     private float pitchVelocity;
     private float currentCameraDistance;
     private float cameraDistanceVelocity;
+    private Vector3 currentFollowOffset;
+    private Vector3 localFollowOffset;
+    private Vector3 followOffsetVelocity;
     private bool hasSmoothedFocusPosition;
     private bool hasWarnedParenting;
+    private bool hasStarted;
 
     public Transform Target
     {
@@ -54,10 +59,18 @@ public class PlayerCameraFollow : MonoBehaviour
         {
             target = value;
             CacheTargetComponents();
-            currentCameraDistance = distance;
             cameraDistanceVelocity = 0f;
             hasSmoothedFocusPosition = false;
             hasWarnedParenting = false;
+
+            if (hasStarted && target != null && useCurrentViewOnStart)
+            {
+                CaptureCurrentViewFromTransform();
+            }
+            else
+            {
+                currentCameraDistance = distance;
+            }
         }
     }
 
@@ -71,10 +84,14 @@ public class PlayerCameraFollow : MonoBehaviour
 
     private void Start()
     {
+        hasStarted = true;
+
         if (lockCursorOnStart)
         {
             LockCursor();
         }
+
+        ConfigureCollisionLayers();
 
         Vector3 eulerAngles = transform.eulerAngles;
         yaw = NormalizeAngle(eulerAngles.y);
@@ -95,13 +112,7 @@ public class PlayerCameraFollow : MonoBehaviour
 
         if (useCurrentViewOnStart)
         {
-            Vector3 currentOffset = transform.position - smoothedFocusPosition;
-            if (currentOffset.sqrMagnitude > 0.0001f)
-            {
-                distance = currentOffset.magnitude;
-                currentCameraDistance = distance;
-                SetAnglesFromOffset(currentOffset);
-            }
+            CaptureCurrentViewFromTransform();
         }
         else if (snapToTargetOnStart)
         {
@@ -110,6 +121,34 @@ public class PlayerCameraFollow : MonoBehaviour
             transform.position = GetDesiredPosition(desiredRotation, smoothedFocusPosition, currentCameraDistance);
             transform.rotation = desiredRotation;
         }
+    }
+
+    private void CaptureCurrentViewFromTransform()
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        CacheTargetComponents();
+        smoothedFocusPosition = GetTargetFocusPosition();
+        hasSmoothedFocusPosition = true;
+
+        Vector3 currentOffset = transform.position - smoothedFocusPosition;
+        if (currentOffset.sqrMagnitude <= 0.0001f)
+        {
+            currentCameraDistance = distance;
+            return;
+        }
+
+        distance = currentOffset.magnitude;
+        currentCameraDistance = distance;
+        currentFollowOffset = currentOffset;
+        localFollowOffset = Quaternion.Inverse(transform.rotation) * currentOffset;
+        followOffsetVelocity = Vector3.zero;
+        cameraDistanceVelocity = 0f;
+        focusVelocity = Vector3.zero;
+        SetAnglesFromTransform(true);
     }
 
     private void LateUpdate()
@@ -127,10 +166,11 @@ public class PlayerCameraFollow : MonoBehaviour
         SmoothAngles();
 
         Quaternion desiredRotation = Quaternion.Euler(pitch, yaw, 0f);
-        Vector3 cameraDirection = desiredRotation * Vector3.back;
-        float targetCameraDistance = GetCollisionAdjustedDistance(cameraDirection);
+        Vector3 desiredOffset = GetDesiredFollowOffset(desiredRotation);
+        float targetCameraDistance = GetCollisionAdjustedDistance(desiredOffset);
         UpdateCurrentCameraDistance(targetCameraDistance);
-        Vector3 desiredPosition = GetDesiredPosition(desiredRotation, smoothedFocusPosition, currentCameraDistance);
+        UpdateCurrentFollowOffset(currentCameraDistance, desiredOffset);
+        Vector3 desiredPosition = smoothedFocusPosition + currentFollowOffset;
 
         transform.position = desiredPosition;
         transform.rotation = desiredRotation;
@@ -216,13 +256,18 @@ public class PlayerCameraFollow : MonoBehaviour
 
     private float GetCollisionAdjustedDistance(Vector3 cameraDirection)
     {
+        if (cameraDirection.sqrMagnitude <= 0.0001f)
+        {
+            return Mathf.Max(distance, 0.01f);
+        }
+
         float maxDistance = Mathf.Max(distance, 0.01f);
         float effectiveMinDistance = Mathf.Min(minDistance, maxDistance);
         float closestHitDistance = maxDistance;
         RaycastHit[] hits = Physics.SphereCastAll(
             smoothedFocusPosition,
             collisionRadius,
-            cameraDirection,
+            cameraDirection.normalized,
             maxDistance,
             collisionLayers,
             QueryTriggerInteraction.Ignore);
@@ -230,7 +275,7 @@ public class PlayerCameraFollow : MonoBehaviour
         for (int i = 0; i < hits.Length; i++)
         {
             RaycastHit hit = hits[i];
-            if (hit.collider == null || IsTargetCollider(hit.collider))
+            if (IsIgnoredCollisionCollider(hit.collider))
             {
                 continue;
             }
@@ -247,6 +292,33 @@ public class PlayerCameraFollow : MonoBehaviour
         }
 
         return maxDistance;
+    }
+
+    private void ConfigureCollisionLayers()
+    {
+        if (!useMapAndObstacleCollisionLayers)
+        {
+            return;
+        }
+
+        int mapLayer = LayerMask.NameToLayer("Map");
+        int obstacleLayer = LayerMask.NameToLayer("Obstacle");
+        int worldLayerMask = 0;
+
+        if (mapLayer >= 0)
+        {
+            worldLayerMask |= 1 << mapLayer;
+        }
+
+        if (obstacleLayer >= 0)
+        {
+            worldLayerMask |= 1 << obstacleLayer;
+        }
+
+        if (worldLayerMask != 0)
+        {
+            collisionLayers = worldLayerMask;
+        }
     }
 
     private void UpdateCurrentCameraDistance(float targetCameraDistance)
@@ -272,6 +344,47 @@ public class PlayerCameraFollow : MonoBehaviour
             Time.deltaTime);
     }
 
+    private Vector3 GetDesiredFollowOffset(Quaternion desiredRotation)
+    {
+        if (localFollowOffset.sqrMagnitude > 0.0001f)
+        {
+            return desiredRotation * localFollowOffset;
+        }
+
+        if (currentFollowOffset.sqrMagnitude > 0.0001f)
+        {
+            return currentFollowOffset;
+        }
+
+        return desiredRotation * Vector3.back * Mathf.Max(currentCameraDistance, 0.01f);
+    }
+
+    private void UpdateCurrentFollowOffset(float cameraDistance, Vector3 desiredOffset)
+    {
+        if (desiredOffset.sqrMagnitude <= 0.0001f)
+        {
+            currentFollowOffset = transform.rotation * Vector3.back * Mathf.Max(cameraDistance, 0.01f);
+            return;
+        }
+
+        Vector3 targetOffset = desiredOffset.normalized * Mathf.Max(cameraDistance, 0.01f);
+        bool isCollisionPullingCloser = cameraDistance < currentFollowOffset.magnitude;
+        if (isCollisionPullingCloser)
+        {
+            currentFollowOffset = targetOffset;
+            followOffsetVelocity = Vector3.zero;
+            return;
+        }
+
+        currentFollowOffset = Vector3.SmoothDamp(
+            currentFollowOffset,
+            targetOffset,
+            ref followOffsetVelocity,
+            cameraDistanceSmoothTime,
+            Mathf.Infinity,
+            Time.deltaTime);
+    }
+
     private bool IsTargetCollider(Collider hitCollider)
     {
         if (target == null)
@@ -281,6 +394,16 @@ public class PlayerCameraFollow : MonoBehaviour
 
         Transform hitTransform = hitCollider.transform;
         return hitTransform == target || hitTransform.IsChildOf(target);
+    }
+
+    private bool IsIgnoredCollisionCollider(Collider hitCollider)
+    {
+        if (hitCollider == null || IsTargetCollider(hitCollider))
+        {
+            return true;
+        }
+
+        return hitCollider.GetComponentInParent<Bullet>() != null;
     }
 
     private Vector3 GetTargetFocusPosition()
@@ -309,7 +432,28 @@ public class PlayerCameraFollow : MonoBehaviour
         Vector3 currentDirection = offsetFromFocus.normalized;
         yaw = Mathf.Atan2(currentDirection.x, -currentDirection.z) * Mathf.Rad2Deg;
         pitch = Mathf.Asin(currentDirection.y) * Mathf.Rad2Deg;
-        pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+        minPitch = Mathf.Min(minPitch, pitch);
+        maxPitch = Mathf.Max(maxPitch, pitch);
+        targetYaw = yaw;
+        targetPitch = pitch;
+    }
+
+    private void SetAnglesFromTransform(bool expandPitchLimits)
+    {
+        Vector3 eulerAngles = transform.eulerAngles;
+        yaw = NormalizeAngle(eulerAngles.y);
+        pitch = NormalizeAngle(eulerAngles.x);
+
+        if (expandPitchLimits)
+        {
+            minPitch = Mathf.Min(minPitch, pitch);
+            maxPitch = Mathf.Max(maxPitch, pitch);
+        }
+        else
+        {
+            pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+        }
+
         targetYaw = yaw;
         targetPitch = pitch;
     }
