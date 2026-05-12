@@ -38,6 +38,7 @@
 
 # Visual Studio cache directory
 .vs/
+GoGoGhost.slnx
 
 # Gradle cache directory
 .gradle/
