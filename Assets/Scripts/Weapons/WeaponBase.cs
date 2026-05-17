@@ -34,7 +34,10 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     public FireMode FireMode => fireMode;
     public float CurrentCharge => currentCharge;
     public float MaxCharge => maxCharge;
+    public float ChargePerShot => chargePerShot;
     public float ChargePercent => maxCharge <= 0f ? 0f : currentCharge / maxCharge;
+    public int CurrentAmmoCount => GetAmmoCount(currentCharge);
+    public int MaxAmmoCount => GetAmmoCount(maxCharge);
     public bool IsCharging { get; private set; }
     public bool CanFire => Time.time >= nextFireTime && currentCharge >= chargePerShot;
 
@@ -160,6 +163,16 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
 
     protected virtual void OnChargeChanged(float normalizedCharge)
     {
+    }
+
+    private int GetAmmoCount(float chargeAmount)
+    {
+        if (chargePerShot <= 0f)
+        {
+            return Mathf.FloorToInt(Mathf.Max(0f, chargeAmount));
+        }
+
+        return Mathf.FloorToInt(Mathf.Max(0f, chargeAmount) / chargePerShot + 0.0001f);
     }
 
     private void UpdateFireInputState()

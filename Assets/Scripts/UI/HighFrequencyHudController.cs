@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 [DisallowMultipleComponent]
 public class HighFrequencyHudController : MonoBehaviour
@@ -9,9 +10,14 @@ public class HighFrequencyHudController : MonoBehaviour
 
     [Header("Weapon Charge")]
     [SerializeField] private Slider weaponChargeSlider;
+    [SerializeField] private TMP_Text ammoText;
+    [SerializeField] private Image[] ammoPips;
+    [SerializeField] private Color ammoPipReadyColor = new Color(0.94f, 0.99f, 1f, 1f);
+    [SerializeField] private Color ammoPipEmptyColor = new Color(0.94f, 0.99f, 1f, 0.25f);
 
     [Header("Player Health")]
     [SerializeField] private Slider playerHealthSlider;
+    [SerializeField] private TMP_Text playerHealthText;
     [SerializeField] private PlayerController playerController;
     [SerializeField] private bool findPlayerControllerOnAwake = true;
 
@@ -62,33 +68,69 @@ public class HighFrequencyHudController : MonoBehaviour
 
     private void RefreshWeaponCharge()
     {
-        if (weaponChargeSlider == null)
-        {
-            return;
-        }
-
         WeaponBase currentWeapon = playerWeaponController != null
             ? playerWeaponController.CurrentWeapon
             : null;
 
         float chargePercent = currentWeapon != null ? currentWeapon.ChargePercent : 0f;
-        weaponChargeSlider.SetValueWithoutNotify(Mathf.Clamp01(chargePercent));
+        int currentAmmo = currentWeapon != null ? currentWeapon.CurrentAmmoCount : 0;
+        int maxAmmo = currentWeapon != null ? currentWeapon.MaxAmmoCount : 0;
+
+        if (weaponChargeSlider != null)
+        {
+            weaponChargeSlider.SetValueWithoutNotify(Mathf.Clamp01(chargePercent));
+        }
+
+        if (ammoText != null)
+        {
+            ammoText.SetText("{0}/{1}", currentAmmo, maxAmmo);
+        }
+
+        RefreshAmmoPips(currentAmmo, maxAmmo);
     }
 
     private void RefreshPlayerHealth()
     {
-        if (playerHealthSlider == null)
+        float healthPercent = 0f;
+        int currentHealth = 0;
+        int maxHealth = 0;
+        if (playerController != null && playerController.MaxHealth > 0f)
+        {
+            healthPercent = playerController.CurrentHealth / playerController.MaxHealth;
+            currentHealth = Mathf.CeilToInt(playerController.CurrentHealth);
+            maxHealth = Mathf.CeilToInt(playerController.MaxHealth);
+        }
+
+        if (playerHealthSlider != null)
+        {
+            playerHealthSlider.SetValueWithoutNotify(Mathf.Clamp01(healthPercent));
+        }
+
+        if (playerHealthText != null)
+        {
+            playerHealthText.SetText("{0}/{1}", currentHealth, maxHealth);
+        }
+    }
+
+    private void RefreshAmmoPips(int currentAmmo, int maxAmmo)
+    {
+        if (ammoPips == null)
         {
             return;
         }
 
-        float healthPercent = 0f;
-        if (playerController != null && playerController.MaxHealth > 0f)
+        for (int index = 0; index < ammoPips.Length; index++)
         {
-            healthPercent = playerController.CurrentHealth / playerController.MaxHealth;
-        }
+            Image pip = ammoPips[index];
+            if (pip == null)
+            {
+                continue;
+            }
 
-        playerHealthSlider.SetValueWithoutNotify(Mathf.Clamp01(healthPercent));
+            bool isWithinCapacity = index < maxAmmo;
+            pip.enabled = isWithinCapacity;
+            pip.color = index < currentAmmo ? ammoPipReadyColor : ammoPipEmptyColor;
+        }
     }
 
     private static void ConfigureNormalizedSlider(Slider slider)
