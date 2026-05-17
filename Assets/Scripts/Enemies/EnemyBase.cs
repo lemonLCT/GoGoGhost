@@ -1,0 +1,95 @@
+using UnityEngine;
+
+[RequireComponent(typeof(EnemyStatusController))]
+public abstract class EnemyBase : MonoBehaviour, IDamageable
+{
+    [Header("Health")]
+    [SerializeField, Min(1f)] private float maxHealth = 100f;
+
+    [Header("Movement")]
+    [SerializeField, Min(0f)] private float moveSpeed = 3f;
+
+    private EnemyStatusController statusController;
+    private float currentHealth;
+    private bool isDead;
+
+    public float MaxHealth => maxHealth;
+    public float CurrentHealth => currentHealth;
+    public float MoveSpeed => moveSpeed;
+    public float CurrentMoveSpeed => CanMove ? moveSpeed * Status.SpeedMultiplier : 0f;
+    public bool IsAlive => !isDead;
+    public bool CanAct => IsAlive && Status.CanAct;
+    public bool CanMove => IsAlive && Status.CanAct;
+    public EnemyStatusController Status => statusController;
+
+    protected virtual void Awake()
+    {
+        statusController = GetComponent<EnemyStatusController>();
+        currentHealth = maxHealth;
+    }
+
+    public virtual void TakeDamage(float damage)
+    {
+        if (isDead || damage <= 0f)
+        {
+            return;
+        }
+
+        float previousHealth = currentHealth;
+        currentHealth = Mathf.Max(0f, currentHealth - damage);
+        float actualDamage = previousHealth - currentHealth;
+        Debug.Log($"Enemy {name} took {actualDamage} damage. Health: {currentHealth}/{maxHealth}", this);
+        OnDamaged(damage);
+
+        if (currentHealth <= 0f)
+        {
+            Die();
+        }
+    }
+
+    public virtual void Heal(float amount)
+    {
+        if (isDead || amount <= 0f)
+        {
+            return;
+        }
+
+        currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+        OnHealed(amount);
+    }
+
+    public virtual void ApplySlow(float duration, float speedMultiplier)
+    {
+        Status.ApplySlow(duration, speedMultiplier);
+    }
+
+    public virtual void ApplyStun(float duration)
+    {
+        Status.ApplyStun(duration);
+    }
+
+    protected virtual void Die()
+    {
+        if (isDead)
+        {
+            return;
+        }
+
+        isDead = true;
+        Status.ClearAllStatuses();
+        OnDied();
+    }
+
+    protected virtual void OnDamaged(float damage)
+    {
+    }
+
+    protected virtual void OnHealed(float amount)
+    {
+    }
+
+    protected virtual void OnDied()
+    {
+        gameObject.SetActive(false);
+    }
+}
