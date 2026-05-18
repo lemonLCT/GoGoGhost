@@ -7,9 +7,17 @@ public class PlayerWeaponController : MonoBehaviour
     [SerializeField] private bool findWeaponInChildrenOnAwake = true;
     [SerializeField] private PlayerController playerController;
 
+    [Header("Weapon Pickup")]
+    [SerializeField] private Transform weaponHoldPoint;
+    [SerializeField, Min(0.1f)] private float pickupRadius = 2f;
+    [SerializeField] private LayerMask pickupLayers = Physics.DefaultRaycastLayers;
+    [SerializeField] private KeyCode pickupKey = KeyCode.E;
+    [SerializeField] private KeyCode dropKey = KeyCode.R;
+
     public WeaponBase CurrentWeapon => currentWeapon;
 
     private WeaponBase subscribedWeapon;
+    private WeaponPickup currentPickup;
 
     private void Awake()
     {
@@ -18,9 +26,23 @@ public class PlayerWeaponController : MonoBehaviour
             playerController = GetComponent<PlayerController>();
         }
 
+        if (weaponHoldPoint == null)
+        {
+            weaponHoldPoint = transform;
+        }
+
         if (currentWeapon == null && findWeaponInChildrenOnAwake)
         {
             currentWeapon = GetComponentInChildren<WeaponBase>(true);
+        }
+
+        if (currentWeapon != null)
+        {
+            currentPickup = currentWeapon.GetComponent<WeaponPickup>();
+            if (currentPickup != null)
+            {
+                currentPickup.AttachTo(weaponHoldPoint);
+            }
         }
     }
 
@@ -31,6 +53,16 @@ public class PlayerWeaponController : MonoBehaviour
 
     private void Update()
     {
+        if (Input.GetKeyDown(pickupKey))
+        {
+            TryEquipNearestWeapon();
+        }
+
+        if (Input.GetKeyDown(dropKey))
+        {
+            DropCurrentWeapon();
+        }
+
         if (currentWeapon == null)
         {
             return;
@@ -74,7 +106,88 @@ public class PlayerWeaponController : MonoBehaviour
 
         UnsubscribeFromWeapon();
         currentWeapon = weapon;
+        currentPickup = currentWeapon != null ? currentWeapon.GetComponent<WeaponPickup>() : null;
+
+        if (currentPickup != null)
+        {
+            currentPickup.AttachTo(weaponHoldPoint);
+        }
+
         SubscribeToWeapon(currentWeapon);
+    }
+
+    public bool TryEquipNearestWeapon()
+    {
+        WeaponPickup nearestPickup = FindNearestPickup();
+        if (nearestPickup == null)
+        {
+            return false;
+        }
+
+        if (currentWeapon != null)
+        {
+            DropCurrentWeapon();
+        }
+
+        EquipWeapon(nearestPickup.Weapon);
+        return true;
+    }
+
+    public bool DropCurrentWeapon()
+    {
+        if (currentWeapon == null)
+        {
+            return false;
+        }
+
+        currentWeapon.StopFire();
+        UnsubscribeFromWeapon();
+
+        WeaponPickup pickup = currentPickup != null ? currentPickup : currentWeapon.GetComponent<WeaponPickup>();
+        if (pickup != null)
+        {
+            pickup.DropFrom(weaponHoldPoint != null ? weaponHoldPoint : transform);
+        }
+        else
+        {
+            currentWeapon.transform.SetParent(null, true);
+        }
+
+        currentWeapon = null;
+        currentPickup = null;
+        return true;
+    }
+
+    private WeaponPickup FindNearestPickup()
+    {
+        Collider[] candidates = Physics.OverlapSphere(
+            transform.position,
+            pickupRadius,
+            pickupLayers,
+            QueryTriggerInteraction.Collide);
+
+        WeaponPickup nearestPickup = null;
+        float nearestDistanceSqr = float.MaxValue;
+
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            WeaponPickup pickup = candidates[i].GetComponentInParent<WeaponPickup>();
+            if (pickup == null || !pickup.CanBePickedUpBy(transform))
+            {
+                continue;
+            }
+
+            float distanceSqr = (pickup.transform.position - transform.position).sqrMagnitude;
+            if (distanceSqr >= nearestDistanceSqr)
+            {
+                continue;
+            }
+
+            nearestPickup = pickup;
+            nearestDistanceSqr = distanceSqr;
+        }
+
+        return nearestPickup;
     }
 
     private void SubscribeToWeapon(WeaponBase weapon)
