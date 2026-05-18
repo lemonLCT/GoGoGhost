@@ -75,15 +75,10 @@ public class AutomaticRifle : WeaponBase
         }
 
         Vector3 normalizedFireDirection = fireDirection.normalized;
-        Quaternion bulletRotation = Quaternion.LookRotation(normalizedFireDirection, Vector3.up);
-        Bullet bullet = ObjectPoolManager.Instance.Get(bulletPrefab, firePoint.position, bulletRotation);
-        if (bullet == null)
-        {
-            return;
-        }
-
-        bullet.Initialize(damage, bulletSpeed, bulletLifetime, hitLayers, transform.root);
-
+        float effectiveDamage = GetEffectiveDamage();
+        int projectileCount = GetProjectileCount();
+        float splitAngleStep = GetSplitAngleStep();
+        Vector3 firstBulletDirection = normalizedFireDirection;
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
         Vector3 recoilDirection = targetPoint - recoilOriginPosition;
 
@@ -100,7 +95,6 @@ public class AutomaticRifle : WeaponBase
         }
 
         NotifyRecoilImpulse(recoilDirection, firstBulletDirection, firePoint.forward);
-
     }
 
     protected virtual void OnBulletSpawned(Bullet bullet)
@@ -216,7 +210,12 @@ public class AutomaticRifle : WeaponBase
     {
         // 子弹生成保持原有 Initialize 数据流，只把伤害替换为卡槽修正后的数值。
         Quaternion bulletRotation = Quaternion.LookRotation(direction, Vector3.up);
-        Bullet bullet = Instantiate(bulletPrefab, position, bulletRotation);
+        Bullet bullet = ObjectPoolManager.Instance.Get(bulletPrefab, position, bulletRotation);
+        if (bullet == null)
+        {
+            return null;
+        }
+
         bullet.Initialize(bulletDamage, bulletSpeed, bulletLifetime, hitLayers, transform.root);
         OnBulletSpawned(bullet);
         return bullet;
