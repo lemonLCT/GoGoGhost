@@ -55,7 +55,12 @@ public class AutomaticRifle : WeaponBase
 
         Vector3 normalizedFireDirection = fireDirection.normalized;
         Quaternion bulletRotation = Quaternion.LookRotation(normalizedFireDirection, Vector3.up);
-        Bullet bullet = Instantiate(bulletPrefab, firePoint.position, bulletRotation);
+        Bullet bullet = ObjectPoolManager.Instance.Get(bulletPrefab, firePoint.position, bulletRotation);
+        if (bullet == null)
+        {
+            return;
+        }
+
         bullet.Initialize(damage, bulletSpeed, bulletLifetime, hitLayers, transform.root);
 
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
