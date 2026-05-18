@@ -100,30 +100,7 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     public void AddExternalImpulse(Vector3 impulse)
     {
-        // Horizontal external impulse is temporarily disabled.
-        Vector3 directImpulse = Vector3.zero;
-
-        if (impulse.y <= upwardImpulseThreshold)
-        {
-            directImpulse.y = impulse.y;
-        }
-
-        externalImpulseVelocity += directImpulse;
-
-        if (impulse.y > upwardImpulseThreshold)
-        {
-            float addedLiftSpeed = impulse.y * upwardLiftImpulseToSpeed;
-            targetUpwardLiftSpeed = Mathf.Min(maxUpwardLiftSpeed, targetUpwardLiftSpeed + addedLiftSpeed);
-            currentGravityMultiplier = upwardImpulseGravityMultiplier;
-
-            if (verticalVelocity.y < 0f)
-            {
-                verticalVelocity.y = 0f;
-            }
-
-            isGrounded = false;
-            raycastGrounded = false;
-        }
+        externalImpulseVelocity += impulse;
     }
 
     public void TakeDamage(float damage)

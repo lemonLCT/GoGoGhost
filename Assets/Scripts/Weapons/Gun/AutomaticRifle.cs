@@ -10,7 +10,7 @@ public class AutomaticRifle : WeaponBase
     private const float RifleChargeDelay = 1f;
     private const float RifleChargePerSecond = 40f;
     private const bool RifleChargeWhileFireHeld = false;
-    private const float RifleRecoilImpulse = 50f;
+    private const float RifleRecoilImpulse = 35f;
 
     [Header("Rifle")]
     [SerializeField, Min(0f)] private float damage = 12f;

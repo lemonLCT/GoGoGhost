@@ -9,7 +9,7 @@ public class RocketLauncher : WeaponBase
     private const float RocketChargeDelay = 1.5f;
     private const float RocketChargePerSecond = 0.75f;
     private const bool RocketChargeWhileFireHeld = false;
-    private const float RocketRecoilImpulse = 120f;
+    private const float RocketRecoilImpulse = 85f;
 
     [Header("Rocket Launcher")]
     [SerializeField, Min(0f)] private float damage = 80f;

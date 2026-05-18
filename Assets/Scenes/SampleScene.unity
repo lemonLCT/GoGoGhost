@@ -1813,7 +1813,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4072197212
   m_fontColor: {r: 0.36, g: 0.8, b: 0.72, a: 0.95}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1826,7 +1826,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -2951,7 +2951,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4076862187
   m_fontColor: {r: 0.92, g: 0.98, b: 1, a: 0.95}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -4755,7 +4755,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4065808939
   m_fontColor: {r: 0.17, g: 0.32, b: 0.34, a: 0.95}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -5618,6 +5618,7 @@ GameObject:
   - component: {fileID: 2017027121}
   - component: {fileID: 2017027120}
   - component: {fileID: 2017027119}
+  - component: {fileID: 2017027123}
   m_Layer: 0
   m_Name: Rifle
   m_TagString: Untagged
@@ -5662,7 +5663,7 @@ MonoBehaviour:
   chargePerSecond: 40
   chargeWhileFireHeld: 0
   shotsPerSecond: 8
-  recoilImpulse: 50
+  recoilImpulse: 35
   damage: 12
   bulletSpeed: 40
   bulletLifetime: 3
@@ -5751,6 +5752,22 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2017027117}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2017027123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2017027117}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76bbdac517ec4512980e6496d4750756, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponCardSlots
+  equippedCards: 
+  allowDuplicateCards: 1
+  splitProjectileCount: 3
+  splitAngleStep: 8
 --- !u!134 &2029864678
 PhysicsMaterial:
   m_ObjectHideFlags: 0
@@ -6004,6 +6021,13 @@ MonoBehaviour:
   currentWeapon: {fileID: 2017027119}
   findWeaponInChildrenOnAwake: 1
   playerController: {fileID: 0}
+  weaponHoldPoint: {fileID: 0}
+  pickupRadius: 2
+  pickupLayers:
+    serializedVersion: 2
+    m_Bits: 51
+  pickupKey: 101
+  dropKey: 114
 --- !u!1 &2118690937
 GameObject:
   m_ObjectHideFlags: 0
