@@ -75,10 +75,14 @@ public class AutomaticRifle : WeaponBase
         }
 
         Vector3 normalizedFireDirection = fireDirection.normalized;
-        float effectiveDamage = GetEffectiveDamage();
-        int projectileCount = GetProjectileCount();
-        float splitAngleStep = GetSplitAngleStep();
-        Vector3 firstBulletDirection = normalizedFireDirection;
+        Quaternion bulletRotation = Quaternion.LookRotation(normalizedFireDirection, Vector3.up);
+        Bullet bullet = ObjectPoolManager.Instance.Get(bulletPrefab, firePoint.position, bulletRotation);
+        if (bullet == null)
+        {
+            return;
+        }
+
+        bullet.Initialize(damage, bulletSpeed, bulletLifetime, hitLayers, transform.root);
 
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
         Vector3 recoilDirection = targetPoint - recoilOriginPosition;
