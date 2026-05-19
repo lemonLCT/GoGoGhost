@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Serialization;
 
+[RequireComponent(typeof(WeaponCardSlots))]
 public class RocketLauncher : WeaponBase
 {
     private const float RocketShotsPerSecond = 0.75f;
@@ -22,14 +23,32 @@ public class RocketLauncher : WeaponBase
     [SerializeField] private Camera aimCamera;
     [SerializeField, Min(1f)] private float aimRange = 100f;
 
+    private WeaponCardSlots cardSlots;
+
     protected override void Awake()
     {
+        ResolveCardSlots();
         ApplyRocketFireStats();
         base.Awake();
     }
 
+    private void OnEnable()
+    {
+        ResolveCardSlots();
+        cardSlots.CardsChanged += HandleCardsChanged;
+    }
+
+    private void OnDisable()
+    {
+        if (cardSlots != null)
+        {
+            cardSlots.CardsChanged -= HandleCardsChanged;
+        }
+    }
+
     private void Reset()
     {
+        ResolveCardSlots();
         ApplyRocketFireStats();
     }
 
@@ -56,20 +75,28 @@ public class RocketLauncher : WeaponBase
         }
 
         Vector3 normalizedFireDirection = fireDirection.normalized;
-        Quaternion rocketRotation = Quaternion.LookRotation(normalizedFireDirection, Vector3.up);
-        RocketProjectile rocket = ObjectPoolManager.Instance.Get(rocketPrefab, firePoint.position, rocketRotation);
-        if (rocket == null)
+        WeaponCardShotContext shotContext = new WeaponCardShotContext(normalizedFireDirection);
+        if (cardSlots != null)
         {
-            return;
+            cardSlots.ModifyShotContext(shotContext);
         }
 
-        rocket.Initialize(damage, explosionRadius, rocketSpeed, rocketLifetime, hitLayers, transform.root);
-
+        float effectiveDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
+        Vector3 firstRocketDirection = normalizedFireDirection;
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
         Vector3 recoilDirection = targetPoint - recoilOriginPosition;
-        NotifyRecoilImpulse(recoilDirection, rocket.transform.forward, firePoint.forward);
 
-        OnRocketSpawned(rocket);
+        for (int i = 0; i < shotContext.ProjectileCount; i++)
+        {
+            Vector3 rocketDirection = shotContext.GetProjectileDirection(i);
+            RocketProjectile rocket = SpawnRocket(firePoint.position, rocketDirection, effectiveDamage);
+            if (i == 0 && rocket != null)
+            {
+                firstRocketDirection = rocket.transform.forward;
+            }
+        }
+
+        NotifyRecoilImpulse(recoilDirection, firstRocketDirection, firePoint.forward);
     }
 
     protected virtual void OnRocketSpawned(RocketProjectile rocket)
@@ -121,6 +148,9 @@ public class RocketLauncher : WeaponBase
 
     private void ApplyRocketFireStats()
     {
+        float effectiveShotsPerSecond = cardSlots != null
+            ? cardSlots.ModifyShotsPerSecond(RocketShotsPerSecond)
+            : RocketShotsPerSecond;
         SetFireMode(FireMode.SemiAuto);
         ConfigureFireStats(
             RocketMaxCharge,
@@ -129,7 +159,40 @@ public class RocketLauncher : WeaponBase
             RocketChargeDelay,
             RocketChargePerSecond,
             RocketChargeWhileFireHeld,
-            RocketShotsPerSecond);
+            effectiveShotsPerSecond);
         ConfigureRecoil(RocketRecoilImpulse);
+    }
+
+    private void ResolveCardSlots()
+    {
+        if (cardSlots != null)
+        {
+            return;
+        }
+
+        cardSlots = GetComponent<WeaponCardSlots>();
+        if (cardSlots == null)
+        {
+            cardSlots = gameObject.AddComponent<WeaponCardSlots>();
+        }
+    }
+
+    private void HandleCardsChanged()
+    {
+        ApplyRocketFireStats();
+    }
+
+    private RocketProjectile SpawnRocket(Vector3 position, Vector3 direction, float rocketDamage)
+    {
+        Quaternion rocketRotation = Quaternion.LookRotation(direction, Vector3.up);
+        RocketProjectile rocket = ObjectPoolManager.Instance.Get(rocketPrefab, position, rocketRotation);
+        if (rocket == null)
+        {
+            return null;
+        }
+
+        rocket.Initialize(rocketDamage, explosionRadius, rocketSpeed, rocketLifetime, hitLayers, transform.root);
+        OnRocketSpawned(rocket);
+        return rocket;
     }
 }

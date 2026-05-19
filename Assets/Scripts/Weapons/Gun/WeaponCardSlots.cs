@@ -6,66 +6,213 @@ using UnityEngine;
 public sealed class WeaponCardSlots : MonoBehaviour
 {
     private const int MaxCardSlots = 3;
-    private const float PowerDamageBonusPerCard = 0.1f;
-    private const float UrgencyFireRateBonusPerCard = 0.1f;
 
     [Header("Cards")]
-    [SerializeField] private List<WeaponCardType> equippedCards = new List<WeaponCardType>(MaxCardSlots);
+    [SerializeField] private List<WeaponCard> equippedCards = new List<WeaponCard>(MaxCardSlots);
     [SerializeField] private bool allowDuplicateCards = false;
-
-    [Header("Split")]
-    [SerializeField, Min(1)] private int splitProjectileCount = 3;
-    [SerializeField, Min(0f)] private float splitAngleStep = 8f;
 
     public event Action CardsChanged;
 
     public int Capacity => MaxCardSlots;
-    public int EquippedCount => equippedCards.Count;
-    public float DamageMultiplier => 1f + CountCard(WeaponCardType.Power) * PowerDamageBonusPerCard;
-    public float FireRateMultiplier => 1f + CountCard(WeaponCardType.Urgency) * UrgencyFireRateBonusPerCard;
-    public bool HasSplit => CountCard(WeaponCardType.Split) > 0;
-    public int ProjectileCount => HasSplit ? splitProjectileCount : 1;
-    public float SplitAngleStep => splitAngleStep;
+    public int EquippedCount => CountEquippedCards();
+
+    private void Awake()
+    {
+        EnsureSlotCapacity();
+    }
 
     private void OnValidate()
     {
-        // 编辑器中保持卡槽数量和分裂参数合法，避免运行时读取到越界配置。
-        TrimOverflowCards();
-        splitProjectileCount = Mathf.Max(1, splitProjectileCount);
-        splitAngleStep = Mathf.Max(0f, splitAngleStep);
+        EnsureSlotCapacity();
     }
 
-    public bool TryEquip(WeaponCardType cardType)
+    public bool TryEquip(WeaponCard card)
     {
-        // 卡片装载入口集中处理容量、空卡和重复规则，拾取物只关心成功与否。
-        if (cardType == WeaponCardType.None || equippedCards.Count >= MaxCardSlots)
+        if (!CanEquip(card))
         {
             return false;
         }
 
-        if (!allowDuplicateCards && equippedCards.Contains(cardType))
+        int emptyIndex = GetFirstEmptySlotIndex();
+        if (emptyIndex < 0)
         {
             return false;
         }
 
-        equippedCards.Add(cardType);
+        equippedCards[emptyIndex] = card;
         CardsChanged?.Invoke();
         return true;
     }
 
-    public bool HasCard(WeaponCardType cardType)
+    public WeaponCard GetCardAt(int index)
     {
-        // 对外提供只读查询，自动步枪用它判断是否启用具体效果。
-        return equippedCards.Contains(cardType);
+        if (!IsValidSlotIndex(index))
+        {
+            return null;
+        }
+
+        return equippedCards[index];
     }
 
-    private int CountCard(WeaponCardType cardType)
+    public bool TrySetCardAt(int index, WeaponCard card, out WeaponCard replacedCard)
     {
-        // 计数方法让倍率规则支持未来打开重复卡时自然叠加。
+        replacedCard = null;
+
+        if (!IsValidSlotIndex(index) || !CanPlaceCardAt(index, card))
+        {
+            return false;
+        }
+
+        replacedCard = equippedCards[index];
+        equippedCards[index] = card;
+        CardsChanged?.Invoke();
+        return true;
+    }
+
+    public bool TrySwapCards(int firstIndex, int secondIndex)
+    {
+        if (!IsValidSlotIndex(firstIndex) || !IsValidSlotIndex(secondIndex) || firstIndex == secondIndex)
+        {
+            return false;
+        }
+
+        WeaponCard firstCard = equippedCards[firstIndex];
+        equippedCards[firstIndex] = equippedCards[secondIndex];
+        equippedCards[secondIndex] = firstCard;
+        CardsChanged?.Invoke();
+        return true;
+    }
+
+    public bool TryClearSlot(int index, out WeaponCard removedCard)
+    {
+        removedCard = null;
+
+        if (!IsValidSlotIndex(index) || equippedCards[index] == null)
+        {
+            return false;
+        }
+
+        removedCard = equippedCards[index];
+        equippedCards[index] = null;
+        CardsChanged?.Invoke();
+        return true;
+    }
+
+    public bool TryRemove(WeaponCard card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < equippedCards.Count; i++)
+        {
+            if (equippedCards[i] != card)
+            {
+                continue;
+            }
+
+            equippedCards[i] = null;
+            CardsChanged?.Invoke();
+            return true;
+        }
+
+        return false;
+    }
+
+    public bool HasCard(WeaponCard card)
+    {
+        return card != null && equippedCards.Contains(card);
+    }
+
+    public bool HasCardType(WeaponCardType cardType)
+    {
+        return CountCardType(cardType) > 0;
+    }
+
+    public float ModifyDamage(float baseDamage)
+    {
+        float damage = baseDamage;
+        for (int i = 0; i < equippedCards.Count; i++)
+        {
+            WeaponCard card = equippedCards[i];
+            if (card != null)
+            {
+                damage = card.ModifyDamage(damage);
+            }
+        }
+
+        return damage;
+    }
+
+    public float ModifyShotsPerSecond(float baseShotsPerSecond)
+    {
+        float shotsPerSecond = baseShotsPerSecond;
+        for (int i = 0; i < equippedCards.Count; i++)
+        {
+            WeaponCard card = equippedCards[i];
+            if (card != null)
+            {
+                shotsPerSecond = card.ModifyShotsPerSecond(shotsPerSecond);
+            }
+        }
+
+        return shotsPerSecond;
+    }
+
+    public void ModifyShotContext(WeaponCardShotContext shotContext)
+    {
+        for (int i = 0; i < equippedCards.Count; i++)
+        {
+            WeaponCard card = equippedCards[i];
+            if (card != null)
+            {
+                card.ModifyShotContext(shotContext);
+            }
+        }
+    }
+
+    private bool CanEquip(WeaponCard card)
+    {
+        return card != null && GetFirstEmptySlotIndex() >= 0 && CanPlaceCardAt(-1, card);
+    }
+
+    private bool CanPlaceCardAt(int targetIndex, WeaponCard card)
+    {
+        if (card == null)
+        {
+            return true;
+        }
+
+        if (allowDuplicateCards)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < equippedCards.Count; i++)
+        {
+            WeaponCard equippedCard = equippedCards[i];
+            if (i == targetIndex || equippedCard == null)
+            {
+                continue;
+            }
+
+            if (equippedCard.CardType == card.CardType)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private int CountCardType(WeaponCardType cardType)
+    {
         int count = 0;
         for (int i = 0; i < equippedCards.Count; i++)
         {
-            if (equippedCards[i] == cardType)
+            WeaponCard card = equippedCards[i];
+            if (card != null && card.CardType == cardType)
             {
                 count++;
             }
@@ -74,12 +221,53 @@ public sealed class WeaponCardSlots : MonoBehaviour
         return count;
     }
 
-    private void TrimOverflowCards()
+    private int CountEquippedCards()
     {
-        // Inspector 手动编辑列表时，保留最前面的 3 张卡。
+        int count = 0;
+        for (int i = 0; i < equippedCards.Count; i++)
+        {
+            if (equippedCards[i] != null)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private int GetFirstEmptySlotIndex()
+    {
+        for (int i = 0; i < equippedCards.Count; i++)
+        {
+            if (equippedCards[i] == null)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private bool IsValidSlotIndex(int index)
+    {
+        return index >= 0 && index < MaxCardSlots;
+    }
+
+    private void EnsureSlotCapacity()
+    {
+        if (equippedCards == null)
+        {
+            equippedCards = new List<WeaponCard>(MaxCardSlots);
+        }
+
         while (equippedCards.Count > MaxCardSlots)
         {
             equippedCards.RemoveAt(equippedCards.Count - 1);
+        }
+
+        while (equippedCards.Count < MaxCardSlots)
+        {
+            equippedCards.Add(null);
         }
     }
 }

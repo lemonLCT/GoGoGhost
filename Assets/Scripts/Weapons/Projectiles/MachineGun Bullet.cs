@@ -54,7 +54,7 @@ namespace Bullet_Master_3D.Scripts.Game
 
         private void StopRigidbody()
         {
-            if (bulletRigidbody == null)
+            if (bulletRigidbody == null || bulletRigidbody.isKinematic)
             {
                 return;
             }

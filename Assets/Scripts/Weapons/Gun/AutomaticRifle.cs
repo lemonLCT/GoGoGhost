@@ -10,12 +10,13 @@ public class AutomaticRifle : WeaponBase
     private const float RifleChargeDelay = 1f;
     private const float RifleChargePerSecond = 40f;
     private const bool RifleChargeWhileFireHeld = false;
-    private const float RifleRecoilImpulse = 35f;
 
     [Header("Rifle")]
     [SerializeField, Min(0f)] private float damage = 12f;
     [SerializeField, Min(0.01f)] private float bulletSpeed = 40f;
     [SerializeField, Min(0.01f)] private float bulletLifetime = 3f;
+    [SerializeField, Min(0f)] private float RifleRecoilImpulse = 35f;
+
     [SerializeField] private Bullet bulletPrefab;
     [SerializeField, FormerlySerializedAs("muzzle")] private Transform FirePos;
     [SerializeField] private LayerMask hitLayers = Physics.DefaultRaycastLayers;
@@ -75,18 +76,21 @@ public class AutomaticRifle : WeaponBase
         }
 
         Vector3 normalizedFireDirection = fireDirection.normalized;
-        float effectiveDamage = GetEffectiveDamage();
-        int projectileCount = GetProjectileCount();
-        float splitAngleStep = GetSplitAngleStep();
+        WeaponCardShotContext shotContext = new WeaponCardShotContext(normalizedFireDirection, bulletPrefab);
+        if (cardSlots != null)
+        {
+            cardSlots.ModifyShotContext(shotContext);
+        }
+
+        float effectiveDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
         Vector3 firstBulletDirection = normalizedFireDirection;
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
         Vector3 recoilDirection = targetPoint - recoilOriginPosition;
 
-        for (int i = 0; i < projectileCount; i++)
+        for (int i = 0; i < shotContext.ProjectileCount; i++)
         {
-            // 分裂卡通过横向角度偏移生成多发弹丸；没有分裂卡时循环只生成一发。
-            Vector3 bulletDirection = GetSplitDirection(normalizedFireDirection, projectileCount, splitAngleStep, i);
-            Bullet bullet = SpawnBullet(firePoint.position, bulletDirection, effectiveDamage);
+            Vector3 bulletDirection = shotContext.GetProjectileDirection(i);
+            Bullet bullet = SpawnBullet(shotContext.BulletPrefab, firePoint.position, bulletDirection, effectiveDamage);
 
             if (i == 0 && bullet != null)
             {
@@ -146,8 +150,9 @@ public class AutomaticRifle : WeaponBase
 
     private void ApplyRifleFireStats()
     {
-        // 急迫卡只影响射击间隔，不改变充能容量与单发消耗。
-        float effectiveShotsPerSecond = RifleShotsPerSecond * GetFireRateMultiplier();
+        float effectiveShotsPerSecond = cardSlots != null
+            ? cardSlots.ModifyShotsPerSecond(RifleShotsPerSecond)
+            : RifleShotsPerSecond;
         SetFireMode(FireMode.FullAuto);
         ConfigureFireStats(
             RifleMaxCharge,
@@ -181,36 +186,11 @@ public class AutomaticRifle : WeaponBase
         ApplyRifleFireStats();
     }
 
-    private float GetEffectiveDamage()
-    {
-        // 力量卡按卡槽倍率提升单发伤害，当前规则是一张力量卡 +10%。
-        float damageMultiplier = cardSlots != null ? cardSlots.DamageMultiplier : 1f;
-        return damage * damageMultiplier;
-    }
-
-    private float GetFireRateMultiplier()
-    {
-        // 急迫卡按卡槽倍率提升每秒射击次数，当前规则是一张急迫卡 +10%。
-        return cardSlots != null ? cardSlots.FireRateMultiplier : 1f;
-    }
-
-    private int GetProjectileCount()
-    {
-        // 分裂卡存在时由卡槽提供弹丸数量，否则保持原本单发行为。
-        return cardSlots != null ? cardSlots.ProjectileCount : 1;
-    }
-
-    private float GetSplitAngleStep()
-    {
-        // 分裂角度集中配置在卡槽上，方便每把武器按需要覆盖 Inspector 数值。
-        return cardSlots != null ? cardSlots.SplitAngleStep : 0f;
-    }
-
-    private Bullet SpawnBullet(Vector3 position, Vector3 direction, float bulletDamage)
+    private Bullet SpawnBullet(Bullet projectilePrefab, Vector3 position, Vector3 direction, float bulletDamage)
     {
         // 子弹生成保持原有 Initialize 数据流，只把伤害替换为卡槽修正后的数值。
         Quaternion bulletRotation = Quaternion.LookRotation(direction, Vector3.up);
-        Bullet bullet = ObjectPoolManager.Instance.Get(bulletPrefab, position, bulletRotation);
+        Bullet bullet = ObjectPoolManager.Instance.Get(projectilePrefab, position, bulletRotation);
         if (bullet == null)
         {
             return null;
@@ -219,18 +199,5 @@ public class AutomaticRifle : WeaponBase
         bullet.Initialize(bulletDamage, bulletSpeed, bulletLifetime, hitLayers, transform.root);
         OnBulletSpawned(bullet);
         return bullet;
-    }
-
-    private static Vector3 GetSplitDirection(Vector3 baseDirection, int projectileCount, float angleStep, int projectileIndex)
-    {
-        // 以中间弹为基准，让 3 发分裂弹形成左、中、右三个方向。
-        if (projectileCount <= 1 || angleStep <= 0f)
-        {
-            return baseDirection;
-        }
-
-        float centerOffset = (projectileCount - 1) * 0.5f;
-        float angle = (projectileIndex - centerOffset) * angleStep;
-        return (Quaternion.AngleAxis(angle, Vector3.up) * baseDirection).normalized;
     }
 }

@@ -61,10 +61,12 @@ public sealed class WeaponPickup : MonoBehaviour
         }
 
         ResolveReferences();
+        Vector3 worldScale = transform.lossyScale;
         IsEquipped = true;
         transform.SetParent(holdPoint, false);
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
+        transform.localScale = GetLocalScaleForWorldScale(holdPoint, worldScale);
         SetPhysicsEnabled(false);
     }
 
@@ -147,6 +149,25 @@ public sealed class WeaponPickup : MonoBehaviour
         }
 
         return forward.normalized;
+    }
+
+    private static Vector3 GetLocalScaleForWorldScale(Transform parent, Vector3 worldScale)
+    {
+        Vector3 parentScale = parent.lossyScale;
+        return new Vector3(
+            DivideScale(worldScale.x, parentScale.x),
+            DivideScale(worldScale.y, parentScale.y),
+            DivideScale(worldScale.z, parentScale.z));
+    }
+
+    private static float DivideScale(float value, float parentValue)
+    {
+        if (Mathf.Abs(parentValue) <= 0.0001f)
+        {
+            return value;
+        }
+
+        return value / parentValue;
     }
 
     private void SetPhysicsEnabled(bool enabled)

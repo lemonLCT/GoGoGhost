@@ -10,7 +10,17 @@ public class Bullet : Projectile
 
     protected override void OnValidImpact(Collider hitCollider, Vector3 hitPoint)
     {
-        TryDamage(hitCollider);
+        IDamageable damageable = GetDamageable(hitCollider);
+        if (damageable != null && damageable.IsAlive)
+        {
+            damageable.TakeDamage(Damage);
+            OnDamageableHit(hitCollider, hitPoint, damageable);
+        }
+
         DestroyProjectile();
+    }
+
+    protected virtual void OnDamageableHit(Collider hitCollider, Vector3 hitPoint, IDamageable damageable)
+    {
     }
 }

@@ -1,5 +1,6 @@
 public enum EnemyStatusType
 {
     Slow,
-    Stun
+    Stun,
+    Burn
 }
