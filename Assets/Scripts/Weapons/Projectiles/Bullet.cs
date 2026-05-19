@@ -1,5 +1,10 @@
 using UnityEngine;
 
+public interface IProjectileImpactEffect
+{
+    void ApplyImpactEffect(Collider hitCollider, Vector3 hitPoint, IDamageable damageable);
+}
+
 [RequireComponent(typeof(Collider))]
 public class Bullet : Projectile
 {

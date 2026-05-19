@@ -14,6 +14,7 @@ public sealed class HomingMagicProjectile : Bullet
     private readonly Collider[] targetBuffer = new Collider[MaxTargetCandidates];
     private IDamageable targetDamageable;
     private Collider targetCollider;
+    private IProjectileImpactEffect impactEffect;
     private float homingStartTime;
 
     public void InitializeMagic(
@@ -24,11 +25,13 @@ public sealed class HomingMagicProjectile : Bullet
         Transform ownerRoot,
         float homingRadius,
         float homingTurnDegreesPerSecond,
-        float homingStartDelay)
+        float homingStartDelay,
+        Bullet impactEffectSource = null)
     {
         this.homingRadius = Mathf.Max(0f, homingRadius);
         this.homingTurnDegreesPerSecond = Mathf.Max(0f, homingTurnDegreesPerSecond);
         this.homingStartDelay = Mathf.Max(0f, homingStartDelay);
+        impactEffect = impactEffectSource as IProjectileImpactEffect;
         targetLayers = hitLayers;
         homingStartTime = Time.time + this.homingStartDelay;
         Initialize(damage, speed, lifetime, hitLayers, ownerRoot);
@@ -39,6 +42,7 @@ public sealed class HomingMagicProjectile : Bullet
     {
         targetDamageable = null;
         targetCollider = null;
+        impactEffect = null;
         base.OnPoolReturn();
     }
 
@@ -46,6 +50,14 @@ public sealed class HomingMagicProjectile : Bullet
     {
         UpdateHoming();
         base.Update();
+    }
+
+    protected override void OnDamageableHit(Collider hitCollider, Vector3 hitPoint, IDamageable damageable)
+    {
+        if (impactEffect != null)
+        {
+            impactEffect.ApplyImpactEffect(hitCollider, hitPoint, damageable);
+        }
     }
 
     private void UpdateHoming()

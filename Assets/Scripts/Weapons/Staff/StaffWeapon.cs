@@ -94,7 +94,12 @@ public sealed class StaffWeapon : WeaponBase
         for (int i = 0; i < shotContext.ProjectileCount; i++)
         {
             Vector3 projectileDirection = shotContext.GetProjectileDirection(i);
-            Bullet projectile = SpawnProjectile(shotContext.BulletPrefab, origin.position, projectileDirection, effectiveDamage);
+            Bullet projectile = SpawnProjectile(
+                projectilePrefab,
+                shotContext.BulletPrefab,
+                origin.position,
+                projectileDirection,
+                effectiveDamage);
             if (i == 0 && projectile != null)
             {
                 firstProjectileDirection = projectile.transform.forward;
@@ -184,7 +189,12 @@ public sealed class StaffWeapon : WeaponBase
         ApplyStaffFireStats();
     }
 
-    private Bullet SpawnProjectile(Bullet prefab, Vector3 position, Vector3 direction, float projectileDamage)
+    private Bullet SpawnProjectile(
+        Bullet prefab,
+        Bullet impactEffectSource,
+        Vector3 position,
+        Vector3 direction,
+        float projectileDamage)
     {
         Quaternion projectileRotation = Quaternion.LookRotation(direction, Vector3.up);
         Bullet projectile = ObjectPoolManager.Instance.Get(prefab, position, projectileRotation);
@@ -204,7 +214,8 @@ public sealed class StaffWeapon : WeaponBase
                 transform.root,
                 homingRadius,
                 homingTurnDegreesPerSecond,
-                homingStartDelay);
+                homingStartDelay,
+                impactEffectSource);
         }
         else
         {

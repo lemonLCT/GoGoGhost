@@ -1082,6 +1082,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5505716617975554866, guid: f4d4ccda9822ff44d91e208a785f5d5e, type: 3}
+      propertyPath: hitLayers.m_Bits
+      value: 51
+      objectReference: {fileID: 0}
     - target: {fileID: 7359021804263336140, guid: f4d4ccda9822ff44d91e208a785f5d5e, type: 3}
       propertyPath: m_Name
       value: Arcane Staff Pickup
