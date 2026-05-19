@@ -81,8 +81,14 @@ public class RocketLauncher : WeaponBase
             cardSlots.ModifyShotContext(shotContext);
         }
 
+<<<<<<< HEAD:Assets/Scripts/Weapons/Gun/RocketLauncher.cs
         float effectiveDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
         Vector3 firstRocketDirection = normalizedFireDirection;
+=======
+        float effectiveDamage = ApplyOwnerDamageMultiplier(damage);
+        rocket.Initialize(effectiveDamage, explosionRadius, rocketSpeed, rocketLifetime, hitLayers, transform.root);
+
+>>>>>>> lsj/power:Assets/Scripts/Weapons/RocketLauncher.cs
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
         Vector3 recoilDirection = targetPoint - recoilOriginPosition;
 
@@ -148,9 +154,13 @@ public class RocketLauncher : WeaponBase
 
     private void ApplyRocketFireStats()
     {
+<<<<<<< HEAD:Assets/Scripts/Weapons/Gun/RocketLauncher.cs
         float effectiveShotsPerSecond = cardSlots != null
             ? cardSlots.ModifyShotsPerSecond(RocketShotsPerSecond)
             : RocketShotsPerSecond;
+=======
+        float effectiveShotsPerSecond = ApplyOwnerFireRateMultiplier(RocketShotsPerSecond);
+>>>>>>> lsj/power:Assets/Scripts/Weapons/RocketLauncher.cs
         SetFireMode(FireMode.SemiAuto);
         ConfigureFireStats(
             RocketMaxCharge,
@@ -163,6 +173,7 @@ public class RocketLauncher : WeaponBase
         ConfigureRecoil(RocketRecoilImpulse);
     }
 
+<<<<<<< HEAD:Assets/Scripts/Weapons/Gun/RocketLauncher.cs
     private void ResolveCardSlots()
     {
         if (cardSlots != null)
@@ -195,4 +206,10 @@ public class RocketLauncher : WeaponBase
         OnRocketSpawned(rocket);
         return rocket;
     }
+=======
+    protected override void OnRuntimeStatsChanged()
+    {
+        ApplyRocketFireStats();
+    }
+>>>>>>> lsj/power:Assets/Scripts/Weapons/RocketLauncher.cs
 }

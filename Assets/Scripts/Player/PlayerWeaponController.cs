@@ -43,6 +43,8 @@ public class PlayerWeaponController : MonoBehaviour
             {
                 currentPickup.AttachTo(weaponHoldPoint);
             }
+
+            currentWeapon.RefreshRuntimeStats();
         }
     }
 
@@ -96,6 +98,11 @@ public class PlayerWeaponController : MonoBehaviour
         if (currentWeapon == weapon)
         {
             SubscribeToWeapon(currentWeapon);
+            if (currentWeapon != null)
+            {
+                currentWeapon.RefreshRuntimeStats();
+            }
+
             return;
         }
 
@@ -114,6 +121,10 @@ public class PlayerWeaponController : MonoBehaviour
         }
 
         SubscribeToWeapon(currentWeapon);
+        if (currentWeapon != null)
+        {
+            currentWeapon.RefreshRuntimeStats();
+        }
     }
 
     public bool TryEquipNearestWeapon()

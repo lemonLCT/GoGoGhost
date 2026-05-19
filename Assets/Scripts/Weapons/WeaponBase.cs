@@ -27,6 +27,8 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     private float nextChargeTime;
     private bool hasRecoilOriginPosition;
     private Vector3 recoilOriginPosition;
+    private PlayerController cachedOwnerPlayer;
+    private Transform cachedOwnerRoot;
 
     public event System.Action<Vector3> RecoilImpulseGenerated;
 
@@ -75,6 +77,11 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         hasRecoilOriginPosition = true;
     }
 
+    public void RefreshRuntimeStats()
+    {
+        OnRuntimeStatsChanged();
+    }
+
     public bool TryFire()
     {
         if (!CanFire)
@@ -121,6 +128,16 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         recoilImpulse = Mathf.Max(0f, impulse);
     }
 
+    protected float ApplyOwnerDamageMultiplier(float baseDamage)
+    {
+        return Mathf.Max(0f, baseDamage) * GetOwnerDamageMultiplier();
+    }
+
+    protected float ApplyOwnerFireRateMultiplier(float baseShotsPerSecond)
+    {
+        return Mathf.Max(0.01f, baseShotsPerSecond) * GetOwnerFireRateMultiplier();
+    }
+
     protected Vector3 GetRecoilOriginPosition(Vector3 fallbackPosition)
     {
         return hasRecoilOriginPosition ? recoilOriginPosition : fallbackPosition;
@@ -163,6 +180,35 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
 
     protected virtual void OnChargeChanged(float normalizedCharge)
     {
+    }
+
+    protected virtual void OnRuntimeStatsChanged()
+    {
+    }
+
+    private float GetOwnerDamageMultiplier()
+    {
+        PlayerController ownerPlayer = ResolveOwnerPlayer();
+        return ownerPlayer != null ? ownerPlayer.OutgoingDamageMultiplier : 1f;
+    }
+
+    private float GetOwnerFireRateMultiplier()
+    {
+        PlayerController ownerPlayer = ResolveOwnerPlayer();
+        return ownerPlayer != null ? ownerPlayer.WeaponFireRateMultiplier : 1f;
+    }
+
+    private PlayerController ResolveOwnerPlayer()
+    {
+        Transform currentRoot = transform.root;
+        if (cachedOwnerPlayer != null && cachedOwnerRoot == currentRoot)
+        {
+            return cachedOwnerPlayer;
+        }
+
+        cachedOwnerRoot = currentRoot;
+        cachedOwnerPlayer = GetComponentInParent<PlayerController>();
+        return cachedOwnerPlayer;
     }
 
     private int GetAmmoCount(float chargeAmount)

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 [RequireComponent(typeof(EnemyStatusController))]
@@ -12,6 +13,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
     private EnemyStatusController statusController;
     private float currentHealth;
     private bool isDead;
+
+    public event Action<EnemyBase> Died;
 
     public float MaxHealth => maxHealth;
     public float CurrentHealth => currentHealth;
@@ -89,6 +92,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
 
         isDead = true;
         Status.ClearAllStatuses();
+        Died?.Invoke(this);
         OnDied();
     }
 
