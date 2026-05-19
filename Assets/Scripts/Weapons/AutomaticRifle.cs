@@ -181,17 +181,23 @@ public class AutomaticRifle : WeaponBase
         ApplyRifleFireStats();
     }
 
+    protected override void OnRuntimeStatsChanged()
+    {
+        ApplyRifleFireStats();
+    }
+
     private float GetEffectiveDamage()
     {
         // 力量卡按卡槽倍率提升单发伤害，当前规则是一张力量卡 +10%。
         float damageMultiplier = cardSlots != null ? cardSlots.DamageMultiplier : 1f;
-        return damage * damageMultiplier;
+        return ApplyOwnerDamageMultiplier(damage * damageMultiplier);
     }
 
     private float GetFireRateMultiplier()
     {
         // 急迫卡按卡槽倍率提升每秒射击次数，当前规则是一张急迫卡 +10%。
-        return cardSlots != null ? cardSlots.FireRateMultiplier : 1f;
+        float cardMultiplier = cardSlots != null ? cardSlots.FireRateMultiplier : 1f;
+        return cardMultiplier * ApplyOwnerFireRateMultiplier(1f);
     }
 
     private int GetProjectileCount()

@@ -63,7 +63,8 @@ public class RocketLauncher : WeaponBase
             return;
         }
 
-        rocket.Initialize(damage, explosionRadius, rocketSpeed, rocketLifetime, hitLayers, transform.root);
+        float effectiveDamage = ApplyOwnerDamageMultiplier(damage);
+        rocket.Initialize(effectiveDamage, explosionRadius, rocketSpeed, rocketLifetime, hitLayers, transform.root);
 
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
         Vector3 recoilDirection = targetPoint - recoilOriginPosition;
@@ -121,6 +122,7 @@ public class RocketLauncher : WeaponBase
 
     private void ApplyRocketFireStats()
     {
+        float effectiveShotsPerSecond = ApplyOwnerFireRateMultiplier(RocketShotsPerSecond);
         SetFireMode(FireMode.SemiAuto);
         ConfigureFireStats(
             RocketMaxCharge,
@@ -129,7 +131,12 @@ public class RocketLauncher : WeaponBase
             RocketChargeDelay,
             RocketChargePerSecond,
             RocketChargeWhileFireHeld,
-            RocketShotsPerSecond);
+            effectiveShotsPerSecond);
         ConfigureRecoil(RocketRecoilImpulse);
+    }
+
+    protected override void OnRuntimeStatsChanged()
+    {
+        ApplyRocketFireStats();
     }
 }
