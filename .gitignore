@@ -166,8 +166,8 @@ InitTestScene*.unity*
 # /[Aa]ssets/**/README.md.meta
 
 # Gemini CLI / assistant context
-GEMINI.md
-.gemini/
+# GEMINI.md
+# .gemini/
 
 # OpenAI / ChatGPT / Codex local files
 # .openai/
