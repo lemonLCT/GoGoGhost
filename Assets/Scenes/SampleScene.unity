@@ -203,7 +203,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67db9e8f0e2ae9c40bc1e2b64352a6b4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Slider
   m_Navigation:
     m_Mode: 0
@@ -397,7 +397,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.92, g: 0.98, b: 1, a: 0.95}
@@ -1661,7 +1661,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RawImage
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -1927,10 +1927,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de0b3398f8dda434b99cc4d8f6c625d9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  maxHealth: 100
+  baseMaxHealth: 100
+  bonusMaxHealth: 0
   currentHealth: 100
-  moveSpeed: 5
-  sprintSpeed: 8
+  baseArmor: 30
+  bonusArmor: 0
+  baseMagicResist: 30
+  bonusMagicResist: 0
+  outgoingDamageMultiplier: 1
+  weaponFireRateMultiplier: 1
+  moveSpeedMultiplier: 1
+  baseMoveSpeed: 5
+  baseSprintSpeed: 8
   cameraTransform: {fileID: 0}
   jumpHeight: 1.5
   gravity: -9.81
@@ -7517,10 +7525,11 @@ MonoBehaviour:
   chargePerSecond: 40
   chargeWhileFireHeld: 0
   shotsPerSecond: 8
-  recoilImpulse: 50
+  recoilImpulse: 35
   damage: 12
   bulletSpeed: 40
   bulletLifetime: 3
+  RifleRecoilImpulse: 35
   bulletPrefab: {fileID: 7306232482776447217, guid: 37d5ec29fcca50442af8dfae473071cd, type: 3}
   FirePos: {fileID: 2017027115}
   hitLayers:
@@ -7606,6 +7615,23 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2017027117}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2017027123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2017027117}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76bbdac517ec4512980e6496d4750756, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponCardSlots
+  equippedCards:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  allowDuplicateCards: 0
 --- !u!134 &2029864678
 PhysicsMaterial:
   m_ObjectHideFlags: 0
@@ -7859,6 +7885,13 @@ MonoBehaviour:
   currentWeapon: {fileID: 2017027119}
   findWeaponInChildrenOnAwake: 1
   playerController: {fileID: 0}
+  weaponHoldPoint: {fileID: 0}
+  pickupRadius: 2
+  pickupLayers:
+    serializedVersion: 2
+    m_Bits: 51
+  pickupKey: 101
+  dropKey: 114
 --- !u!1 &2118690937
 GameObject:
   m_ObjectHideFlags: 0
@@ -7933,7 +7966,7 @@ CharacterController:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2118690937}
-  m_Material: {fileID: 1545385498}
+  m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
