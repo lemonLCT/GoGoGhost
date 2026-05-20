@@ -207,7 +207,7 @@ MonoBehaviour:
   firePoint: {fileID: 5331237805251376042}
   hitLayers:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 51
   aimCamera: {fileID: 0}
   aimRange: 100
   homingRadius: 18
