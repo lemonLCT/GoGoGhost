@@ -82,7 +82,8 @@ public class AutomaticRifle : WeaponBase
             cardSlots.ModifyShotContext(shotContext);
         }
 
-        float effectiveDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
+        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
+        float effectiveDamage = ApplyOwnerDamageMultiplier(cardModifiedDamage);
         Vector3 firstBulletDirection = normalizedFireDirection;
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
         Vector3 recoilDirection = targetPoint - recoilOriginPosition;
@@ -150,9 +151,10 @@ public class AutomaticRifle : WeaponBase
 
     private void ApplyRifleFireStats()
     {
-        float effectiveShotsPerSecond = cardSlots != null
+        float cardModifiedShotsPerSecond = cardSlots != null
             ? cardSlots.ModifyShotsPerSecond(RifleShotsPerSecond)
             : RifleShotsPerSecond;
+        float effectiveShotsPerSecond = ApplyOwnerFireRateMultiplier(cardModifiedShotsPerSecond);
         SetFireMode(FireMode.FullAuto);
         ConfigureFireStats(
             RifleMaxCharge,
@@ -186,9 +188,6 @@ public class AutomaticRifle : WeaponBase
         ApplyRifleFireStats();
     }
 
-<<<<<<< HEAD:Assets/Scripts/Weapons/Gun/AutomaticRifle.cs
-    private Bullet SpawnBullet(Bullet projectilePrefab, Vector3 position, Vector3 direction, float bulletDamage)
-=======
     protected override void OnRuntimeStatsChanged()
     {
         ApplyRifleFireStats();
@@ -197,31 +196,32 @@ public class AutomaticRifle : WeaponBase
     private float GetEffectiveDamage()
     {
         // 力量卡按卡槽倍率提升单发伤害，当前规则是一张力量卡 +10%。
-        float damageMultiplier = cardSlots != null ? cardSlots.DamageMultiplier : 1f;
-        return ApplyOwnerDamageMultiplier(damage * damageMultiplier);
+        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
+        return ApplyOwnerDamageMultiplier(cardModifiedDamage);
     }
 
     private float GetFireRateMultiplier()
     {
         // 急迫卡按卡槽倍率提升每秒射击次数，当前规则是一张急迫卡 +10%。
-        float cardMultiplier = cardSlots != null ? cardSlots.FireRateMultiplier : 1f;
-        return cardMultiplier * ApplyOwnerFireRateMultiplier(1f);
+        float cardModifiedShotsPerSecond = cardSlots != null
+            ? cardSlots.ModifyShotsPerSecond(RifleShotsPerSecond)
+            : RifleShotsPerSecond;
+        return ApplyOwnerFireRateMultiplier(cardModifiedShotsPerSecond) / RifleShotsPerSecond;
     }
 
     private int GetProjectileCount()
     {
         // 分裂卡存在时由卡槽提供弹丸数量，否则保持原本单发行为。
-        return cardSlots != null ? cardSlots.ProjectileCount : 1;
+        return 1;
     }
 
     private float GetSplitAngleStep()
     {
         // 分裂角度集中配置在卡槽上，方便每把武器按需要覆盖 Inspector 数值。
-        return cardSlots != null ? cardSlots.SplitAngleStep : 0f;
+        return 0f;
     }
 
-    private Bullet SpawnBullet(Vector3 position, Vector3 direction, float bulletDamage)
->>>>>>> lsj/power:Assets/Scripts/Weapons/AutomaticRifle.cs
+    private Bullet SpawnBullet(Bullet projectilePrefab, Vector3 position, Vector3 direction, float bulletDamage)
     {
         // 子弹生成保持原有 Initialize 数据流，只把伤害替换为卡槽修正后的数值。
         Quaternion bulletRotation = Quaternion.LookRotation(direction, Vector3.up);

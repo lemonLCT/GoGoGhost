@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git branch*)",
+      "Bash(dotnet build*)",
+      "Bash(dotnet --version)"
+    ],
+    "deny": [
+      "Bash(rm -rf Library*)",
+      "Bash(rm -rf Temp*)",
+      "Bash(rm -rf Logs*)",
+      "Bash(rm -rf UserSettings*)",
+      "Bash(rm -rf ./Library*)",
+      "Bash(rm -rf ./Temp*)",
+      "Bash(rm -rf ./Logs*)",
+      "Bash(rm -rf ./UserSettings*)",
+      "Bash(rm -rf Assets*)",
+      "Bash(rm -rf ProjectSettings*)",
+      "Bash(rm -rf Packages*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/block-unity-binary-assets.ps1",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
