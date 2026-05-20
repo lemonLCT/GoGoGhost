@@ -1,12 +1,13 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Collider))]
-public abstract class WeaponCardPickup : MonoBehaviour
+public sealed class WeaponCardPickup : MonoBehaviour
 {
     [Header("Pickup")]
+    [SerializeField] private WeaponCard card;
     [SerializeField] private bool destroyAfterPickup = true;
 
-    public abstract WeaponCardType CardType { get; }
+    public WeaponCard Card => card;
 
     private void Reset()
     {
@@ -19,9 +20,15 @@ public abstract class WeaponCardPickup : MonoBehaviour
     {
         // 拾取时从碰撞体根节点向下找武器，避免改动玩家控制脚本。
         WeaponCardSlots slots = FindWeaponCardSlots(other);
-        if (slots == null || !slots.TryEquip(CardType))
+        WeaponCardInventory inventory = FindWeaponCardInventory(other);
+        if (slots == null || !slots.TryEquip(card))
         {
-            return;
+            if (inventory == null)
+            {
+                return;
+            }
+
+            inventory.AddCard(card);
         }
 
         if (destroyAfterPickup)
@@ -53,5 +60,16 @@ public abstract class WeaponCardPickup : MonoBehaviour
         }
 
         return weapon.gameObject.AddComponent<WeaponCardSlots>();
+    }
+
+    private static WeaponCardInventory FindWeaponCardInventory(Collider other)
+    {
+        WeaponCardInventory directInventory = other.GetComponentInParent<WeaponCardInventory>();
+        if (directInventory != null)
+        {
+            return directInventory;
+        }
+
+        return other.transform.root.GetComponentInChildren<WeaponCardInventory>(true);
     }
 }

@@ -45,6 +45,11 @@ public class ObjectPoolManager : MonoBehaviour
 
     public void Prewarm(GameObject prefab, int count, bool expandable = true)
     {
+        Prewarm(prefab, count, transform.position, transform.rotation, expandable);
+    }
+
+    public void Prewarm(GameObject prefab, int count, Vector3 position, Quaternion rotation, bool expandable = true)
+    {
         if (prefab == null || count <= 0)
         {
             return;
@@ -54,7 +59,7 @@ public class ObjectPoolManager : MonoBehaviour
         Queue<PooledObject> pool = pools[prefab];
         for (int i = 0; i < count; i++)
         {
-            pool.Enqueue(CreatePooledObject(prefab));
+            pool.Enqueue(CreatePooledObject(prefab, position, rotation));
         }
     }
 
@@ -98,7 +103,7 @@ public class ObjectPoolManager : MonoBehaviour
                 return null;
             }
 
-            pooledObject = CreatePooledObject(prefab);
+            pooledObject = CreatePooledObject(prefab, position, rotation);
         }
 
         pooledObject.Rent(position, rotation, parent);
@@ -167,7 +172,12 @@ public class ObjectPoolManager : MonoBehaviour
 
     private PooledObject CreatePooledObject(GameObject prefab)
     {
-        GameObject instanceObject = Instantiate(prefab, GetContainer(prefab));
+        return CreatePooledObject(prefab, GetContainer(prefab).position, GetContainer(prefab).rotation);
+    }
+
+    private PooledObject CreatePooledObject(GameObject prefab, Vector3 position, Quaternion rotation)
+    {
+        GameObject instanceObject = Instantiate(prefab, position, rotation, GetContainer(prefab));
         PooledObject pooledObject = instanceObject.GetComponent<PooledObject>();
         if (pooledObject == null)
         {

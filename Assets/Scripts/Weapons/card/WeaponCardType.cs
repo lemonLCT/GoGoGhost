@@ -3,5 +3,7 @@ public enum WeaponCardType
     None,
     Power,
     Urgency,
-    Split
+    Split,
+    Burning,
+    Freezing
 }

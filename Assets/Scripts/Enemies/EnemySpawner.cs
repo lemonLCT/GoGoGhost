@@ -19,7 +19,13 @@ public class EnemySpawner : MonoBehaviour
 
     private void Start()
     {
-        ObjectPoolManager.Instance.Prewarm(enemyPrefab != null ? enemyPrefab.gameObject : null, enemiesPerWave);
+        if (enemyPrefab != null)
+        {
+            Transform spawnPoint = GetRandomSpawnPoint();
+            Vector3 prewarmPosition = GetNavMeshSpawnPosition(spawnPoint);
+            ObjectPoolManager.Instance.Prewarm(enemyPrefab.gameObject, enemiesPerWave, prewarmPosition, spawnPoint.rotation);
+        }
+
         spawnRoutine = StartCoroutine(SpawnWavesRoutine());
     }
 

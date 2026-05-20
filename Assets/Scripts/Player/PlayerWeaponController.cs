@@ -38,11 +38,13 @@ public class PlayerWeaponController : MonoBehaviour
 
         if (currentWeapon != null)
         {
-            currentPickup = currentWeapon.GetComponent<WeaponPickup>();
+            currentPickup = ResolveWeaponPickup(currentWeapon);
             if (currentPickup != null)
             {
                 currentPickup.AttachTo(weaponHoldPoint);
             }
+
+            currentWeapon.RefreshRuntimeStats();
         }
     }
 
@@ -96,6 +98,11 @@ public class PlayerWeaponController : MonoBehaviour
         if (currentWeapon == weapon)
         {
             SubscribeToWeapon(currentWeapon);
+            if (currentWeapon != null)
+            {
+                currentWeapon.RefreshRuntimeStats();
+            }
+
             return;
         }
 
@@ -106,7 +113,7 @@ public class PlayerWeaponController : MonoBehaviour
 
         UnsubscribeFromWeapon();
         currentWeapon = weapon;
-        currentPickup = currentWeapon != null ? currentWeapon.GetComponent<WeaponPickup>() : null;
+        currentPickup = ResolveWeaponPickup(currentWeapon);
 
         if (currentPickup != null)
         {
@@ -114,6 +121,10 @@ public class PlayerWeaponController : MonoBehaviour
         }
 
         SubscribeToWeapon(currentWeapon);
+        if (currentWeapon != null)
+        {
+            currentWeapon.RefreshRuntimeStats();
+        }
     }
 
     public bool TryEquipNearestWeapon()
@@ -143,15 +154,8 @@ public class PlayerWeaponController : MonoBehaviour
         currentWeapon.StopFire();
         UnsubscribeFromWeapon();
 
-        WeaponPickup pickup = currentPickup != null ? currentPickup : currentWeapon.GetComponent<WeaponPickup>();
-        if (pickup != null)
-        {
-            pickup.DropFrom(weaponHoldPoint != null ? weaponHoldPoint : transform);
-        }
-        else
-        {
-            currentWeapon.transform.SetParent(null, true);
-        }
+        WeaponPickup pickup = currentPickup != null ? currentPickup : ResolveWeaponPickup(currentWeapon);
+        pickup.DropFrom(weaponHoldPoint != null ? weaponHoldPoint : transform);
 
         currentWeapon = null;
         currentPickup = null;
@@ -188,6 +192,22 @@ public class PlayerWeaponController : MonoBehaviour
         }
 
         return nearestPickup;
+    }
+
+    private static WeaponPickup ResolveWeaponPickup(WeaponBase weapon)
+    {
+        if (weapon == null)
+        {
+            return null;
+        }
+
+        WeaponPickup pickup = weapon.GetComponent<WeaponPickup>();
+        if (pickup == null)
+        {
+            pickup = weapon.gameObject.AddComponent<WeaponPickup>();
+        }
+
+        return pickup;
     }
 
     private void SubscribeToWeapon(WeaponBase weapon)

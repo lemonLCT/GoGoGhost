@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f952cae5a3d2e942905b40b80a5b09d, type: 3}
+  m_Name: BurningCard
+  m_EditorClassIdentifier: Assembly-CSharp::BurningCard
+  displayName: 
+  bulletPrefab: {fileID: 8208684342188414563, guid: fa00412d3afd86444b805b412cd68237, type: 3}

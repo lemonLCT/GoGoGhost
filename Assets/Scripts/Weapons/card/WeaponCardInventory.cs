@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed class WeaponCardInventory : MonoBehaviour
 {
     [Header("Cards")]
-    [SerializeField] private List<WeaponCardType> storedCards = new List<WeaponCardType>();
+    [SerializeField] private List<WeaponCard> storedCards = new List<WeaponCard>();
 
     public event Action CardsChanged;
 
@@ -16,44 +16,44 @@ public sealed class WeaponCardInventory : MonoBehaviour
     {
         for (int i = storedCards.Count - 1; i >= 0; i--)
         {
-            if (storedCards[i] == WeaponCardType.None)
+            if (storedCards[i] == null)
             {
                 storedCards.RemoveAt(i);
             }
         }
     }
 
-    public void AddCard(WeaponCardType cardType)
+    public void AddCard(WeaponCard card)
     {
-        if (cardType == WeaponCardType.None)
+        if (card == null)
         {
             return;
         }
 
-        storedCards.Add(cardType);
+        storedCards.Add(card);
         CardsChanged?.Invoke();
     }
 
-    public WeaponCardType GetCardAt(int index)
+    public WeaponCard GetCardAt(int index)
     {
         if (index < 0 || index >= storedCards.Count)
         {
-            return WeaponCardType.None;
+            return null;
         }
 
         return storedCards[index];
     }
 
-    public bool TryTakeCardAt(int index, out WeaponCardType cardType)
+    public bool TryTakeCardAt(int index, out WeaponCard card)
     {
-        cardType = WeaponCardType.None;
+        card = null;
 
         if (index < 0 || index >= storedCards.Count)
         {
             return false;
         }
 
-        cardType = storedCards[index];
+        card = storedCards[index];
         storedCards.RemoveAt(index);
         CardsChanged?.Invoke();
         return true;

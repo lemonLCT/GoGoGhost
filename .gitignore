@@ -16,6 +16,9 @@
 /[Uu]ser[Ss]ettings/
 *.log
 
+# test sence ignore
+TestSence.*
+TestSence/
 
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be commited to version control.
 *.blend1
