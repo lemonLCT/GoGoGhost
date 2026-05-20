@@ -19,6 +19,13 @@ public class EnemySpawner : MonoBehaviour
 
     private void Start()
     {
+        if (enemyPrefab != null)
+        {
+            Transform spawnPoint = GetRandomSpawnPoint();
+            Vector3 prewarmPosition = GetNavMeshSpawnPosition(spawnPoint);
+            ObjectPoolManager.Instance.Prewarm(enemyPrefab.gameObject, enemiesPerWave, prewarmPosition, spawnPoint.rotation);
+        }
+
         spawnRoutine = StartCoroutine(SpawnWavesRoutine());
     }
 
@@ -69,7 +76,12 @@ public class EnemySpawner : MonoBehaviour
         {
             Transform spawnPoint = GetRandomSpawnPoint();
             Vector3 spawnPosition = GetNavMeshSpawnPosition(spawnPoint);
-            EnemyBase enemy = Instantiate(enemyPrefab, spawnPosition, spawnPoint.rotation);
+            EnemyBase enemy = ObjectPoolManager.Instance.Get(enemyPrefab, spawnPosition, spawnPoint.rotation);
+            if (enemy == null)
+            {
+                continue;
+            }
+
             WarpEnemyAgentToSpawnPosition(enemy, spawnPosition);
             currentWaveEnemies.Add(enemy);
         }
@@ -115,7 +127,10 @@ public class EnemySpawner : MonoBehaviour
             return;
         }
 
-        agent.Warp(spawnPosition);
+        if (agent.Warp(spawnPosition))
+        {
+            agent.isStopped = false;
+        }
     }
 
     private bool IsCurrentWaveFinished()

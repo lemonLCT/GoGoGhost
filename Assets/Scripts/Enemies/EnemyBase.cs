@@ -1,7 +1,8 @@
+using System;
 using UnityEngine;
 
 [RequireComponent(typeof(EnemyStatusController))]
-public abstract class EnemyBase : MonoBehaviour, IDamageable
+public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
 {
     [Header("Health")]
     [SerializeField, Min(1f)] private float maxHealth = 100f;
@@ -12,6 +13,8 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     private EnemyStatusController statusController;
     private float currentHealth;
     private bool isDead;
+
+    public event Action<EnemyBase> Died;
 
     public float MaxHealth => maxHealth;
     public float CurrentHealth => currentHealth;
@@ -26,6 +29,18 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
     {
         statusController = GetComponent<EnemyStatusController>();
         currentHealth = maxHealth;
+    }
+
+    public virtual void OnPoolRent()
+    {
+        currentHealth = maxHealth;
+        isDead = false;
+        Status.ClearAllStatuses();
+    }
+
+    public virtual void OnPoolReturn()
+    {
+        Status.ClearAllStatuses();
     }
 
     public virtual void TakeDamage(float damage)
@@ -77,6 +92,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
         isDead = true;
         Status.ClearAllStatuses();
+        Died?.Invoke(this);
         OnDied();
     }
 
@@ -90,6 +106,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable
 
     protected virtual void OnDied()
     {
+        PooledObject pooledObject = GetComponent<PooledObject>();
+        if (pooledObject != null)
+        {
+            pooledObject.Release();
+            return;
+        }
+
         gameObject.SetActive(false);
     }
 }
