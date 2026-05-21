@@ -1,6 +1,6 @@
 ---
 name: using-superpowers
-description: Use when starting any conversation - establishes how to find and use skills, requiring Skill tool invocation before ANY response including clarifying questions
+description: "在开始任何对话时使用；建立查找和使用技能的方式，并要求在任何回复之前调用 Skill 工具，包括提出澄清问题之前。"
 ---
 
 <SUBAGENT-STOP>

@@ -1,0 +1,93 @@
+# Scripts 目录导航
+
+本文件供 AI 和开发者快速定位脚本职责。若本文与实际代码不一致，以代码为准，并优先更新本文。
+
+## Audio
+
+- `AudioManager.cs`：全局音频管理入口，负责播放音乐与音效。
+
+## Combat
+
+- `IDamageable.cs`：可受伤对象接口。
+
+## Enemies
+
+- `EnemyBase.cs`：敌人基类，处理生命、受击、死亡等通用逻辑。
+- `BasicMeleeEnemy.cs`：基础近战敌人行为。
+- `EnemySpawner.cs`：敌人生成逻辑。
+- `EnemyAttackSlotManager.cs`：敌人攻击站位或攻击槽位协调。
+- `EnemyStatusController.cs`：敌人状态效果控制。
+- `EnemyStatusType.cs`：敌人状态效果类型枚举。
+
+## Player
+
+- `PlayerController.cs`：玩家移动、生命、输入与升级相关核心逻辑。
+- `PlayerWeaponController.cs`：玩家当前武器、拾取、丢弃、开火输入与武器订阅。
+- `PlayerCameraFollow.cs`：玩家相机跟随。
+- `PlayerCameraProximityFader.cs`：相机接近遮挡时的淡出处理。
+
+## Pooling
+
+- `IPoolable.cs`：对象池对象生命周期接口。
+- `ObjectPoolManager.cs`：对象池管理器。
+- `PoolConfig.cs`：对象池配置数据。
+- `PooledObject.cs`：池化对象辅助组件。
+
+## Power
+
+- `Power.cs`：玩家经验、等级、升级选项与属性加成管理。
+- `PowerDamageType.cs`：伤害类型枚举。
+- `PowerExperienceReward.cs`：经验奖励配置。
+- `PowerUpgradeDefinition.cs`：升级定义数据。
+- `PowerUpgradeEffectType.cs`：升级效果类型枚举。
+- `PowerUpgradeLevel.cs`：升级等级数据。
+- `PowerUpgradeOption.cs`：升级选项数据。
+- `PowerUpgradePanel.cs`：升级选项 UI 面板。
+
+## UI
+
+- `EnemyHealthBar.cs`：敌人血条 UI。
+- `HighFrequencyHudController.cs`：高频 HUD 刷新，当前负责武器充能、弹药显示与玩家生命显示。
+
+## Weapons
+
+- `IWeapon.cs`：武器接口。
+- `WeaponBase.cs`：武器基类，处理充能、弹药、开火节奏与运行时属性刷新。
+- `FireMode.cs`：武器开火模式枚举。
+
+### Weapons/Gun
+
+- `AutomaticRifle.cs`：自动步枪实现。
+- `RocketLauncher.cs`：火箭筒实现，支持武器卡槽改造发射上下文。
+- `WeaponCardSlots.cs`：武器三格卡槽，管理卡牌装备、替换、清空与对子弹上下文的修改。
+- `WeaponPickup.cs`：武器拾取组件。
+
+### Weapons/Staff
+
+- `StaffWeapon.cs`：法杖武器实现。
+
+### Weapons/Projectiles
+
+- `Projectile.cs`：投射物基础逻辑。
+- `Bullet.cs`：基础子弹。
+- `MachineGun Bullet.cs`：机枪子弹。
+- `RocketProjectile.cs`：火箭弹投射物。
+- `BurningBullet.cs`：燃烧子弹。
+- `FreezingBullet.cs`：冰冻子弹。
+- `HomingMagicProjectile.cs`：追踪魔法投射物。
+
+### Weapons/card
+
+- `WeaponCard.cs`：武器卡牌 ScriptableObject 基类。
+- `WeaponCardType.cs`：武器卡牌类型枚举：`None`、`Power`、`Urgency`、`Split`、`Burning`、`Freezing`。
+- `WeaponCardShotContext.cs`：卡牌修改射击行为时使用的上下文。
+- `WeaponCardPickup.cs`：武器卡牌拾取逻辑。
+- `WeaponCardInventory.cs`：武器卡牌背包。
+
+### Weapons/card/Cards
+
+- `PowerCard.cs`：伤害增强卡。
+- `UrgencyCard.cs`：攻速增强卡。
+- `SplitCard.cs`：分裂射击卡。
+- `BurningCard.cs`：燃烧效果卡。
+- `FreezingCard.cs`：冰冻效果卡。

@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation."
+description: "在进行任何创意工作之前——无论是设计功能、构建组件、添加功能还是修改行为——您都必须先使用此方法。在实施之前，先深入探讨用户意图、需求和设计。"
 ---
 
 # Brainstorming Ideas Into Designs

@@ -68,7 +68,7 @@ Assets/
 - 改动 `.cs` 文件后，提醒我"记得回 Unity Editor 让它重新编译并生成 .meta"
 - 修改/新增涉及 Inspector 字段的 MonoBehaviour 时，提醒我哪些 Prefab/Scene 上的实例可能需要重新拖引用
 - 看到我代码里有性能反模式（Update 里 GetComponent 等）时直接指出，不要等我问
-
+- 每次要将代码推送到远程仓库时，都要在远程仓库新建一个分支，再将这个分支通过pull request合并到目标分支。
 ## 检索代码的导航规则
 
 项目中存在两个**专供 Codex 阅读的 README**（已 gitignore，不会进仓库）：

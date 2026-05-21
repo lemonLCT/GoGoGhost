@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always
+description: "在准备声明工作已完成、已修复或已通过，以及提交或创建 PR 之前使用；要求先运行验证命令并确认输出，再做任何成功声明；始终先有证据再下结论。"
 ---
 
 # Verification Before Completion

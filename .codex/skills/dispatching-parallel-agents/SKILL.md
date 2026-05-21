@@ -1,6 +1,6 @@
 ---
 name: dispatching-parallel-agents
-description: Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies
+description: "在面对两个或更多独立任务，且这些任务不需要共享状态或顺序依赖即可处理时使用。"
 ---
 
 # Dispatching Parallel Agents
