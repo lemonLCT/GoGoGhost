@@ -46,6 +46,11 @@
 
 ## UI
 
+- `UIConst.cs`：存储所有 UI 面板名称。
+- `BasePanel.cs`：所有 UI 子面板的基础类，提供打开与关闭行为，记录面板名称和是否被移除标识位，不可以修改。
+- `UIManager.cs`：UI 面板单例管理器，负责加载、打开、关闭与缓存面板，不可修改。
+- `PlayerPanel.cs`：玩家 HUD 面板，承接 `TestSence` 中的 `PlayerHUD`，并提供 GM 菜单测试开关入口。
+- `playerHub.cs`：旧的 PlayerHub 空入口，当前不作为 GM 菜单测试目标。
 - `EnemyHealthBar.cs`：敌人血条 UI。
 - `HighFrequencyHudController.cs`：高频 HUD 刷新，当前负责武器充能、弹药显示与玩家生命显示。
 

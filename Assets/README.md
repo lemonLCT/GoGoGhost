@@ -6,7 +6,7 @@
 
 - `Art/`：美术与 UI 图片资源。`Art/UI/` 存放 HUD、准星、血条等界面图片；`weapon-skill-hud-figma-preview.png` 是 Figma 武器技能槽 UI 预览图。
 - `Audio/`：音频文件与相关资源。
-- `Editor/`：仅 Unity Editor 使用的脚本，例如 NavMesh 烘焙辅助工具。
+- `Editor/`：仅 Unity Editor 使用的脚本，例如 NavMesh 烘焙辅助工具与 GM/UI 测试菜单命令。
 - `Materials/`：运行时材质资源，例如子弹、法杖、弹道等材质。
 - `MobileDependencyResolver/`：移动端依赖解析相关插件内容。
 - `Plugins/`：第三方或本地插件内容。

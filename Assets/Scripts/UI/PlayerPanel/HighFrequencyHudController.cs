@@ -9,20 +9,32 @@ public class HighFrequencyHudController : MonoBehaviour
     [SerializeField, Min(0f)] private float refreshInterval = 0f;
 
     [Header("Weapon Charge")]
-    [SerializeField] private Slider weaponChargeSlider;
-    [SerializeField] private TMP_Text ammoText;
-    [SerializeField] private Image[] ammoPips;
+    [SerializeField] private Slider weaponChargeSlider = null;
+    [SerializeField] private TMP_Text ammoText = null;
+    [SerializeField] private Image[] ammoPips = null;
     [SerializeField] private Color ammoPipReadyColor = new Color(0.94f, 0.99f, 1f, 1f);
     [SerializeField] private Color ammoPipEmptyColor = new Color(0.94f, 0.99f, 1f, 0.25f);
 
     [Header("Player Health")]
-    [SerializeField] private Slider playerHealthSlider;
-    [SerializeField] private TMP_Text playerHealthText;
-    [SerializeField] private PlayerController playerController;
+    [SerializeField] private Slider playerHealthSlider = null;
+    [SerializeField] private TMP_Text playerHealthText = null;
+    [SerializeField] private PlayerController playerController = null;
     [SerializeField] private bool findPlayerControllerOnAwake = true;
 
+    [Header("Combat")]
+    [SerializeField] private TMP_Text timerText = null;
+    [SerializeField] private bool useUnscaledTime = false;
+    [SerializeField] private TMP_Text killText = null;
+    [SerializeField, Min(0)] private int killCount;
+
+    [Header("Level")]
+    [SerializeField] private TMP_Text levelText = null;
+    [SerializeField] private Slider experienceSlider = null;
+    [SerializeField] private Power playerPower = null;
+    [SerializeField] private bool findPlayerPowerOnAwake = true;
+
     [Header("References")]
-    [SerializeField] private PlayerWeaponController playerWeaponController;
+    [SerializeField] private PlayerWeaponController playerWeaponController = null;
     [SerializeField] private bool findPlayerWeaponControllerOnAwake = true;
 
     private float nextRefreshTime;
@@ -39,14 +51,37 @@ public class HighFrequencyHudController : MonoBehaviour
             playerController = FindPlayerController();
         }
 
+        if (playerPower == null && findPlayerPowerOnAwake)
+        {
+            playerPower = FindPlayerPower();
+        }
+
         ConfigureNormalizedSlider(weaponChargeSlider);
         ConfigureNormalizedSlider(playerHealthSlider);
+        ConfigureNormalizedSlider(experienceSlider);
     }
 
     private void OnEnable()
     {
+        if (playerPower != null)
+        {
+            playerPower.ExperienceChanged += HandleExperienceChanged;
+            playerPower.LevelChanged += HandleLevelChanged;
+        }
+
         nextRefreshTime = 0f;
         RefreshHud();
+    }
+
+    private void OnDisable()
+    {
+        if (playerPower == null)
+        {
+            return;
+        }
+
+        playerPower.ExperienceChanged -= HandleExperienceChanged;
+        playerPower.LevelChanged -= HandleLevelChanged;
     }
 
     private void Update()
@@ -64,6 +99,18 @@ public class HighFrequencyHudController : MonoBehaviour
     {
         RefreshWeaponCharge();
         RefreshPlayerHealth();
+        RefreshCombat();
+    }
+
+    public void SetKillCount(int value)
+    {
+        killCount = Mathf.Max(0, value);
+        RefreshKills();
+    }
+
+    public void AddKill()
+    {
+        SetKillCount(killCount + 1);
     }
 
     private void RefreshWeaponCharge()
@@ -110,6 +157,84 @@ public class HighFrequencyHudController : MonoBehaviour
         {
             playerHealthText.SetText("{0}/{1}", currentHealth, maxHealth);
         }
+    }
+
+    private void RefreshCombat()
+    {
+        RefreshTimer();
+        RefreshKills();
+        RefreshLevel();
+        RefreshExperience();
+    }
+
+    private void RefreshTimer()
+    {
+        if (timerText == null)
+        {
+            return;
+        }
+
+        float elapsed = useUnscaledTime ? Time.unscaledTime : Time.timeSinceLevelLoad;
+        int totalSeconds = Mathf.Max(0, Mathf.FloorToInt(elapsed));
+        int minutes = totalSeconds / 60;
+        int seconds = totalSeconds % 60;
+        timerText.SetText("{0:00}:{1:00}", minutes, seconds);
+    }
+
+    private void RefreshKills()
+    {
+        if (killText != null)
+        {
+            killText.SetText("击杀 {0}", killCount);
+        }
+    }
+
+    private void RefreshLevel()
+    {
+        if (levelText == null)
+        {
+            return;
+        }
+
+        int level = playerPower != null ? playerPower.Level : 1;
+        levelText.SetText("Lv.{0}", level);
+    }
+
+    private void RefreshExperience()
+    {
+        if (playerPower == null)
+        {
+            SetExperience(0f, 1f);
+            return;
+        }
+
+        SetExperience(playerPower.CurrentExperience, playerPower.ExperienceToNextLevel);
+    }
+
+    private void HandleExperienceChanged(float currentExperience, float experienceToNextLevel)
+    {
+        SetExperience(currentExperience, experienceToNextLevel);
+    }
+
+    private void HandleLevelChanged(int level)
+    {
+        if (levelText != null)
+        {
+            levelText.SetText("Lv.{0}", level);
+        }
+
+        RefreshExperience();
+    }
+
+    private void SetExperience(float currentExperience, float experienceToNextLevel)
+    {
+        if (experienceSlider == null)
+        {
+            return;
+        }
+
+        float normalized = experienceToNextLevel > 0f ? currentExperience / experienceToNextLevel : 0f;
+        experienceSlider.SetValueWithoutNotify(Mathf.Clamp01(normalized));
     }
 
     private void RefreshAmmoPips(int currentAmmo, int maxAmmo)
@@ -160,6 +285,15 @@ public class HighFrequencyHudController : MonoBehaviour
         return FindAnyObjectByType<PlayerController>();
 #else
         return FindObjectOfType<PlayerController>();
+#endif
+    }
+
+    private static Power FindPlayerPower()
+    {
+#if UNITY_2023_1_OR_NEWER
+        return FindAnyObjectByType<Power>();
+#else
+        return FindObjectOfType<Power>();
 #endif
     }
 }
