@@ -1,3 +1,4 @@
+#if DISABLED_OLD_BASIC_MELEE_ENEMY
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -984,3 +985,4 @@ public class BasicMeleeEnemy : EnemyBase
         hasWarnedAgentOffNavMesh = true;
     }
 }
+#endif

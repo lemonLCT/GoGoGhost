@@ -11,6 +11,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
     [SerializeField, Min(0f)] private float moveSpeed = 3f;
 
     private EnemyStatusController statusController;
+    private Collider[] physicalColliders;
     private float currentHealth;
     private bool isDead;
 
@@ -28,6 +29,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
     protected virtual void Awake()
     {
         statusController = GetComponent<EnemyStatusController>();
+        physicalColliders = GetComponentsInChildren<Collider>(true);
         currentHealth = maxHealth;
     }
 
@@ -114,5 +116,39 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
         }
 
         gameObject.SetActive(false);
+    }
+
+    protected void IgnorePhysicalCollisionWith(Transform other)
+    {
+        if (other == null)
+        {
+            return;
+        }
+
+        if (physicalColliders == null)
+        {
+            physicalColliders = GetComponentsInChildren<Collider>(true);
+        }
+
+        Collider[] otherColliders = other.GetComponentsInChildren<Collider>(true);
+        for (int i = 0; i < physicalColliders.Length; i++)
+        {
+            Collider ownCollider = physicalColliders[i];
+            if (ownCollider == null)
+            {
+                continue;
+            }
+
+            for (int j = 0; j < otherColliders.Length; j++)
+            {
+                Collider otherCollider = otherColliders[j];
+                if (otherCollider == null || otherCollider == ownCollider)
+                {
+                    continue;
+                }
+
+                Physics.IgnoreCollision(ownCollider, otherCollider, true);
+            }
+        }
     }
 }

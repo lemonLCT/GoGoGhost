@@ -274,7 +274,7 @@ Animator:
   m_GameObject: {fileID: 2219292830553907877}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: 0b4d226d887b464f9f81c5192057644e, type: 3}
-  m_Controller: {fileID: 9100000, guid: 561b54658f1d49f2a907cd0c26165f81, type: 2}
+  m_Controller: {fileID: 9100000, guid: e0bf1ec7e422ab945835a6816995b023, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -357,14 +357,6 @@ MonoBehaviour:
   slotMoveAvoidancePriority: 35
   roamingAvoidancePriority: 65
   disabledAvoidancePriority: 90
-  playerRepelDistance: 1.05
-  playerRepelDistanceMultiplier: 0.7
-  playerRepelStepDistance: 1.1
-  playerSideStepDistance: 0.8
-  enemySeparationRadius: 0.9
-  enemySeparationWeight: 0.7
-  maxSeparationOffset: 1.2
-  antiPushSampleDistance: 1.5
   localDetourMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -377,6 +369,8 @@ MonoBehaviour:
   localDetourDuration: 0.8
   localDetourArriveDistance: 0.45
   localDetourSampleDistance: 1.5
+  hitReactDuration: 0.12
+  hitReactCooldown: 0.25
 --- !u!65 &1541724481577773280
 BoxCollider:
   m_ObjectHideFlags: 0
