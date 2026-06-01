@@ -62,6 +62,7 @@ Assets/
 - 不要"顺手"加错误处理、参数校验、防御性 null 检查 —— 内部代码相信调用方
 - 不要引入新的第三方包 / Asset Store 资产，先问我
 - 不要碰 git（commit / push / branch），等我明确说
+- 不对 Art 资源文件夹做说明
 
 ## 我希望 Codex 做的事
 
@@ -69,9 +70,10 @@ Assets/
 - 修改/新增涉及 Inspector 字段的 MonoBehaviour 时，提醒我哪些 Prefab/Scene 上的实例可能需要重新拖引用
 - 看到我代码里有性能反模式（Update 里 GetComponent 等）时直接指出，不要等我问
 - 每次要将代码推送到远程仓库时，都要在远程仓库新建一个分支，再将这个分支通过pull request合并到目标分支。
+- 脚本文件
 ## 检索代码的导航规则
 
-项目中存在两个**专供 Codex 阅读的 README**（已 gitignore，不会进仓库）：
+项目中存在两个**专供 Codex 阅读的 README**：
 
 - `Assets/README.md` —— 顶层目录说明
 - `Assets/Scripts/README.md` —— 每个脚本的功能说明
@@ -92,3 +94,4 @@ Assets/
    - 自动生成的模板注释（Visual Studio / Unity Editor 模板注入的样板注释）
    - 已过期、与代码不符的注释
    保留：解释 WHY 的注释（隐藏约束、不变量、特定 bug 的 workaround、反直觉的行为）
+3. 检查当前目录下文件与文件夹数量，超过十个则额外创建一个`README.md`说明目录结构，并移除父路径的README的重复导航

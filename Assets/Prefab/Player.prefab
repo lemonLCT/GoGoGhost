@@ -158,6 +158,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d26d4c55dbd4d5b9c8189d4e7c1a0f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AutomaticRifle
+  weaponInfo: {fileID: 11400000, guid: 9274ec223df287e4598656542e425662, type: 2}
   weaponName: Weapon
   fireMode: 1
   maxCharge: 100
@@ -167,10 +168,11 @@ MonoBehaviour:
   chargePerSecond: 40
   chargeWhileFireHeld: 0
   shotsPerSecond: 8
-  recoilImpulse: 50
+  recoilImpulse: 35
   damage: 12
   bulletSpeed: 40
   bulletLifetime: 3
+  RifleRecoilImpulse: 35
   bulletPrefab: {fileID: 7306232482776447217, guid: 37d5ec29fcca50442af8dfae473071cd, type: 3}
   FirePos: {fileID: 6716561458578972697}
   hitLayers:
@@ -190,10 +192,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76bbdac517ec4512980e6496d4750756, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponCardSlots
-  equippedCards: 
+  equippedCards:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   allowDuplicateCards: 0
-  splitProjectileCount: 3
-  splitAngleStep: 8
 --- !u!1 &6153393499417470238
 GameObject:
   m_ObjectHideFlags: 0

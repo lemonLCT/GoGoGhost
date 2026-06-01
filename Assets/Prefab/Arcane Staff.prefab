@@ -190,6 +190,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f924b30b0c14644f81c3a2b662765ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StaffWeapon
+  weaponInfo: {fileID: 11400000, guid: c80560c732d792f41a319bb85a707d3f, type: 2}
   weaponName: Weapon
   fireMode: 0
   maxCharge: 60

@@ -15,6 +15,14 @@ public static class GMCmds
     private const string BattleHudRootName = "BattleHud";
     private const string HealthHeartSpritePath = "Assets/Art/UI/Health/HealthHeart.png";
     private const string CrosshairSpritePath = "Assets/Art/UI/Crosshair.png";
+    private const string HandGunIconPath = "Assets/Art/UI/PlayerPanel/WeaponHandGunIcon.png";
+    private const string StaffIconPath = "Assets/Art/UI/PlayerPanel/WeaponStaffIcon.png";
+    private const string WeaponInfoFolder = "Assets/ScriptableObjects/Weapons";
+    private const string WeaponHudPrefabFolder = "Assets/Prefab/UI/WeaponHud";
+    private const string HandGunInfoPath = WeaponInfoFolder + "/HandGunWeaponInfo.asset";
+    private const string StaffInfoPath = WeaponInfoFolder + "/StaffWeaponInfo.asset";
+    private const string HandGunHudPrefabPath = WeaponHudPrefabFolder + "/WeaponHudHandGun.prefab";
+    private const string StaffHudPrefabPath = WeaponHudPrefabFolder + "/WeaponHudStaff.prefab";
     private static readonly string[] PlayerHudObjectNames = { "PlayerHUB", "PlayerHUD" };
     private const string RoundedRectName = "Test_Indigo_RoundedRect_30";
     private const string RoundedRectSpritePath = "Assets/Art/UI/RoundedRectWhite.png";
@@ -150,6 +158,57 @@ public static class GMCmds
         EditorSceneManager.SaveScene(scene);
 
         Debug.Log($"{BattleHudRootName} created under {PlayerPanelObjectName} in {TestScenePath}.");
+    }
+
+    [MenuItem("GM/UI/PlayerPanel/Setup Weapon HUD Data")]
+    public static void SetupWeaponHudData()
+    {
+        Scene scene = LoadTestScene();
+        EnsureFolder(WeaponInfoFolder);
+        EnsureFolder(WeaponHudPrefabFolder);
+
+        Sprite handGunIcon = AssetDatabase.LoadAssetAtPath<Sprite>(HandGunIconPath);
+        Sprite staffIcon = AssetDatabase.LoadAssetAtPath<Sprite>(StaffIconPath);
+        GameObject handGunHudPrefab = CreateWeaponHudPrefab(HandGunHudPrefabPath, handGunIcon);
+        GameObject staffHudPrefab = CreateWeaponHudPrefab(StaffHudPrefabPath, staffIcon);
+        WeaponInfo handGunInfo = CreateWeaponInfo(HandGunInfoPath, "Hand Gun", WeaponKind.HandGun, handGunIcon, handGunHudPrefab, 12f, FireMode.FullAuto, 3, 20, 1, 8f);
+        WeaponInfo staffInfo = CreateWeaponInfo(StaffInfoPath, "Arcane Staff", WeaponKind.Staff, staffIcon, staffHudPrefab, 24f, FireMode.SemiAuto, 3, 4, 1, 1.25f);
+
+        foreach (WeaponBase weapon in Resources.FindObjectsOfTypeAll<WeaponBase>())
+        {
+            if (!IsSceneOrPrefabAsset(weapon))
+            {
+                continue;
+            }
+
+            SetObjectReference(weapon, "weaponInfo", weapon is StaffWeapon ? staffInfo : handGunInfo);
+            EditorUtility.SetDirty(weapon);
+        }
+        AssignWeaponInfoToPrefabAssets(handGunInfo, staffInfo);
+
+        GameObject battleHud = FindTestSceneGameObject(BattleHudRootName);
+        if (battleHud != null)
+        {
+            HighFrequencyHudController hud = battleHud.GetComponent<HighFrequencyHudController>();
+            if (hud != null)
+            {
+                Transform weaponHudRoot = GetOrCreateWeaponHudRoot(battleHud.transform);
+                SetObjectReference(hud, "weaponHudRoot", weaponHudRoot);
+                SetObjectReference(hud, "defaultWeaponHudPrefab", handGunHudPrefab);
+            }
+
+            Transform oldWeaponPanel = battleHud.transform.Find("BottomRightWeapon");
+            if (oldWeaponPanel != null)
+            {
+                oldWeaponPanel.gameObject.SetActive(false);
+                EditorUtility.SetDirty(oldWeaponPanel.gameObject);
+            }
+        }
+
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("Weapon HUD data, prefabs, icons, and scene references are configured.");
     }
 
     [MenuItem("GM/UI/Create Test Scene Indigo Rounded Rect")]
@@ -315,7 +374,7 @@ public static class GMCmds
             new Vector2(170f, 54f));
         AddImage(panel, new Color(0.78f, 0.83f, 0.84f, 0.35f), roundedSprite, Image.Type.Sliced);
         CreateIcon("KillIcon", panel.transform, new Vector2(29f, 27f), new Color(0.75f, 0.82f, 0.84f, 0.9f), null, new Vector2(42f, 42f));
-        return CreateText("KillText", panel.transform, new Vector2(104f, 27f), new Vector2(105f, 34f), "击杀 0", 24, TextAlignmentOptions.MidlineLeft, Color.white);
+        return CreateText("KillText", panel.transform, new Vector2(104f, 27f), new Vector2(105f, 34f), "Kills 0", 24, TextAlignmentOptions.MidlineLeft, Color.white);
     }
 
     private static void CreateBottomCenterLevel(Transform parent, out Slider experienceSlider, out TMP_Text levelText)
@@ -643,6 +702,158 @@ public static class GMCmds
         return component != null &&
             component.gameObject.scene.IsValid() &&
             component.gameObject.scene.path == TestScenePath;
+    }
+
+    private static bool IsSceneOrPrefabAsset(Component component)
+    {
+        if (component == null)
+        {
+            return false;
+        }
+
+        if (component.gameObject.scene.IsValid())
+        {
+            return component.gameObject.scene.path == TestScenePath;
+        }
+
+        return !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(component));
+    }
+
+    private static void AssignWeaponInfoToPrefabAssets(WeaponInfo handGunInfo, WeaponInfo staffInfo)
+    {
+        string[] prefabGuids = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefab" });
+        foreach (string guid in prefabGuids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            GameObject contents = PrefabUtility.LoadPrefabContents(path);
+            bool changed = false;
+            foreach (WeaponBase weapon in contents.GetComponentsInChildren<WeaponBase>(true))
+            {
+                SetObjectReference(weapon, "weaponInfo", weapon is StaffWeapon ? staffInfo : handGunInfo);
+                EditorUtility.SetDirty(weapon);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                PrefabUtility.SaveAsPrefabAsset(contents, path);
+            }
+
+            PrefabUtility.UnloadPrefabContents(contents);
+        }
+    }
+
+    private static Transform GetOrCreateWeaponHudRoot(Transform battleHud)
+    {
+        Transform existing = battleHud.Find("WeaponHudRoot");
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        GameObject root = CreateRectObject(
+            "WeaponHudRoot",
+            battleHud,
+            new Vector2(1f, 0f),
+            new Vector2(1f, 0f),
+            new Vector2(1f, 0f),
+            new Vector2(-30f, 28f),
+            new Vector2(172f, 96f));
+        root.transform.SetAsLastSibling();
+        return root.transform;
+    }
+
+    private static WeaponInfo CreateWeaponInfo(
+        string path,
+        string weaponName,
+        WeaponKind weaponKind,
+        Sprite icon,
+        GameObject hudPrefab,
+        float damage,
+        FireMode fireMode,
+        int cardSlotCount,
+        int ammoCapacity,
+        int ammoCost,
+        float shotsPerSecond)
+    {
+        WeaponInfo info = AssetDatabase.LoadAssetAtPath<WeaponInfo>(path);
+        if (info == null)
+        {
+            info = ScriptableObject.CreateInstance<WeaponInfo>();
+            AssetDatabase.CreateAsset(info, path);
+        }
+
+        SerializedObject serializedObject = new SerializedObject(info);
+        serializedObject.FindProperty("weaponName").stringValue = weaponName;
+        serializedObject.FindProperty("weaponKind").enumValueIndex = (int)weaponKind;
+        serializedObject.FindProperty("icon").objectReferenceValue = icon;
+        serializedObject.FindProperty("hudPrefab").objectReferenceValue = hudPrefab;
+        serializedObject.FindProperty("damage").floatValue = damage;
+        serializedObject.FindProperty("fireMode").enumValueIndex = (int)fireMode;
+        serializedObject.FindProperty("cardSlotCount").intValue = cardSlotCount;
+        serializedObject.FindProperty("ammoCapacity").intValue = ammoCapacity;
+        serializedObject.FindProperty("ammoCost").intValue = ammoCost;
+        serializedObject.FindProperty("shotsPerSecond").floatValue = shotsPerSecond;
+        serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        return info;
+    }
+
+    private static GameObject CreateWeaponHudPrefab(string prefabPath, Sprite icon)
+    {
+        GameObject root = CreateRectObject(
+            Path.GetFileNameWithoutExtension(prefabPath),
+            null,
+            new Vector2(1f, 0f),
+            new Vector2(1f, 0f),
+            new Vector2(1f, 0f),
+            Vector2.zero,
+            new Vector2(172f, 96f));
+        Sprite roundedSprite = GetOrCreateRoundedRectSprite();
+        AddImage(root, new Color(0.56f, 0.62f, 0.63f, 0.45f), roundedSprite, Image.Type.Sliced);
+
+        GameObject iconObject = CreateRectObject("WeaponIcon", root.transform, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(68f, 56f), new Vector2(96f, 58f));
+        Image iconImage = AddImage(iconObject, Color.white, icon, Image.Type.Simple);
+        iconImage.preserveAspect = true;
+
+        TMP_Text prefabAmmoText = CreateText("AmmoText", root.transform, new Vector2(122f, 30f), new Vector2(78f, 34f), "0/0", 28, TextAlignmentOptions.MidlineRight, Color.white);
+        Image[] prefabAmmoPips = new Image[5];
+        for (int i = 0; i < prefabAmmoPips.Length; i++)
+        {
+            GameObject pip = CreateRectObject(
+                $"AmmoPip_{i + 1:00}",
+                root.transform,
+                Vector2.zero,
+                Vector2.zero,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(24f + i * 14f, 18f),
+                new Vector2(7f, 24f));
+            prefabAmmoPips[i] = AddImage(pip, new Color(0.95f, 1f, 1f, 0.9f), roundedSprite, Image.Type.Sliced);
+        }
+
+        WeaponHudBinding binding = root.AddComponent<WeaponHudBinding>();
+        SetObjectReference(binding, "weaponIcon", iconImage);
+        SetObjectReference(binding, "ammoText", prefabAmmoText);
+        SetObjectArray(binding, "ammoPips", prefabAmmoPips);
+
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+        Object.DestroyImmediate(root);
+        return prefab;
+    }
+
+    private static void EnsureFolder(string assetFolder)
+    {
+        string[] parts = assetFolder.Split('/');
+        string current = parts[0];
+        for (int i = 1; i < parts.Length; i++)
+        {
+            string next = current + "/" + parts[i];
+            if (!AssetDatabase.IsValidFolder(next))
+            {
+                AssetDatabase.CreateFolder(current, parts[i]);
+            }
+
+            current = next;
+        }
     }
 
     private static bool IsInsideRoundedRect(float x, float y, float width, float height, float radius)

@@ -53,11 +53,13 @@
 - `playerHub.cs`：旧的 PlayerHub 空入口，当前不作为 GM 菜单测试目标。
 - `EnemyHealthBar.cs`：敌人血条 UI。
 - `HighFrequencyHudController.cs`：高频 HUD 刷新，当前负责武器充能、弹药显示与玩家生命显示。
+- `WeaponHudBinding.cs`：战斗 HUD 中武器图标、弹药文本与弹药格预制体的引用绑定。
 
 ## Weapons
 
 - `IWeapon.cs`：武器接口。
 - `WeaponBase.cs`：武器基类，处理充能、弹药、开火节奏与运行时属性刷新。
+- `WeaponInfo.cs`：本地静态武器信息资产，记录武器名称、种类、伤害、射击模式、卡槽、弹药与 HUD 图标/预制体。
 - `FireMode.cs`：武器开火模式枚举。
 
 ### Weapons/Gun

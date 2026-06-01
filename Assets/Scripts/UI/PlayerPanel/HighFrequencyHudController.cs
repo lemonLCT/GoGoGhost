@@ -12,6 +12,9 @@ public class HighFrequencyHudController : MonoBehaviour
     [SerializeField] private Slider weaponChargeSlider = null;
     [SerializeField] private TMP_Text ammoText = null;
     [SerializeField] private Image[] ammoPips = null;
+    [SerializeField] private Image weaponIcon = null;
+    [SerializeField] private Transform weaponHudRoot = null;
+    [SerializeField] private GameObject defaultWeaponHudPrefab = null;
     [SerializeField] private Color ammoPipReadyColor = new Color(0.94f, 0.99f, 1f, 1f);
     [SerializeField] private Color ammoPipEmptyColor = new Color(0.94f, 0.99f, 1f, 0.25f);
 
@@ -38,6 +41,7 @@ public class HighFrequencyHudController : MonoBehaviour
     [SerializeField] private bool findPlayerWeaponControllerOnAwake = true;
 
     private float nextRefreshTime;
+    private WeaponHudBinding activeWeaponHud;
 
     private void Awake()
     {
@@ -63,6 +67,12 @@ public class HighFrequencyHudController : MonoBehaviour
 
     private void OnEnable()
     {
+        if (playerWeaponController != null)
+        {
+            playerWeaponController.CurrentWeaponChanged += HandleCurrentWeaponChanged;
+            HandleCurrentWeaponChanged(playerWeaponController.CurrentWeapon);
+        }
+
         if (playerPower != null)
         {
             playerPower.ExperienceChanged += HandleExperienceChanged;
@@ -75,13 +85,16 @@ public class HighFrequencyHudController : MonoBehaviour
 
     private void OnDisable()
     {
-        if (playerPower == null)
+        if (playerWeaponController != null)
         {
-            return;
+            playerWeaponController.CurrentWeaponChanged -= HandleCurrentWeaponChanged;
         }
 
-        playerPower.ExperienceChanged -= HandleExperienceChanged;
-        playerPower.LevelChanged -= HandleLevelChanged;
+        if (playerPower != null)
+        {
+            playerPower.ExperienceChanged -= HandleExperienceChanged;
+            playerPower.LevelChanged -= HandleLevelChanged;
+        }
     }
 
     private void Update()
@@ -185,7 +198,7 @@ public class HighFrequencyHudController : MonoBehaviour
     {
         if (killText != null)
         {
-            killText.SetText("击杀 {0}", killCount);
+            killText.SetText("Kills {0}", killCount);
         }
     }
 
@@ -239,14 +252,24 @@ public class HighFrequencyHudController : MonoBehaviour
 
     private void RefreshAmmoPips(int currentAmmo, int maxAmmo)
     {
-        if (ammoPips == null)
+        RefreshAmmoPipArray(ammoPips, currentAmmo, maxAmmo);
+
+        if (activeWeaponHud != null)
+        {
+            RefreshAmmoPipArray(activeWeaponHud.AmmoPips, currentAmmo, maxAmmo);
+        }
+    }
+
+    private void RefreshAmmoPipArray(Image[] pips, int currentAmmo, int maxAmmo)
+    {
+        if (pips == null)
         {
             return;
         }
 
-        for (int index = 0; index < ammoPips.Length; index++)
+        for (int index = 0; index < pips.Length; index++)
         {
-            Image pip = ammoPips[index];
+            Image pip = pips[index];
             if (pip == null)
             {
                 continue;
@@ -256,6 +279,43 @@ public class HighFrequencyHudController : MonoBehaviour
             pip.enabled = isWithinCapacity;
             pip.color = index < currentAmmo ? ammoPipReadyColor : ammoPipEmptyColor;
         }
+    }
+
+    private void HandleCurrentWeaponChanged(WeaponBase weapon)
+    {
+        if (weaponIcon != null)
+        {
+            weaponIcon.sprite = weapon != null && weapon.WeaponInfo != null ? weapon.WeaponInfo.Icon : null;
+            weaponIcon.enabled = weaponIcon.sprite != null;
+            weaponIcon.preserveAspect = true;
+        }
+
+        if (weaponHudRoot != null)
+        {
+            if (activeWeaponHud != null)
+            {
+                Destroy(activeWeaponHud.gameObject);
+                activeWeaponHud = null;
+            }
+
+            GameObject prefab = weapon != null && weapon.WeaponInfo != null && weapon.WeaponInfo.HudPrefab != null
+                ? weapon.WeaponInfo.HudPrefab
+                : defaultWeaponHudPrefab;
+            if (prefab != null)
+            {
+                GameObject instance = Instantiate(prefab, weaponHudRoot, false);
+                activeWeaponHud = instance.GetComponent<WeaponHudBinding>();
+                if (activeWeaponHud != null)
+                {
+                    activeWeaponHud.Bind(weapon != null && weapon.WeaponInfo != null ? weapon.WeaponInfo.Icon : null);
+                    ammoText = activeWeaponHud.AmmoText;
+                    ammoPips = activeWeaponHud.AmmoPips;
+                    weaponIcon = activeWeaponHud.WeaponIcon;
+                }
+            }
+        }
+
+        RefreshWeaponCharge();
     }
 
     private static void ConfigureNormalizedSlider(Slider slider)

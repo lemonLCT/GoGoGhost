@@ -15,6 +15,7 @@ public class PlayerWeaponController : MonoBehaviour
     [SerializeField] private KeyCode dropKey = KeyCode.R;
 
     public WeaponBase CurrentWeapon => currentWeapon;
+    public event System.Action<WeaponBase> CurrentWeaponChanged;
 
     private WeaponBase subscribedWeapon;
     private WeaponPickup currentPickup;
@@ -51,6 +52,7 @@ public class PlayerWeaponController : MonoBehaviour
     private void OnEnable()
     {
         SubscribeToWeapon(currentWeapon);
+        CurrentWeaponChanged?.Invoke(currentWeapon);
     }
 
     private void Update()
@@ -125,6 +127,8 @@ public class PlayerWeaponController : MonoBehaviour
         {
             currentWeapon.RefreshRuntimeStats();
         }
+
+        CurrentWeaponChanged?.Invoke(currentWeapon);
     }
 
     public bool TryEquipNearestWeapon()
@@ -159,6 +163,7 @@ public class PlayerWeaponController : MonoBehaviour
 
         currentWeapon = null;
         currentPickup = null;
+        CurrentWeaponChanged?.Invoke(null);
         return true;
     }
 

@@ -4,6 +4,7 @@ using UnityEngine;
 public abstract class WeaponBase : MonoBehaviour, IWeapon
 {
     [Header("Weapon")]
+    [SerializeField] private WeaponInfo weaponInfo;
     [SerializeField] private string weaponName = "Weapon";
     [SerializeField] private FireMode fireMode = FireMode.SemiAuto;
 
@@ -32,7 +33,8 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
 
     public event System.Action<Vector3> RecoilImpulseGenerated;
 
-    public string WeaponName => weaponName;
+    public WeaponInfo WeaponInfo => weaponInfo;
+    public string WeaponName => weaponInfo != null ? weaponInfo.WeaponName : weaponName;
     public FireMode FireMode => fireMode;
     public float CurrentCharge => currentCharge;
     public float MaxCharge => maxCharge;
@@ -40,6 +42,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     public float ChargePercent => maxCharge <= 0f ? 0f : currentCharge / maxCharge;
     public int CurrentAmmoCount => GetAmmoCount(currentCharge);
     public int MaxAmmoCount => GetAmmoCount(maxCharge);
+    public int AmmoCost => GetAmmoCount(chargePerShot);
     public bool IsCharging { get; private set; }
     public bool CanFire => Time.time >= nextFireTime && currentCharge >= chargePerShot;
 
