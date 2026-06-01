@@ -171,6 +171,15 @@ public class EnemyAttackSlotManager : MonoBehaviour
         }
     }
 
+    public void RegisterCandidate(BasicMeleeEnemy enemy)
+    {
+    }
+
+    public void UnregisterCandidate(BasicMeleeEnemy enemy)
+    {
+        ReleaseSlot(enemy);
+    }
+
     public bool HasSlot(BasicMeleeEnemy enemy, out int slotIndex)
     {
         slotIndex = -1;
