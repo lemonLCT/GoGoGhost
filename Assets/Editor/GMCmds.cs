@@ -171,7 +171,7 @@ public static class GMCmds
         Sprite staffIcon = AssetDatabase.LoadAssetAtPath<Sprite>(StaffIconPath);
         GameObject handGunHudPrefab = CreateWeaponHudPrefab(HandGunHudPrefabPath, handGunIcon);
         GameObject staffHudPrefab = CreateWeaponHudPrefab(StaffHudPrefabPath, staffIcon);
-        WeaponInfo handGunInfo = CreateWeaponInfo(HandGunInfoPath, "Hand Gun", WeaponKind.HandGun, handGunIcon, handGunHudPrefab, 12f, FireMode.FullAuto, 3, 20, 1, 8f);
+        WeaponInfo handGunInfo = CreateWeaponInfo(HandGunInfoPath, "Hand Gun", WeaponKind.Rifle, handGunIcon, handGunHudPrefab, 12f, FireMode.FullAuto, 3, 20, 1, 8f);
         WeaponInfo staffInfo = CreateWeaponInfo(StaffInfoPath, "Arcane Staff", WeaponKind.Staff, staffIcon, staffHudPrefab, 24f, FireMode.SemiAuto, 3, 4, 1, 1.25f);
 
         foreach (WeaponBase weapon in Resources.FindObjectsOfTypeAll<WeaponBase>())

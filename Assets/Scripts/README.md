@@ -44,6 +44,13 @@
 - `PowerUpgradeOption.cs`：升级选项数据。
 - `PowerUpgradePanel.cs`：升级选项 UI 面板。
 
+## GameData/Items
+
+- `ItemsBase.cs`：物品静态数据基类，提供名称、类型、图标、描述、堆叠与使用配置。
+- `ItemType.cs`：物品类型枚举。
+- `WeaponInfo.cs`：本地静态武器信息资产，记录武器种类、伤害、射击模式、卡槽、弹药与 HUD 预制体。
+- `SkillInfo.cs`：本地静态技能信息资产，记录技能类型、伤害、冷却、持续时间、范围、消耗与最大等级。
+
 ## UI
 
 - `UIConst.cs`：存储所有 UI 面板名称。
@@ -59,7 +66,6 @@
 
 - `IWeapon.cs`：武器接口。
 - `WeaponBase.cs`：武器基类，处理充能、弹药、开火节奏与运行时属性刷新。
-- `WeaponInfo.cs`：本地静态武器信息资产，记录武器名称、种类、伤害、射击模式、卡槽、弹药与 HUD 图标/预制体。
 - `FireMode.cs`：武器开火模式枚举。
 
 ### Weapons/Gun
@@ -98,3 +104,7 @@
 - `SplitCard.cs`：分裂射击卡。
 - `BurningCard.cs`：燃烧效果卡。
 - `FreezingCard.cs`：冰冻效果卡。
+
+### 希望codex做的事
+- `[Header("...")]`中分组的命名"..."，使用中文命令
+- 对每个脚本中的属性都要注明其作用和名称
