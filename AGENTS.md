@@ -41,7 +41,7 @@ Assets/
 - 私有字段：`camelCase`，无下划线前缀（例：`maxHealth`、`isDead`、`statusController`）
 - 公开属性：`PascalCase`，用表达式体（例：`public float MaxHealth => maxHealth;`）
 - Inspector 暴露字段用 `[SerializeField] private`，**不要直接 `public` 字段**
-- 用 `[Header("...")]` 给字段分组
+- 用 `[Header("...")]` 给字段分组，使用中文为分组命名
 - 数值字段用 `[Min(...)]` 等 Attribute 做边界保护
 - 在 `Awake()` 里 `GetComponent` 缓存到私有字段，**不要在 Update 里调**
 
@@ -70,15 +70,15 @@ Assets/
 - 修改/新增涉及 Inspector 字段的 MonoBehaviour 时，提醒我哪些 Prefab/Scene 上的实例可能需要重新拖引用
 - 看到我代码里有性能反模式（Update 里 GetComponent 等）时直接指出，不要等我问
 - 每次要将代码推送到远程仓库时，都要在远程仓库新建一个分支，再将这个分支通过pull request合并到目标分支。
-- 脚本文件
+- 注明变量的含义以及每个函数的功能，如果逻辑太过复杂也要简单注释说明逻辑。
 ## 检索代码的导航规则
 
-项目中存在两个**专供 Codex 阅读的 README**：
+项目中存在**专供 Codex 阅读的 README**：
 
 - `Assets/README.md` —— 顶层目录说明
-- `Assets/Scripts/README.md` —— 每个脚本的功能说明
+- `Assets/*/README.md` —— 每个脚本的功能说明
 
-**检索/探索代码前必须先读这两个 README**，再决定要打开哪些具体文件。这能避免无谓的 Glob/Grep 全局扫描。
+**检索/探索代码前必须先读 README**，再决定要打开哪些具体文件。这能避免无谓的 Glob/Grep 全局扫描。
 
 如果 README 里写的内容和实际代码不一致，**以代码为准**，并提醒我更新 README。
 

@@ -51,6 +51,21 @@
 - `WeaponInfo.cs`：本地静态武器信息资产，记录武器种类、伤害、射击模式、卡槽、弹药与 HUD 预制体。
 - `SkillInfo.cs`：本地静态技能信息资产，记录技能类型、伤害、冷却、持续时间、范围、消耗与最大等级。
 
+## GameData/Effects
+
+- `ItemUseContext.cs`：物品使用上下文，携带使用者、目标与背包引用。
+- `ItemEffect.cs`：物品效果 ScriptableObject 基类，供药品、道具效果继承。
+- `UsableItemInfo.cs`：可使用物品静态数据，组合多个 `ItemEffect` 并控制是否使用后消耗。
+- `HealItemEffect.cs`：药品治疗效果，按数值恢复玩家生命。
+- `PlayerStatItemEffect.cs`：玩家属性道具效果，支持生命上限、防御、抗性、伤害、攻速与移速加成。
+- `DamageTargetItemEffect.cs`：目标伤害道具效果，对目标 `IDamageable` 造成伤害。
+
+## GameData/Inventory
+
+- `InventorySlot.cs`：背包槽位数据，保存物品静态数据引用、数量，并提供名称、类型、图标、描述等读取入口。
+- `InventoryStorage.cs`：通用背包存储单例组件，管理槽位列表、容量、添加、移除、按索引读取物品信息与触发可使用物品效果。
+- `PackageTableStorage.cs`：物品数据表资产，集中保存 `ItemsBase` 静态数据列表。
+
 ## UI
 
 - `UIConst.cs`：存储所有 UI 面板名称。

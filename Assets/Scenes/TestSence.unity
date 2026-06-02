@@ -4032,8 +4032,8 @@ MonoBehaviour:
   defaultWeaponHudPrefab: {fileID: 0}
   ammoPipReadyColor: {r: 0.92, g: 0.98, b: 1, a: 0.95}
   ammoPipEmptyColor: {r: 0.92, g: 0.98, b: 1, a: 0.22}
-  playerHealthSlider: {fileID: 0}
-  playerHealthText: {fileID: 0}
+  playerHealthSlider: {fileID: 1028137050}
+  playerHealthText: {fileID: 255106555}
   playerController: {fileID: 572267372}
   findPlayerControllerOnAwake: 1
   timerText: {fileID: 0}

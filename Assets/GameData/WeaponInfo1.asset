@@ -10,15 +10,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8c8426ee7d9616e4cb7ad51153332c92, type: 3}
-  m_Name: StaffWeaponInfo
+  m_Name: WeaponInfo1
   m_EditorClassIdentifier: Assembly-CSharp::WeaponInfo
-  weaponName: Arcane Staff
-  weaponKind: 1
-  icon: {fileID: 21300000, guid: ffcb72bca8b5d2141ac8f6190e3e086f, type: 3}
-  hudPrefab: {fileID: 2581170473750894282, guid: a1455af2b0c26c14080155262f50f0a2, type: 3}
-  damage: 24
+  itemID: 0
+  itemName: Item
+  itemType: 0
+  itemIcon: {fileID: 0}
+  description: 
+  maxStackSize: 1
+  canUse: 0
+  weaponKind: 0
+  hudPrefab: {fileID: 0}
+  damage: 10
   fireMode: 0
-  cardSlotCount: 3
-  ammoCapacity: 4
+  cardSlotCount: 1
+  ammoCapacity: 30
   ammoCost: 1
-  shotsPerSecond: 1.25
+  shotsPerSecond: 1

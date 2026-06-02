@@ -147,6 +147,17 @@ public class PlayerController : MonoBehaviour, IDamageable
         currentHealth = Mathf.Max(0f, currentHealth - effectiveDamage);
     }
 
+    public bool RestoreHealth(float amount)
+    {
+        if (!IsAlive || amount <= 0f || currentHealth >= MaxHealth)
+        {
+            return false;
+        }
+
+        currentHealth = Mathf.Min(MaxHealth, currentHealth + amount);
+        return true;
+    }
+
     public void AddMaxHealth(float amount, bool healAddedHealth)
     {
         if (amount <= 0f)
