@@ -5,12 +5,14 @@ using TMPro;
 [DisallowMultipleComponent]
 public class HighFrequencyHudController : MonoBehaviour
 {
-    [Header("Refresh")]
+    [Header("刷新")]
     [SerializeField, Min(0f)] private float refreshInterval = 0f;
 
-    [Header("Weapon Charge")]
+    [Header("武器弹药")]
     [SerializeField] private Slider weaponChargeSlider = null;
     [SerializeField] private TMP_Text ammoText = null;
+    [SerializeField] private TMP_Text currentShotText = null;        // PlayerPanel 中显示当前可用弹药数量的 CurrentShot 文本。
+    [SerializeField] private TMP_Text allShotText = null;            // PlayerPanel 中显示当前武器弹药容量的 AllShot 文本。
     [SerializeField] private Image[] ammoPips = null;
     [SerializeField] private Image weaponIcon = null;
     [SerializeField] private Transform weaponHudRoot = null;
@@ -18,25 +20,25 @@ public class HighFrequencyHudController : MonoBehaviour
     [SerializeField] private Color ammoPipReadyColor = new Color(0.94f, 0.99f, 1f, 1f);
     [SerializeField] private Color ammoPipEmptyColor = new Color(0.94f, 0.99f, 1f, 0.25f);
 
-    [Header("Player Health")]
+    [Header("玩家生命")]
     [SerializeField] private Slider playerHealthSlider = null;
     [SerializeField] private TMP_Text playerHealthText = null;
     [SerializeField] private PlayerController playerController = null;
     [SerializeField] private bool findPlayerControllerOnAwake = true;
 
-    [Header("Combat")]
+    [Header("战斗")]
     [SerializeField] private TMP_Text timerText = null;
     [SerializeField] private bool useUnscaledTime = false;
     [SerializeField] private TMP_Text killText = null;
     [SerializeField, Min(0)] private int killCount;
 
-    [Header("Level")]
+    [Header("等级")]
     [SerializeField] private TMP_Text levelText = null;
     [SerializeField] private Slider experienceSlider = null;
     [SerializeField] private Power playerPower = null;
     [SerializeField] private bool findPlayerPowerOnAwake = true;
 
-    [Header("References")]
+    [Header("引用")]
     [SerializeField] private PlayerWeaponController playerWeaponController = null;
     [SerializeField] private bool findPlayerWeaponControllerOnAwake = true;
 
@@ -63,6 +65,16 @@ public class HighFrequencyHudController : MonoBehaviour
         ConfigureNormalizedSlider(weaponChargeSlider);
         ConfigureNormalizedSlider(playerHealthSlider);
         ConfigureNormalizedSlider(experienceSlider);
+
+        if (currentShotText == null)
+        {
+            currentShotText = ResolveNamedText("CurrentShot");
+        }
+
+        if (allShotText == null)
+        {
+            allShotText = ResolveNamedText("AllShot");
+        }
     }
 
     private void OnEnable()
@@ -110,7 +122,7 @@ public class HighFrequencyHudController : MonoBehaviour
 
     public void RefreshHud()
     {
-        RefreshWeaponCharge();
+        RefreshWeaponAmmo();
         RefreshPlayerHealth();
         RefreshCombat();
     }
@@ -126,24 +138,34 @@ public class HighFrequencyHudController : MonoBehaviour
         SetKillCount(killCount + 1);
     }
 
-    private void RefreshWeaponCharge()
+    private void RefreshWeaponAmmo()
     {
         WeaponBase currentWeapon = playerWeaponController != null
             ? playerWeaponController.CurrentWeapon
             : null;
 
-        float chargePercent = currentWeapon != null ? currentWeapon.ChargePercent : 0f;
+        float ammoPercent = currentWeapon != null ? currentWeapon.AmmoPercent : 0f;
         int currentAmmo = currentWeapon != null ? currentWeapon.CurrentAmmoCount : 0;
         int maxAmmo = currentWeapon != null ? currentWeapon.MaxAmmoCount : 0;
 
         if (weaponChargeSlider != null)
         {
-            weaponChargeSlider.SetValueWithoutNotify(Mathf.Clamp01(chargePercent));
+            weaponChargeSlider.SetValueWithoutNotify(Mathf.Clamp01(ammoPercent));
         }
 
         if (ammoText != null)
         {
             ammoText.SetText("{0}/{1}", currentAmmo, maxAmmo);
+        }
+
+        if (currentShotText != null)
+        {
+            currentShotText.SetText("{0}", currentAmmo);
+        }
+
+        if (allShotText != null)
+        {
+            allShotText.SetText("{0}", maxAmmo);
         }
 
         RefreshAmmoPips(currentAmmo, maxAmmo);
@@ -296,6 +318,8 @@ public class HighFrequencyHudController : MonoBehaviour
             {
                 Destroy(activeWeaponHud.gameObject);
                 activeWeaponHud = null;
+                currentShotText = ResolveNamedText("CurrentShot");
+                allShotText = ResolveNamedText("AllShot");
             }
 
             GameObject prefab = weapon != null && weapon.WeaponInfo != null && weapon.WeaponInfo.HudPrefab != null
@@ -309,13 +333,19 @@ public class HighFrequencyHudController : MonoBehaviour
                 {
                     activeWeaponHud.Bind(weapon != null && weapon.WeaponInfo != null ? weapon.WeaponInfo.Icon : null);
                     ammoText = activeWeaponHud.AmmoText;
+                    currentShotText = activeWeaponHud.CurrentShotText != null
+                        ? activeWeaponHud.CurrentShotText
+                        : ResolveNamedText("CurrentShot");
+                    allShotText = activeWeaponHud.AllShotText != null
+                        ? activeWeaponHud.AllShotText
+                        : ResolveNamedText("AllShot");
                     ammoPips = activeWeaponHud.AmmoPips;
                     weaponIcon = activeWeaponHud.WeaponIcon;
                 }
             }
         }
 
-        RefreshWeaponCharge();
+        RefreshWeaponAmmo();
     }
 
     private static void ConfigureNormalizedSlider(Slider slider)
@@ -328,6 +358,28 @@ public class HighFrequencyHudController : MonoBehaviour
         slider.minValue = 0f;
         slider.maxValue = 1f;
         slider.wholeNumbers = false;
+    }
+
+    private TMP_Text ResolveNamedText(string objectName)
+    {
+        Transform searchRoot = transform;
+        Canvas parentCanvas = GetComponentInParent<Canvas>();
+        if (parentCanvas != null)
+        {
+            searchRoot = parentCanvas.transform;
+        }
+
+        TMP_Text[] texts = searchRoot.GetComponentsInChildren<TMP_Text>(true);
+        for (int index = 0; index < texts.Length; index++)
+        {
+            TMP_Text text = texts[index];
+            if (text != null && text.name == objectName)
+            {
+                return text;
+            }
+        }
+
+        return null;
     }
 
     private static PlayerWeaponController FindPlayerWeaponController()

@@ -4,26 +4,24 @@ using UnityEngine.Serialization;
 [RequireComponent(typeof(WeaponCardSlots))]
 public class AutomaticRifle : WeaponBase
 {
-    private const float RifleShotsPerSecond = 8f;
-    private const float RifleMaxCharge = 100f;
-    private const float RifleChargePerShot = 5f;
-    private const float RifleChargeDelay = 1f;
-    private const float RifleChargePerSecond = 40f;
-    private const bool RifleChargeWhileFireHeld = false;
+    private const float RifleShotsPerSecond = 8f;       // 自动步枪基础射速，每秒可射击的子弹数。
+    private const int RifleAmmoCapacity = 20;           // 自动步枪满弹匣时的子弹数量。
+    private const int RifleAmmoPerShot = 1;             // 自动步枪每次射击消耗的子弹数量。
+    private const float RifleReloadDuration = 1f;       // 自动步枪打空弹匣后的固定换弹时间。
 
-    [Header("Rifle")]
-    [SerializeField, Min(0f)] private float damage = 12f;
-    [SerializeField, Min(0.01f)] private float bulletSpeed = 40f;
-    [SerializeField, Min(0.01f)] private float bulletLifetime = 3f;
-    [SerializeField, Min(0f)] private float RifleRecoilImpulse = 35f;
+    [Header("自动步枪")]
+    [SerializeField, Min(0f)] private float damage = 12f;                    // 单发子弹基础伤害，发射前会叠加卡牌和玩家伤害倍率。
+    [SerializeField, Min(0.01f)] private float bulletSpeed = 40f;            // 子弹飞行速度。
+    [SerializeField, Min(0.01f)] private float bulletLifetime = 3f;          // 子弹自动回收前的存活时间。
+    [SerializeField, Min(0f)] private float RifleRecoilImpulse = 35f;        // 开火时施加给玩家的后坐力冲量。
 
-    [SerializeField] private Bullet bulletPrefab;
-    [SerializeField, FormerlySerializedAs("muzzle")] private Transform FirePos;
-    [SerializeField] private LayerMask hitLayers = Physics.DefaultRaycastLayers;
-    [SerializeField] private Camera aimCamera;
-    [SerializeField, Min(1f)] private float aimRange = 100f;
+    [SerializeField] private Bullet bulletPrefab;                            // 对象池生成子弹时使用的子弹预制体。
+    [SerializeField, FormerlySerializedAs("muzzle")] private Transform FirePos; // 子弹发射位置，未设置时使用武器自身 Transform。
+    [SerializeField] private LayerMask hitLayers = Physics.DefaultRaycastLayers; // 瞄准射线和子弹命中的目标层。
+    [SerializeField] private Camera aimCamera;                               // 用于屏幕中心瞄准的相机，未设置时使用 Camera.main。
+    [SerializeField, Min(1f)] private float aimRange = 100f;                 // 瞄准射线的最大检测距离。
 
-    private WeaponCardSlots cardSlots;
+    private WeaponCardSlots cardSlots;                                       // 当前武器挂载的卡槽组件，用于修改伤害、射速和弹丸数量。
 
     protected override void Awake()
     {
@@ -82,7 +80,8 @@ public class AutomaticRifle : WeaponBase
             cardSlots.ModifyShotContext(shotContext);
         }
 
-        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
+        float baseDamage = GetConfiguredDamage(damage);
+        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(baseDamage) : baseDamage;
         float effectiveDamage = ApplyOwnerDamageMultiplier(cardModifiedDamage);
         Vector3 firstBulletDirection = normalizedFireDirection;
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
@@ -151,18 +150,17 @@ public class AutomaticRifle : WeaponBase
 
     private void ApplyRifleFireStats()
     {
+        float baseShotsPerSecond = GetConfiguredShotsPerSecond(RifleShotsPerSecond);
         float cardModifiedShotsPerSecond = cardSlots != null
-            ? cardSlots.ModifyShotsPerSecond(RifleShotsPerSecond)
-            : RifleShotsPerSecond;
+            ? cardSlots.ModifyShotsPerSecond(baseShotsPerSecond)
+            : baseShotsPerSecond;
         float effectiveShotsPerSecond = ApplyOwnerFireRateMultiplier(cardModifiedShotsPerSecond);
         SetFireMode(FireMode.FullAuto);
         ConfigureFireStats(
-            RifleMaxCharge,
-            RifleMaxCharge,
-            RifleChargePerShot,
-            RifleChargeDelay,
-            RifleChargePerSecond,
-            RifleChargeWhileFireHeld,
+            RifleAmmoCapacity,
+            RifleAmmoCapacity,
+            RifleAmmoPerShot,
+            RifleReloadDuration,
             effectiveShotsPerSecond);
         ConfigureRecoil(RifleRecoilImpulse);
     }
@@ -196,17 +194,19 @@ public class AutomaticRifle : WeaponBase
     private float GetEffectiveDamage()
     {
         // 力量卡按卡槽倍率提升单发伤害，当前规则是一张力量卡 +10%。
-        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
+        float baseDamage = GetConfiguredDamage(damage);
+        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(baseDamage) : baseDamage;
         return ApplyOwnerDamageMultiplier(cardModifiedDamage);
     }
 
     private float GetFireRateMultiplier()
     {
         // 急迫卡按卡槽倍率提升每秒射击次数，当前规则是一张急迫卡 +10%。
+        float baseShotsPerSecond = GetConfiguredShotsPerSecond(RifleShotsPerSecond);
         float cardModifiedShotsPerSecond = cardSlots != null
-            ? cardSlots.ModifyShotsPerSecond(RifleShotsPerSecond)
-            : RifleShotsPerSecond;
-        return ApplyOwnerFireRateMultiplier(cardModifiedShotsPerSecond) / RifleShotsPerSecond;
+            ? cardSlots.ModifyShotsPerSecond(baseShotsPerSecond)
+            : baseShotsPerSecond;
+        return ApplyOwnerFireRateMultiplier(cardModifiedShotsPerSecond) / baseShotsPerSecond;
     }
 
     private int GetProjectileCount()

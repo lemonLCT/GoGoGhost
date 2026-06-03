@@ -4,11 +4,9 @@ using UnityEngine;
 public sealed class StaffWeapon : WeaponBase
 {
     private const float StaffShotsPerSecond = 1.25f;
-    private const float StaffMaxMana = 60f;
-    private const float StaffManaPerShot = 15f;
-    private const float StaffManaRegenDelay = 0.75f;
-    private const float StaffManaRegenPerSecond = 12f;
-    private const bool StaffManaRegenWhileFireHeld = false;
+    private const int StaffAmmoCapacity = 4;
+    private const int StaffAmmoPerShot = 1;
+    private const float StaffReloadDuration = 0.75f;
     private const float StaffRecoilImpulse = 8f;
 
     [Header("Staff")]
@@ -28,8 +26,8 @@ public sealed class StaffWeapon : WeaponBase
 
     private WeaponCardSlots cardSlots;
 
-    public float CurrentMana => CurrentCharge;
-    public float MaxMana => MaxCharge;
+    public float CurrentMana => CurrentAmmoCount;
+    public float MaxMana => MaxAmmoCount;
 
     protected override void Awake()
     {
@@ -86,7 +84,9 @@ public sealed class StaffWeapon : WeaponBase
             cardSlots.ModifyShotContext(shotContext);
         }
 
-        float effectiveDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
+        float baseDamage = GetConfiguredDamage(damage);
+        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(baseDamage) : baseDamage;
+        float effectiveDamage = ApplyOwnerDamageMultiplier(cardModifiedDamage);
         Vector3 firstProjectileDirection = normalizedFireDirection;
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
         Vector3 recoilDirection = targetPoint - recoilOriginPosition;
@@ -154,18 +154,18 @@ public sealed class StaffWeapon : WeaponBase
 
     private void ApplyStaffFireStats()
     {
-        float effectiveShotsPerSecond = cardSlots != null
-            ? cardSlots.ModifyShotsPerSecond(StaffShotsPerSecond)
-            : StaffShotsPerSecond;
+        float baseShotsPerSecond = GetConfiguredShotsPerSecond(StaffShotsPerSecond);
+        float cardModifiedShotsPerSecond = cardSlots != null
+            ? cardSlots.ModifyShotsPerSecond(baseShotsPerSecond)
+            : baseShotsPerSecond;
+        float effectiveShotsPerSecond = ApplyOwnerFireRateMultiplier(cardModifiedShotsPerSecond);
 
         SetFireMode(FireMode.SemiAuto);
         ConfigureFireStats(
-            StaffMaxMana,
-            StaffMaxMana,
-            StaffManaPerShot,
-            StaffManaRegenDelay,
-            StaffManaRegenPerSecond,
-            StaffManaRegenWhileFireHeld,
+            StaffAmmoCapacity,
+            StaffAmmoCapacity,
+            StaffAmmoPerShot,
+            StaffReloadDuration,
             effectiveShotsPerSecond);
         ConfigureRecoil(StaffRecoilImpulse);
     }

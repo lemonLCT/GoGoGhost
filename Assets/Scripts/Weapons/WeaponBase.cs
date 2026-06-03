@@ -1,31 +1,31 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [DisallowMultipleComponent]
 public abstract class WeaponBase : MonoBehaviour, IWeapon
 {
-    [Header("Weapon")]
+    [Header("武器")]
     [SerializeField] private WeaponInfo weaponInfo;
     [SerializeField] private string weaponName = "Weapon";
     [SerializeField] private FireMode fireMode = FireMode.SemiAuto;
 
-    [Header("Charge")]
-    [SerializeField, Min(0.01f)] private float maxCharge = 6f;
-    [SerializeField, Min(0f)] private float currentCharge = 6f;
-    [SerializeField, Min(0.01f)] private float chargePerShot = 1f;
-    [SerializeField, Min(0f)] private float chargeDelay = 0.5f;
-    [SerializeField, Min(0.01f)] private float chargePerSecond = 2f;
-    [SerializeField] private bool chargeWhileFireHeld = false;
+    [Header("弹药")]
+    [SerializeField, FormerlySerializedAs("maxCharge"), Min(1)] private int maxAmmo = 6;
+    [SerializeField, FormerlySerializedAs("currentCharge"), Min(0)] private int currentAmmo = 6;
+    [SerializeField, FormerlySerializedAs("chargePerShot"), Min(1)] private int ammoPerShot = 1;
+    [SerializeField, FormerlySerializedAs("chargeDelay"), Min(0f)] private float reloadDuration = 0.5f;
 
-    [Header("Fire Rate")]
+    [Header("射速")]
     [SerializeField, Min(0.01f)] private float shotsPerSecond = 4f;
 
-    [Header("Recoil")]
+    [Header("后坐力")]
     [SerializeField, Min(0f)] private float recoilImpulse = 0f;
 
     private bool isFireHeld;
     private bool hasFiredSincePressed;
     private float nextFireTime;
-    private float nextChargeTime;
+    private float reloadCompleteTime;
+    private bool hasConfiguredAmmoStats;
     private bool hasRecoilOriginPosition;
     private Vector3 recoilOriginPosition;
     private PlayerController cachedOwnerPlayer;
@@ -36,25 +36,27 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     public WeaponInfo WeaponInfo => weaponInfo;
     public string WeaponName => weaponInfo != null ? weaponInfo.WeaponName : weaponName;
     public FireMode FireMode => fireMode;
-    public float CurrentCharge => currentCharge;
-    public float MaxCharge => maxCharge;
-    public float ChargePerShot => chargePerShot;
-    public float ChargePercent => maxCharge <= 0f ? 0f : currentCharge / maxCharge;
-    public int CurrentAmmoCount => GetAmmoCount(currentCharge);
-    public int MaxAmmoCount => GetAmmoCount(maxCharge);
-    public int AmmoCost => GetAmmoCount(chargePerShot);
-    public bool IsCharging { get; private set; }
-    public bool CanFire => Time.time >= nextFireTime && currentCharge >= chargePerShot;
+    public int CurrentAmmoCount => currentAmmo;
+    public int MaxAmmoCount => maxAmmo;
+    public int AmmoCost => ammoPerShot;
+    public float AmmoPercent => maxAmmo <= 0 ? 0f : (float)currentAmmo / maxAmmo;
+    public bool IsReloading { get; private set; }
+    public float CurrentCharge => currentAmmo;
+    public float MaxCharge => maxAmmo;
+    public float ChargePerShot => ammoPerShot;
+    public float ChargePercent => AmmoPercent;
+    public bool IsCharging => IsReloading;
+    public bool CanFire => !IsReloading && Time.time >= nextFireTime && currentAmmo >= ammoPerShot;
 
     protected virtual void Awake()
     {
-        currentCharge = Mathf.Clamp(currentCharge, 0f, maxCharge);
+        currentAmmo = Mathf.Clamp(currentAmmo, 0, maxAmmo);
     }
 
     protected virtual void Update()
     {
         UpdateFireInputState();
-        UpdateCharge();
+        UpdateReload();
     }
 
     public void StartFire()
@@ -92,12 +94,16 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
             return false;
         }
 
-        currentCharge = Mathf.Max(0f, currentCharge - chargePerShot);
+        currentAmmo = Mathf.Max(0, currentAmmo - ammoPerShot);
         nextFireTime = Time.time + 1f / shotsPerSecond;
-        nextChargeTime = Time.time + chargeDelay;
-        IsCharging = false;
+        OnAmmoChanged(AmmoPercent);
 
         FireShot();
+        if (currentAmmo < ammoPerShot)
+        {
+            StartReload();
+        }
+
         return true;
     }
 
@@ -105,30 +111,56 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
 
     protected void SetFireMode(FireMode mode)
     {
-        fireMode = mode;
+        fireMode = weaponInfo != null ? weaponInfo.FireMode : mode;
     }
 
     protected void ConfigureFireStats(
-        float maxCharge,
-        float currentCharge,
-        float chargePerShot,
-        float chargeDelay,
-        float chargePerSecond,
-        bool chargeWhileFireHeld,
+        int maxAmmo,
+        int currentAmmo,
+        int ammoPerShot,
+        float reloadDuration,
         float shotsPerSecond)
     {
-        this.maxCharge = Mathf.Max(0.01f, maxCharge);
-        this.currentCharge = Mathf.Clamp(currentCharge, 0f, this.maxCharge);
-        this.chargePerShot = Mathf.Max(0.01f, chargePerShot);
-        this.chargeDelay = Mathf.Max(0f, chargeDelay);
-        this.chargePerSecond = Mathf.Max(0.01f, chargePerSecond);
-        this.chargeWhileFireHeld = chargeWhileFireHeld;
+        int configuredMaxAmmo = weaponInfo != null && weaponInfo.AmmoCapacity > 0 ? weaponInfo.AmmoCapacity : maxAmmo;
+        int configuredAmmoPerShot = weaponInfo != null && weaponInfo.AmmoCost > 0 ? weaponInfo.AmmoCost : ammoPerShot;
+        int configuredCurrentAmmo = weaponInfo != null && weaponInfo.AmmoCapacity > 0 ? configuredMaxAmmo : currentAmmo;
+
+        this.maxAmmo = Mathf.Max(1, configuredMaxAmmo);
+        this.ammoPerShot = Mathf.Clamp(configuredAmmoPerShot, 1, this.maxAmmo);
+        this.reloadDuration = Mathf.Max(0f, reloadDuration);
         this.shotsPerSecond = Mathf.Max(0.01f, shotsPerSecond);
+
+        if (!hasConfiguredAmmoStats)
+        {
+            this.currentAmmo = Mathf.Clamp(configuredCurrentAmmo, 0, this.maxAmmo);
+            hasConfiguredAmmoStats = true;
+        }
+        else
+        {
+            this.currentAmmo = Mathf.Clamp(this.currentAmmo, 0, this.maxAmmo);
+        }
+
+        if (this.currentAmmo >= this.ammoPerShot)
+        {
+            IsReloading = false;
+        }
     }
 
     protected void ConfigureRecoil(float impulse)
     {
         recoilImpulse = Mathf.Max(0f, impulse);
+    }
+
+    protected float GetConfiguredDamage(float fallbackDamage)
+    {
+        return weaponInfo != null ? weaponInfo.Damage : fallbackDamage;
+    }
+
+    protected float GetConfiguredShotsPerSecond(float fallbackShotsPerSecond)
+    {
+        return weaponInfo != null && weaponInfo.ShotsPerSecond > 0f
+            ? weaponInfo.ShotsPerSecond
+            : fallbackShotsPerSecond;
     }
 
     protected float ApplyOwnerDamageMultiplier(float baseDamage)
@@ -181,7 +213,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         return transform.forward;
     }
 
-    protected virtual void OnChargeChanged(float normalizedCharge)
+    protected virtual void OnAmmoChanged(float normalizedAmmo)
     {
     }
 
@@ -214,16 +246,6 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         return cachedOwnerPlayer;
     }
 
-    private int GetAmmoCount(float chargeAmount)
-    {
-        if (chargePerShot <= 0f)
-        {
-            return Mathf.FloorToInt(Mathf.Max(0f, chargeAmount));
-        }
-
-        return Mathf.FloorToInt(Mathf.Max(0f, chargeAmount) / chargePerShot + 0.0001f);
-    }
-
     private void UpdateFireInputState()
     {
         if (!isFireHeld)
@@ -244,34 +266,26 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         }
     }
 
-    private void UpdateCharge()
+    private void StartReload()
     {
-        if (currentCharge >= maxCharge)
+        if (IsReloading)
         {
-            currentCharge = maxCharge;
-            IsCharging = false;
             return;
         }
 
-        if (isFireHeld && !chargeWhileFireHeld)
+        IsReloading = true;
+        reloadCompleteTime = Time.time + reloadDuration;
+    }
+
+    private void UpdateReload()
+    {
+        if (!IsReloading || Time.time < reloadCompleteTime)
         {
-            IsCharging = false;
             return;
         }
 
-        if (Time.time < nextChargeTime)
-        {
-            IsCharging = false;
-            return;
-        }
-
-        IsCharging = true;
-        float previousCharge = currentCharge;
-        currentCharge = Mathf.Min(maxCharge, currentCharge + chargePerSecond * Time.deltaTime);
-
-        if (!Mathf.Approximately(previousCharge, currentCharge))
-        {
-            OnChargeChanged(ChargePercent);
-        }
+        currentAmmo = maxAmmo;
+        IsReloading = false;
+        OnAmmoChanged(AmmoPercent);
     }
 }

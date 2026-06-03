@@ -5,11 +5,9 @@ using UnityEngine.Serialization;
 public class RocketLauncher : WeaponBase
 {
     private const float RocketShotsPerSecond = 0.75f;
-    private const float RocketMaxCharge = 3f;
-    private const float RocketChargePerShot = 1f;
-    private const float RocketChargeDelay = 1.5f;
-    private const float RocketChargePerSecond = 0.75f;
-    private const bool RocketChargeWhileFireHeld = false;
+    private const int RocketAmmoCapacity = 3;
+    private const int RocketAmmoPerShot = 1;
+    private const float RocketReloadDuration = 1.5f;
     private const float RocketRecoilImpulse = 85f;
 
     [Header("Rocket Launcher")]
@@ -81,7 +79,8 @@ public class RocketLauncher : WeaponBase
             cardSlots.ModifyShotContext(shotContext);
         }
 
-        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(damage) : damage;
+        float baseDamage = GetConfiguredDamage(damage);
+        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(baseDamage) : baseDamage;
         float effectiveDamage = ApplyOwnerDamageMultiplier(cardModifiedDamage);
         Vector3 firstRocketDirection = normalizedFireDirection;
         Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
@@ -149,18 +148,17 @@ public class RocketLauncher : WeaponBase
 
     private void ApplyRocketFireStats()
     {
+        float baseShotsPerSecond = GetConfiguredShotsPerSecond(RocketShotsPerSecond);
         float cardModifiedShotsPerSecond = cardSlots != null
-            ? cardSlots.ModifyShotsPerSecond(RocketShotsPerSecond)
-            : RocketShotsPerSecond;
+            ? cardSlots.ModifyShotsPerSecond(baseShotsPerSecond)
+            : baseShotsPerSecond;
         float effectiveShotsPerSecond = ApplyOwnerFireRateMultiplier(cardModifiedShotsPerSecond);
         SetFireMode(FireMode.SemiAuto);
         ConfigureFireStats(
-            RocketMaxCharge,
-            RocketMaxCharge,
-            RocketChargePerShot,
-            RocketChargeDelay,
-            RocketChargePerSecond,
-            RocketChargeWhileFireHeld,
+            RocketAmmoCapacity,
+            RocketAmmoCapacity,
+            RocketAmmoPerShot,
+            RocketReloadDuration,
             effectiveShotsPerSecond);
         ConfigureRecoil(RocketRecoilImpulse);
     }
