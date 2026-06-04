@@ -11,7 +11,9 @@ public class HighFrequencyHudController : MonoBehaviour
     [Header("Weapon Charge")]
     [SerializeField] private Slider weaponChargeSlider;
     [SerializeField] private TMP_Text ammoText;
+    [SerializeField] private Image weaponIconImage;
     [SerializeField] private Image[] ammoPips;
+    [SerializeField, Min(1)] private int visibleAmmoPipCount = 4;
     [SerializeField] private Color ammoPipReadyColor = new Color(0.94f, 0.99f, 1f, 1f);
     [SerializeField] private Color ammoPipEmptyColor = new Color(0.94f, 0.99f, 1f, 0.25f);
 
@@ -73,8 +75,12 @@ public class HighFrequencyHudController : MonoBehaviour
             : null;
 
         float chargePercent = currentWeapon != null ? currentWeapon.ChargePercent : 0f;
+        int currentCharge = currentWeapon != null ? Mathf.CeilToInt(currentWeapon.CurrentCharge) : 0;
+        int maxCharge = currentWeapon != null ? Mathf.CeilToInt(currentWeapon.MaxCharge) : 0;
         int currentAmmo = currentWeapon != null ? currentWeapon.CurrentAmmoCount : 0;
         int maxAmmo = currentWeapon != null ? currentWeapon.MaxAmmoCount : 0;
+
+        RefreshWeaponIcon(currentWeapon);
 
         if (weaponChargeSlider != null)
         {
@@ -83,10 +89,22 @@ public class HighFrequencyHudController : MonoBehaviour
 
         if (ammoText != null)
         {
-            ammoText.SetText("{0}/{1}", currentAmmo, maxAmmo);
+            ammoText.SetText("{0}/{1}", currentCharge, maxCharge);
         }
 
         RefreshAmmoPips(currentAmmo, maxAmmo);
+    }
+
+    private void RefreshWeaponIcon(WeaponBase currentWeapon)
+    {
+        if (weaponIconImage == null)
+        {
+            return;
+        }
+
+        Sprite hudIcon = currentWeapon != null ? currentWeapon.HudIcon : null;
+        weaponIconImage.sprite = hudIcon;
+        weaponIconImage.enabled = hudIcon != null;
     }
 
     private void RefreshPlayerHealth()
@@ -119,6 +137,9 @@ public class HighFrequencyHudController : MonoBehaviour
             return;
         }
 
+        int pipCapacity = Mathf.Min(maxAmmo, visibleAmmoPipCount, ammoPips.Length);
+        int readyPipCount = maxAmmo > 0 ? Mathf.CeilToInt((float)currentAmmo / maxAmmo * pipCapacity) : 0;
+
         for (int index = 0; index < ammoPips.Length; index++)
         {
             Image pip = ammoPips[index];
@@ -127,9 +148,9 @@ public class HighFrequencyHudController : MonoBehaviour
                 continue;
             }
 
-            bool isWithinCapacity = index < maxAmmo;
+            bool isWithinCapacity = index < pipCapacity;
             pip.enabled = isWithinCapacity;
-            pip.color = index < currentAmmo ? ammoPipReadyColor : ammoPipEmptyColor;
+            pip.color = index < readyPipCount ? ammoPipReadyColor : ammoPipEmptyColor;
         }
     }
 

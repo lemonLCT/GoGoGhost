@@ -6,6 +6,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     [Header("Weapon")]
     [SerializeField] private string weaponName = "Weapon";
     [SerializeField] private FireMode fireMode = FireMode.SemiAuto;
+    [SerializeField] private Sprite hudIcon;
 
     [Header("Charge")]
     [SerializeField, Min(0.01f)] private float maxCharge = 6f;
@@ -34,6 +35,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
 
     public string WeaponName => weaponName;
     public FireMode FireMode => fireMode;
+    public Sprite HudIcon => hudIcon;
     public float CurrentCharge => currentCharge;
     public float MaxCharge => maxCharge;
     public float ChargePerShot => chargePerShot;
