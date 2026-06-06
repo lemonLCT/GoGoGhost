@@ -18,8 +18,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     [Header("射速")]
     [SerializeField, Min(0.01f)] private float shotsPerSecond = 4f;
 
-    [Header("后坐力")]
-    [SerializeField, Min(0f)] private float recoilImpulse = 0f;
+    private float currentRecoilImpulse;
 
     private bool isFireHeld;
     private bool hasFiredSincePressed;
@@ -163,7 +162,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
 
     protected void ConfigureRecoil(float impulse)
     {
-        recoilImpulse = Mathf.Max(0f, impulse);
+        currentRecoilImpulse = Mathf.Max(0f, impulse);
     }
 
     protected float GetConfiguredDamage(float fallbackDamage)
@@ -246,13 +245,13 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         Vector3 fallbackDirection = default(Vector3),
         Vector3 secondaryFallbackDirection = default(Vector3))
     {
-        if (recoilImpulse <= 0f)
+        if (currentRecoilImpulse <= 0f)
         {
             return;
         }
 
         Vector3 recoilDirection = ResolveRecoilDirection(fireDirection, fallbackDirection, secondaryFallbackDirection);
-        Vector3 recoilVector = -recoilDirection * recoilImpulse;
+        Vector3 recoilVector = -recoilDirection * currentRecoilImpulse;
         RecoilImpulseGenerated?.Invoke(recoilVector);
     }
 
