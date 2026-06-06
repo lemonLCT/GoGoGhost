@@ -112,25 +112,26 @@ public sealed class StaffWeapon : WeaponBase
     private Vector3 GetAimTargetPoint(Transform origin)
     {
         Camera cameraReference = aimCamera != null ? aimCamera : Camera.main;
+        float effectiveAimRange = GetConfiguredAttackRange(aimRange);
         if (cameraReference == null)
         {
-            return origin.position + origin.forward * aimRange;
+            return origin.position + origin.forward * effectiveAimRange;
         }
 
         Ray aimRay = cameraReference.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (TryGetAimHit(aimRay, out RaycastHit hit))
+        if (TryGetAimHit(aimRay, effectiveAimRange, out RaycastHit hit))
         {
             return hit.point;
         }
 
-        return aimRay.GetPoint(aimRange);
+        return aimRay.GetPoint(effectiveAimRange);
     }
 
-    private bool TryGetAimHit(Ray aimRay, out RaycastHit hit)
+    private bool TryGetAimHit(Ray aimRay, float effectiveAimRange, out RaycastHit hit)
     {
         RaycastHit[] hits = Physics.RaycastAll(
             aimRay,
-            aimRange,
+            effectiveAimRange,
             hitLayers,
             QueryTriggerInteraction.Ignore);
 
@@ -154,6 +155,9 @@ public sealed class StaffWeapon : WeaponBase
 
     private void ApplyStaffFireStats()
     {
+        ResolveCardSlots();
+        ConfigureCardSlots(cardSlots);
+
         float baseShotsPerSecond = GetConfiguredShotsPerSecond(StaffShotsPerSecond);
         float cardModifiedShotsPerSecond = cardSlots != null
             ? cardSlots.ModifyShotsPerSecond(baseShotsPerSecond)
@@ -167,7 +171,7 @@ public sealed class StaffWeapon : WeaponBase
             StaffAmmoPerShot,
             StaffReloadDuration,
             effectiveShotsPerSecond);
-        ConfigureRecoil(StaffRecoilImpulse);
+        ConfigureRecoil(GetConfiguredRecoilImpulse(StaffRecoilImpulse));
     }
 
     private void ResolveCardSlots()
@@ -208,7 +212,7 @@ public sealed class StaffWeapon : WeaponBase
         {
             magicProjectile.InitializeMagic(
                 projectileDamage,
-                projectileSpeed,
+                GetConfiguredProjectileSpeed(projectileSpeed),
                 projectileLifetime,
                 hitLayers,
                 transform.root,
@@ -219,9 +223,20 @@ public sealed class StaffWeapon : WeaponBase
         }
         else
         {
-            projectile.Initialize(projectileDamage, projectileSpeed, projectileLifetime, hitLayers, transform.root);
+            projectile.Initialize(
+                projectileDamage,
+                GetConfiguredProjectileSpeed(projectileSpeed),
+                projectileLifetime,
+                hitLayers,
+                transform.root,
+                GetConfiguredPiercingCount(1));
         }
 
         return projectile;
+    }
+
+    protected override void OnRuntimeStatsChanged()
+    {
+        ApplyStaffFireStats();
     }
 }

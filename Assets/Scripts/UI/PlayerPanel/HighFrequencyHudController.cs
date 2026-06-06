@@ -11,8 +11,8 @@ public class HighFrequencyHudController : MonoBehaviour
     [Header("武器弹药")]
     [SerializeField] private Slider weaponChargeSlider = null;
     [SerializeField] private TMP_Text ammoText = null;
-    [SerializeField] private TMP_Text currentShotText = null;        // PlayerPanel 中显示当前可用弹药数量的 CurrentShot 文本。
-    [SerializeField] private TMP_Text allShotText = null;            // PlayerPanel 中显示当前武器弹药容量的 AllShot 文本。
+    [SerializeField] private TMP_Text currentShotText = null;        // 当前可用弹药数量的 CurrentShot 文本。
+    [SerializeField] private TMP_Text allShotText = null;            // 当前武器弹药容量的 AllShot 文本。
     [SerializeField] private Image[] ammoPips = null;
     [SerializeField] private Image weaponIcon = null;
     [SerializeField] private Transform weaponHudRoot = null;
@@ -307,7 +307,7 @@ public class HighFrequencyHudController : MonoBehaviour
     {
         if (weaponIcon != null)
         {
-            weaponIcon.sprite = weapon != null && weapon.WeaponInfo != null ? weapon.WeaponInfo.Icon : null;
+            weaponIcon.sprite = weapon != null && weapon.WeaponInfo != null ? Resources.Load<Sprite>(weapon.WeaponInfo.IconPath) : null;
             weaponIcon.enabled = weaponIcon.sprite != null;
             weaponIcon.preserveAspect = true;
         }
@@ -331,7 +331,7 @@ public class HighFrequencyHudController : MonoBehaviour
                 activeWeaponHud = instance.GetComponent<WeaponHudBinding>();
                 if (activeWeaponHud != null)
                 {
-                    activeWeaponHud.Bind(weapon != null && weapon.WeaponInfo != null ? weapon.WeaponInfo.Icon : null);
+                    activeWeaponHud.Bind(weapon != null && weapon.WeaponInfo != null ? Resources.Load<Sprite>(weapon.WeaponInfo.IconPath) : null);
                     ammoText = activeWeaponHud.AmmoText;
                     currentShotText = activeWeaponHud.CurrentShotText != null
                         ? activeWeaponHud.CurrentShotText

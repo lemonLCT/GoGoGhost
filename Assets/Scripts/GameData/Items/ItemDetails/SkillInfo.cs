@@ -9,10 +9,10 @@ public enum SkillKind
 [CreateAssetMenu(fileName = "SkillInfo", menuName = "GameData/SkillInfo")]
 public class SkillInfo : ItemsBase
 {
-    [Header("Kind")]
+    [Header("技能种类")]
     [SerializeField] private SkillKind skillKind = SkillKind.Active;
 
-    [Header("Stats")]
+    [Header("技能属性")]
     [SerializeField, Min(0f)] private float damage;
     [SerializeField, Min(0f)] private float cooldown;
     [SerializeField, Min(0f)] private float duration;
@@ -21,7 +21,7 @@ public class SkillInfo : ItemsBase
     [SerializeField, Min(1)] private int maxLevel = 1;
 
     public string SkillName => ItemName;
-    public Sprite Icon => ItemIcon;
+    public string IconPath => ItemIconPath;
     public SkillKind SkillKind => skillKind;
     public float Damage => damage;
     public float Cooldown => cooldown;

@@ -108,25 +108,26 @@ public class AutomaticRifle : WeaponBase
     private Vector3 GetAimTargetPoint(Transform firePoint)
     {
         Camera cameraReference = aimCamera != null ? aimCamera : Camera.main;
+        float effectiveAimRange = GetConfiguredAttackRange(aimRange);
         if (cameraReference == null)
         {
-            return firePoint.position + firePoint.forward * aimRange;
+            return firePoint.position + firePoint.forward * effectiveAimRange;
         }
 
         Ray aimRay = cameraReference.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (TryGetAimHit(aimRay, out RaycastHit hit))
+        if (TryGetAimHit(aimRay, effectiveAimRange, out RaycastHit hit))
         {
             return hit.point;
         }
 
-        return aimRay.GetPoint(aimRange);
+        return aimRay.GetPoint(effectiveAimRange);
     }
 
-    private bool TryGetAimHit(Ray aimRay, out RaycastHit hit)
+    private bool TryGetAimHit(Ray aimRay, float effectiveAimRange, out RaycastHit hit)
     {
         RaycastHit[] hits = Physics.RaycastAll(
             aimRay,
-            aimRange,
+            effectiveAimRange,
             hitLayers,
             QueryTriggerInteraction.Ignore);
 
@@ -150,6 +151,8 @@ public class AutomaticRifle : WeaponBase
 
     private void ApplyRifleFireStats()
     {
+        ConfigureCardSlots(cardSlots);
+
         float baseShotsPerSecond = GetConfiguredShotsPerSecond(RifleShotsPerSecond);
         float cardModifiedShotsPerSecond = cardSlots != null
             ? cardSlots.ModifyShotsPerSecond(baseShotsPerSecond)
@@ -162,7 +165,7 @@ public class AutomaticRifle : WeaponBase
             RifleAmmoPerShot,
             RifleReloadDuration,
             effectiveShotsPerSecond);
-        ConfigureRecoil(RifleRecoilImpulse);
+        ConfigureRecoil(GetConfiguredRecoilImpulse(RifleRecoilImpulse));
     }
 
     private void ResolveCardSlots()
@@ -231,7 +234,13 @@ public class AutomaticRifle : WeaponBase
             return null;
         }
 
-        bullet.Initialize(bulletDamage, bulletSpeed, bulletLifetime, hitLayers, transform.root);
+        bullet.Initialize(
+            bulletDamage,
+            GetConfiguredProjectileSpeed(bulletSpeed),
+            bulletLifetime,
+            hitLayers,
+            transform.root,
+            GetConfiguredPiercingCount(1));
         OnBulletSpawned(bullet);
         return bullet;
     }

@@ -80,15 +80,20 @@
 ## Weapons
 
 - `IWeapon.cs`：武器接口。
-- `WeaponBase.cs`：武器基类，处理充能、弹药、开火节奏与运行时属性刷新。
+- `WeaponBase.cs`：武器基类，处理充能、弹药、开火节奏、卡槽容量与运行时属性刷新。
 - `FireMode.cs`：武器开火模式枚举。
 
 ### Weapons/Gun
 
+- `GunWeapon.cs`：通用枪械武器实现，通过 `WeaponInfo` 区分手枪、步枪、狙击枪、霰弹枪、激光枪与火箭筒等数值。
 - `AutomaticRifle.cs`：自动步枪实现。
 - `RocketLauncher.cs`：火箭筒实现，支持武器卡槽改造发射上下文。
-- `WeaponCardSlots.cs`：武器三格卡槽，管理卡牌装备、替换、清空与对子弹上下文的修改。
+- `WeaponCardSlots.cs`：武器卡槽组件，按 `WeaponInfo` 调整容量，并管理卡牌装备、替换、清空与对子弹上下文的修改。
 - `WeaponPickup.cs`：武器拾取组件。
+
+### Weapons/Melee
+
+- `MeleeWeapon.cs`：通用近战武器实现，通过 `WeaponInfo` 区分武士刀、能量刀等数值。
 
 ### Weapons/Staff
 

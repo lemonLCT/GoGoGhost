@@ -39,14 +39,16 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     public int CurrentAmmoCount => currentAmmo;
     public int MaxAmmoCount => maxAmmo;
     public int AmmoCost => ammoPerShot;
-    public float AmmoPercent => maxAmmo <= 0 ? 0f : (float)currentAmmo / maxAmmo;
+    public float AmmoPercent => HasInfiniteAmmo ? 1f : maxAmmo <= 0 ? 0f : (float)currentAmmo / maxAmmo;
     public bool IsReloading { get; private set; }
     public float CurrentCharge => currentAmmo;
     public float MaxCharge => maxAmmo;
     public float ChargePerShot => ammoPerShot;
     public float ChargePercent => AmmoPercent;
     public bool IsCharging => IsReloading;
-    public bool CanFire => !IsReloading && Time.time >= nextFireTime && currentAmmo >= ammoPerShot;
+    public bool HasInfiniteAmmo => weaponInfo != null && weaponInfo.HasInfiniteAmmo;
+    public bool CanShootWhileReloading => weaponInfo != null && weaponInfo.CanShootWhileReloading;
+    public bool CanFire => (CanShootWhileReloading || !IsReloading) && Time.time >= nextFireTime && (HasInfiniteAmmo || currentAmmo >= ammoPerShot);
 
     protected virtual void Awake()
     {
@@ -94,12 +96,16 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
             return false;
         }
 
-        currentAmmo = Mathf.Max(0, currentAmmo - ammoPerShot);
+        if (!HasInfiniteAmmo)
+        {
+            currentAmmo = Mathf.Max(0, currentAmmo - ammoPerShot);
+        }
+
         nextFireTime = Time.time + 1f / shotsPerSecond;
         OnAmmoChanged(AmmoPercent);
 
         FireShot();
-        if (currentAmmo < ammoPerShot)
+        if (!HasInfiniteAmmo && currentAmmo < ammoPerShot)
         {
             StartReload();
         }
@@ -124,13 +130,22 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         int configuredMaxAmmo = weaponInfo != null && weaponInfo.AmmoCapacity > 0 ? weaponInfo.AmmoCapacity : maxAmmo;
         int configuredAmmoPerShot = weaponInfo != null && weaponInfo.AmmoCost > 0 ? weaponInfo.AmmoCost : ammoPerShot;
         int configuredCurrentAmmo = weaponInfo != null && weaponInfo.AmmoCapacity > 0 ? configuredMaxAmmo : currentAmmo;
+        float configuredReloadDuration = weaponInfo != null && weaponInfo.HasConfiguredReloadDuration
+            ? weaponInfo.ReloadDuration
+            : reloadDuration;
 
         this.maxAmmo = Mathf.Max(1, configuredMaxAmmo);
         this.ammoPerShot = Mathf.Clamp(configuredAmmoPerShot, 1, this.maxAmmo);
-        this.reloadDuration = Mathf.Max(0f, reloadDuration);
+        this.reloadDuration = Mathf.Max(0f, configuredReloadDuration);
         this.shotsPerSecond = Mathf.Max(0.01f, shotsPerSecond);
 
-        if (!hasConfiguredAmmoStats)
+        if (HasInfiniteAmmo)
+        {
+            this.currentAmmo = this.maxAmmo;
+            IsReloading = false;
+            hasConfiguredAmmoStats = true;
+        }
+        else if (!hasConfiguredAmmoStats)
         {
             this.currentAmmo = Mathf.Clamp(configuredCurrentAmmo, 0, this.maxAmmo);
             hasConfiguredAmmoStats = true;
@@ -140,7 +155,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
             this.currentAmmo = Mathf.Clamp(this.currentAmmo, 0, this.maxAmmo);
         }
 
-        if (this.currentAmmo >= this.ammoPerShot)
+        if (HasInfiniteAmmo || this.currentAmmo >= this.ammoPerShot)
         {
             IsReloading = false;
         }
@@ -161,6 +176,54 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         return weaponInfo != null && weaponInfo.ShotsPerSecond > 0f
             ? weaponInfo.ShotsPerSecond
             : fallbackShotsPerSecond;
+    }
+
+    protected int GetConfiguredProjectileCount(int fallbackProjectileCount)
+    {
+        return weaponInfo != null && weaponInfo.ProjectileCount > 0
+            ? weaponInfo.ProjectileCount
+            : fallbackProjectileCount;
+    }
+
+    protected float GetConfiguredProjectileSpeed(float fallbackProjectileSpeed)
+    {
+        return weaponInfo != null && weaponInfo.HasConfiguredProjectileSpeed
+            ? weaponInfo.ProjectileSpeed
+            : fallbackProjectileSpeed;
+    }
+
+    protected float GetConfiguredAttackRange(float fallbackAttackRange)
+    {
+        return weaponInfo != null && weaponInfo.HasConfiguredAttackRange
+            ? weaponInfo.AttackRange
+            : fallbackAttackRange;
+    }
+
+    protected float GetConfiguredRecoilImpulse(float fallbackRecoilImpulse)
+    {
+        return weaponInfo != null && weaponInfo.HasConfiguredRecoilImpulse
+            ? weaponInfo.RecoilImpulse
+            : fallbackRecoilImpulse;
+    }
+
+    protected int GetConfiguredPiercingCount(int fallbackPiercingCount)
+    {
+        return weaponInfo != null ? weaponInfo.PiercingCount : fallbackPiercingCount;
+    }
+
+    protected float GetConfiguredExplosionRadius(float fallbackExplosionRadius)
+    {
+        return weaponInfo != null && weaponInfo.ExplosionRadius > 0f
+            ? weaponInfo.ExplosionRadius
+            : fallbackExplosionRadius;
+    }
+
+    protected void ConfigureCardSlots(WeaponCardSlots cardSlots)
+    {
+        if (cardSlots != null && weaponInfo != null)
+        {
+            cardSlots.SetCapacity(weaponInfo.CardSlotCount);
+        }
     }
 
     protected float ApplyOwnerDamageMultiplier(float baseDamage)

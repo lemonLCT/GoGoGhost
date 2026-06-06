@@ -11,10 +11,10 @@ public sealed class InventorySlot
     public ItemsBase ItemInfo => itemInfo;
     public int Quantity => quantity;
     public bool IsEmpty => itemInfo == null || quantity <= 0;
-    public int ItemID => itemInfo != null ? itemInfo.ItemID : 0;
+    public String ItemID => itemInfo != null ? itemInfo.ItemID : string.Empty;
     public string ItemName => itemInfo != null ? itemInfo.ItemName : string.Empty;
     public ItemType ItemType => itemInfo != null ? itemInfo.ItemType : ItemType.None;
-    public Sprite ItemIcon => itemInfo != null ? itemInfo.ItemIcon : null;
+    public string ItemIconPath => itemInfo != null ? itemInfo.ItemIconPath : null;
     public string Description => itemInfo != null ? itemInfo.Description : string.Empty;
     public int MaxStackSize => itemInfo != null ? Mathf.Max(1, itemInfo.MaxStackSize) : 0;
     public int FreeStackSpace => itemInfo != null ? Mathf.Max(0, MaxStackSize - quantity) : 0;

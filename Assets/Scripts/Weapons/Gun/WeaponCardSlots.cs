@@ -5,15 +5,16 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class WeaponCardSlots : MonoBehaviour
 {
-    private const int MaxCardSlots = 3;
+    private const int DefaultCardSlots = 3;
 
     [Header("Cards")]
-    [SerializeField] private List<WeaponCard> equippedCards = new List<WeaponCard>(MaxCardSlots);
+    [SerializeField, Min(0)] private int maxCardSlots = DefaultCardSlots;
+    [SerializeField] private List<WeaponCard> equippedCards = new List<WeaponCard>(DefaultCardSlots);
     [SerializeField] private bool allowDuplicateCards = false;
 
     public event Action CardsChanged;
 
-    public int Capacity => MaxCardSlots;
+    public int Capacity => maxCardSlots;
     public int EquippedCount => CountEquippedCards();
 
     private void Awake()
@@ -128,6 +129,20 @@ public sealed class WeaponCardSlots : MonoBehaviour
     public bool HasCardType(WeaponCardType cardType)
     {
         return CountCardType(cardType) > 0;
+    }
+
+    public void SetCapacity(int capacity)
+    {
+        int configuredCapacity = Mathf.Max(0, capacity);
+        if (maxCardSlots == configuredCapacity)
+        {
+            EnsureSlotCapacity();
+            return;
+        }
+
+        maxCardSlots = configuredCapacity;
+        EnsureSlotCapacity();
+        CardsChanged?.Invoke();
     }
 
     public float ModifyDamage(float baseDamage)
@@ -250,22 +265,24 @@ public sealed class WeaponCardSlots : MonoBehaviour
 
     private bool IsValidSlotIndex(int index)
     {
-        return index >= 0 && index < MaxCardSlots;
+        return index >= 0 && index < maxCardSlots;
     }
 
     private void EnsureSlotCapacity()
     {
         if (equippedCards == null)
         {
-            equippedCards = new List<WeaponCard>(MaxCardSlots);
+            equippedCards = new List<WeaponCard>(maxCardSlots);
         }
 
-        while (equippedCards.Count > MaxCardSlots)
+        maxCardSlots = Mathf.Max(0, maxCardSlots);
+
+        while (equippedCards.Count > maxCardSlots)
         {
             equippedCards.RemoveAt(equippedCards.Count - 1);
         }
 
-        while (equippedCards.Count < MaxCardSlots)
+        while (equippedCards.Count < maxCardSlots)
         {
             equippedCards.Add(null);
         }
