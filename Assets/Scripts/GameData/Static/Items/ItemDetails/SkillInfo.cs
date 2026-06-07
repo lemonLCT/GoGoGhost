@@ -21,7 +21,7 @@ public class SkillInfo : ItemsBase
     [SerializeField, Min(1)] private int maxLevel = 1;
 
     public string SkillName => ItemName;
-    public string IconPath => ItemIconPath;
+    public Sprite Icon => ItemIcon;
     public SkillKind SkillKind => skillKind;
     public float Damage => damage;
     public float Cooldown => cooldown;

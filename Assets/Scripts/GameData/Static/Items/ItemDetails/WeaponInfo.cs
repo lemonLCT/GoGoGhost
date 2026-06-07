@@ -65,7 +65,7 @@ public class WeaponInfo : ItemsBase
     public string WeaponName => ItemName;
     public WeaponKind WeaponKind => weaponKind;
     public WeaponProjectileKind ProjectileKind => projectileKind;
-    public string IconPath => ItemIconPath;
+    public Sprite Icon => ItemIcon;
     public GameObject HudPrefab => hudPrefab;
     public float Damage => damage;
     public FireMode FireMode => fireMode;

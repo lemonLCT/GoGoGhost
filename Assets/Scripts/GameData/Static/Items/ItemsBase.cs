@@ -7,10 +7,10 @@ using System;
 public abstract class ItemsBase : ScriptableObject
 {
     [Header("基础信息")]
-    [SerializeField, Min(0)] private string itemID;                         // 物品ID，唯一标识一个物品，建议从1开始递增，0表示无效ID。
+    [SerializeField] private string itemID;                                 // 物品ID，唯一标识一个物品，建议从1开始递增，0表示无效ID。
     [SerializeField] private string itemName = "Item";                      // 物品名称，显示在UI界面上，建议简洁明了。
     [SerializeField] private ItemType itemType = ItemType.None;             // 物品类型，决定物品的分类和使用方式，建议根据游戏设计定义枚举类型。
-    [SerializeField] private string itemIconPath;                               // 物品图标，用于在UI界面上显示物品，建议使用清晰的图片资源。
+    [SerializeField] private Sprite itemIcon;                               // 物品图标，用于在UI界面上显示物品，建议使用清晰的图片资源。
 
     [Header("描述")]
     [SerializeField] private string description;
@@ -24,7 +24,7 @@ public abstract class ItemsBase : ScriptableObject
     public string ItemID => itemID;
     public string ItemName => itemName;
     public ItemType ItemType => itemType;
-    public string ItemIconPath => itemIconPath;
+    public Sprite ItemIcon => itemIcon;
     public string Description => description;
     public int MaxStackSize => maxStackSize;
     public bool CanUse => canUse;

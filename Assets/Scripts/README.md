@@ -63,7 +63,12 @@
 ## GameData/Inventory
 
 - `InventorySlot.cs`：背包槽位数据，保存物品静态数据引用、数量，并提供名称、类型、图标、描述等读取入口。
-- `InventoryStorage.cs`：通用背包存储单例组件，管理槽位列表、容量、添加、移除、按索引读取物品信息与触发可使用物品效果。
+- `InventoryManager.cs`：通用背包管理组件，管理槽位列表、容量、添加物品与背包变化事件。
+- `InventoryRuntimeData.cs`：背包槽位动态数据基类，用于隔离不同物品类型的运行时状态。
+- `InventoryRuntimeDataKind.cs`：背包槽位动态数据类型枚举。
+- `InventoryRuntimeDataFactory.cs`：根据静态物品数据创建对应槽位动态数据。
+- `WeaponEnhancementRuntimeData.cs`：普通武器强化运行时数据，保存强化等级与普通武器词条。
+- `SummonWeaponEnhancementRuntimeData.cs`：召唤武器强化运行时数据，保存强化等级与召唤武器词条。
 - `PackageTableStorage.cs`：物品数据表资产，集中保存 `ItemsBase` 静态数据列表。
 
 ## UI
