@@ -3,7 +3,28 @@ using UnityEngine;
 // 全局manager入口，统一初始化顺序
 public class GameRoot : MonoBehaviour
 {
-    public static GameRoot Instance { get; private set; }
+    private static GameRoot instance;
+
+    public static GameRoot Instance
+    {
+        get
+        {
+            if (instance == null)
+            {
+                instance = FindAnyObjectByType<GameRoot>();
+            }
+
+            if (instance == null)
+            {
+                GameObject rootObject = new GameObject(nameof(GameRoot));
+                instance = rootObject.AddComponent<GameRoot>();
+            }
+
+            return instance;
+        }
+        private set => instance = value;
+    }
+
     [Header("游戏管理器")]
     [SerializeField] private GameManager gameManager;                   // 游戏状态管理器，游戏状态：菜单、游玩、暂停、结算等
     [SerializeField] private DataManager dataManager;                   // 数据id管理器，记录所有so的id和数据的字典，按类型分类
@@ -17,7 +38,7 @@ public class GameRoot : MonoBehaviour
     public DataManager Data => dataManager;
     public InventoryManager Inventory => inventoryManager;
     public SaveManager Save => saveManager;
-    public UIManager UI => UIManager;
+    public UIManager UI => EnsureUIManager();
 
     void Awake()
     {
@@ -30,21 +51,56 @@ public class GameRoot : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        // 初始化manager
-        InitManagers();
+        EnsureUIManager();
+
+        if (HasAllManagers())
+        {
+            InitManagers();
+        }
     }
+
+    private UIManager EnsureUIManager()
+    {
+        if (UIManager == null)
+        {
+            UIManager = FindAnyObjectByType<UIManager>();
+        }
+
+        if (UIManager == null)
+        {
+            GameObject managerObject = new GameObject(nameof(UIManager));
+            managerObject.transform.SetParent(transform);
+            UIManager = managerObject.AddComponent<UIManager>();
+        }
+
+        UIManager.Init();
+        return UIManager;
+    }
+
+    private bool HasAllManagers()
+    {
+        return gameManager != null
+            && dataManager != null
+            && inventoryManager != null
+            && saveManager != null
+            && UIManager != null;
+    }
+
     // 初始化各manager，按顺序初始化
     private void InitManagers()
     {
+        Debug.Log("Initializing Game Managers...");
         // 先创建DataManager，加载静态数据
         dataManager.Init();
 
         // 再创建InventoryManager，确保它在DataManager之后初始化
         inventoryManager.Init(dataManager);
+
+        UIManager.Init();
         saveManager.Init(dataManager, inventoryManager);
         saveManager.LoadGame();
 
         // 最后创建GameManager，确保它在所有其他manager之后初始化
-        // gameManager.Init();
+        gameManager.Init();
     }
 }

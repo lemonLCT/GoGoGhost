@@ -5,32 +5,33 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class UIManager : MonoBehaviour
 {
-    private static UIManager instance;
+    // private static UIManager instance;
 
     [SerializeField] private Transform uiRoot;
 
     private Dictionary<string, string> panelPathDict;
     private Dictionary<string, GameObject> prefabDict;
     private Dictionary<string, BasePanel> panelDict;
+    private bool initialized;
 
-    public static UIManager Instance
-    {
-        get
-        {
-            if (instance == null)
-            {
-                instance = FindAnyObjectByType<UIManager>();
-            }
+    // public static UIManager Instance
+    // {
+    //     get
+    //     {
+    //         if (instance == null)
+    //         {
+    //             instance = FindAnyObjectByType<UIManager>();
+    //         }
 
-            if (instance == null)
-            {
-                GameObject managerObject = new GameObject(nameof(UIManager));
-                instance = managerObject.AddComponent<UIManager>();
-            }
+    //         if (instance == null)
+    //         {
+    //             GameObject managerObject = new GameObject(nameof(UIManager));
+    //             instance = managerObject.AddComponent<UIManager>();
+    //         }
 
-            return instance;
-        }
-    }
+    //         return instance;
+    //     }
+    // }
 
     public Transform UIRoot
     {
@@ -42,7 +43,7 @@ public sealed class UIManager : MonoBehaviour
             }
 
             Canvas canvas = FindAnyObjectByType<Canvas>();
-            if (canvas == null)
+            if (canvas == null || canvas.transform.localScale == Vector3.zero)
             {
                 GameObject canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
                 canvas = canvasObject.GetComponent<Canvas>();
@@ -56,26 +57,28 @@ public sealed class UIManager : MonoBehaviour
 
     private void Awake()
     {
-        if (instance != null && instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
+        // if (instance != null && instance != this)
+        // {
+        //     Destroy(gameObject);
+        //     return;
+        // }
 
-        instance = this;
-        InitDicts();
+        // instance = this;
+        // InitDicts();
     }
 
     private void OnDestroy()
     {
-        if (instance == this)
-        {
-            instance = null;
-        }
+        // if (instance == this)
+        // {
+        //     instance = null;
+        // }
     }
 
     public BasePanel OpenPanel(string panelName)
     {
+        Init();
+
         if (panelDict.TryGetValue(panelName, out BasePanel cachedPanel) && cachedPanel != null)
         {
             Debug.Log($"{panelName} 界面已打开", this);
@@ -96,14 +99,28 @@ public sealed class UIManager : MonoBehaviour
             prefabDict.Add(panelName, panelPrefab);
         }
 
+        if (panelPrefab == null)
+        {
+            Debug.LogWarning($"{panelName} 预制体不存在，路径配置：Prefabs/Panel/{path}", this);
+            return null;
+        }
+
         GameObject panelObject = Instantiate(panelPrefab, UIRoot, false);
         BasePanel panel = panelObject.GetComponent<BasePanel>();
+        if (panel == null)
+        {
+            Debug.LogWarning($"{panelName} 预制体缺少 BasePanel 组件", panelObject);
+            return null;
+        }
+
         panelDict.Add(panelName, panel);
         return panel;
     }
 
     public bool ClosePanel(string panelName)
     {
+        Init();
+
         if (!panelDict.TryGetValue(panelName, out BasePanel panel) || panel == null)
         {
             Debug.LogWarning($"{panelName} 界面未打开，无法关闭", this);
@@ -112,7 +129,7 @@ public sealed class UIManager : MonoBehaviour
 
         panel.ClosePanel(panelName);
 
-        if (panelDict.ContainsKey(panelName) && panelDict[panelName] != null)
+        if (panel.IsRemove)
         {
             panelDict.Remove(panelName);
         }
@@ -120,14 +137,22 @@ public sealed class UIManager : MonoBehaviour
         return true;
     }
 
-    private void InitDicts()
+    public void Init()
     {
+        if (initialized)
+        {
+            return;
+        }
+
         prefabDict = new Dictionary<string, GameObject>();
         panelDict = new Dictionary<string, BasePanel>();
 
         panelPathDict = new Dictionary<string, string>()
         {
-            { UIConst.PackagePanel, UIConst.PackagePanelPath }
+            { UIConst.PackagePanel, "Inventory/InventoryPanel" },
+            { UIConst.PlayerPanel, "Player/PlayerPanel" }
         };
+        initialized = true;
+        Debug.Log("UIManager initialized.");
     }
 }
