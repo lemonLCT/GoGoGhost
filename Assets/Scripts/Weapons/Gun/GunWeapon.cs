@@ -3,6 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(WeaponCardSlots))]
 public class GunWeapon : WeaponBase
 {
+    private const string HandGunWeaponInfoResourcePath = "GameData/Items/Weapon/HandGun";
+    private const string AutomaticRifleWeaponInfoResourcePath = "GameData/Items/Weapon/AutomaticRifle";
     private const float DefaultDamage = 30f;
     private const float DefaultProjectileSpeed = 40f;
     private const float DefaultProjectileLifetime = 3f;
@@ -34,6 +36,7 @@ public class GunWeapon : WeaponBase
 
     protected override void Awake()
     {
+        AssignDefaultWeaponInfo();
         ResolveCardSlots();
         ApplyGunStats();
         base.Awake();
@@ -55,12 +58,14 @@ public class GunWeapon : WeaponBase
 
     private void Reset()
     {
+        AssignDefaultWeaponInfo();
         ResolveCardSlots();
         ApplyGunStats();
     }
 
     private void OnValidate()
     {
+        AssignDefaultWeaponInfo();
         ApplyGunStats();
     }
 
@@ -127,46 +132,7 @@ public class GunWeapon : WeaponBase
 
     private Vector3 GetAimTargetPoint(Transform origin)
     {
-        Camera cameraReference = aimCamera != null ? aimCamera : Camera.main;
-        float effectiveAimRange = GetConfiguredAttackRange(aimRange);
-        if (cameraReference == null)
-        {
-            return origin.position + origin.forward * effectiveAimRange;
-        }
-
-        Ray aimRay = cameraReference.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (TryGetAimHit(aimRay, effectiveAimRange, out RaycastHit hit))
-        {
-            return hit.point;
-        }
-
-        return aimRay.GetPoint(effectiveAimRange);
-    }
-
-    private bool TryGetAimHit(Ray aimRay, float effectiveAimRange, out RaycastHit hit)
-    {
-        RaycastHit[] hits = Physics.RaycastAll(
-            aimRay,
-            effectiveAimRange,
-            hitLayers,
-            QueryTriggerInteraction.Ignore);
-
-        System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
-
-        Transform ownerRoot = transform.root;
-        foreach (RaycastHit candidate in hits)
-        {
-            if (candidate.collider != null && candidate.collider.transform.root == ownerRoot)
-            {
-                continue;
-            }
-
-            hit = candidate;
-            return true;
-        }
-
-        hit = new RaycastHit();
-        return false;
+        return GetCameraAimTargetPoint(origin, aimCamera, hitLayers, aimRange);
     }
 
     private void ApplyGunStats()
@@ -207,6 +173,27 @@ public class GunWeapon : WeaponBase
     private void HandleCardsChanged()
     {
         ApplyGunStats();
+    }
+
+    private void AssignDefaultWeaponInfo()
+    {
+        if (WeaponInfo != null)
+        {
+            return;
+        }
+
+        LoadWeaponInfoFromResources(ResolveDefaultWeaponInfoResourcePath());
+    }
+
+    private string ResolveDefaultWeaponInfoResourcePath()
+    {
+        string normalizedName = name.Replace(" ", string.Empty).ToLowerInvariant();
+        if (normalizedName.Contains("rifle") || normalizedName.Contains("automatic"))
+        {
+            return AutomaticRifleWeaponInfoResourcePath;
+        }
+
+        return HandGunWeaponInfoResourcePath;
     }
 
     private Projectile ResolveProjectilePrefab(WeaponCardShotContext shotContext)

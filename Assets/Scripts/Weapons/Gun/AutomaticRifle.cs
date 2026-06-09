@@ -4,8 +4,7 @@ using UnityEngine.Serialization;
 [RequireComponent(typeof(WeaponCardSlots))]
 public class AutomaticRifle : WeaponBase
 {
-    private const string DefaultWeaponInfoAssetPath = "Assets/GameData/Weapon/AutomaticRifle.asset";
-    private const string DefaultIconResourcePath = "UI/WeaponIcon/AutomaticRifle";
+    private const string DefaultWeaponInfoResourcePath = "GameData/Items/Weapon/AutomaticRifle";
     private const float RifleShotsPerSecond = 8f;       // 自动步枪基础射速，每秒可射击的子弹数。
     private const int RifleAmmoCapacity = 20;           // 自动步枪满弹匣时的子弹数量。
     private const int RifleAmmoPerShot = 1;             // 自动步枪每次射击消耗的子弹数量。
@@ -112,46 +111,7 @@ public class AutomaticRifle : WeaponBase
 
     private Vector3 GetAimTargetPoint(Transform firePoint)
     {
-        Camera cameraReference = aimCamera != null ? aimCamera : Camera.main;
-        float effectiveAimRange = GetConfiguredAttackRange(aimRange);
-        if (cameraReference == null)
-        {
-            return firePoint.position + firePoint.forward * effectiveAimRange;
-        }
-
-        Ray aimRay = cameraReference.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (TryGetAimHit(aimRay, effectiveAimRange, out RaycastHit hit))
-        {
-            return hit.point;
-        }
-
-        return aimRay.GetPoint(effectiveAimRange);
-    }
-
-    private bool TryGetAimHit(Ray aimRay, float effectiveAimRange, out RaycastHit hit)
-    {
-        RaycastHit[] hits = Physics.RaycastAll(
-            aimRay,
-            effectiveAimRange,
-            hitLayers,
-            QueryTriggerInteraction.Ignore);
-
-        System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
-
-        Transform ownerRoot = transform.root;
-        foreach (RaycastHit candidate in hits)
-        {
-            if (candidate.collider != null && candidate.collider.transform.root == ownerRoot)
-            {
-                continue;
-            }
-
-            hit = candidate;
-            return true;
-        }
-
-        hit = new RaycastHit();
-        return false;
+        return GetCameraAimTargetPoint(firePoint, aimCamera, hitLayers, aimRange);
     }
 
     private void ApplyRifleFireStats()
@@ -196,35 +156,13 @@ public class AutomaticRifle : WeaponBase
 
     private void AssignDefaultWeaponInfo()
     {
-#if UNITY_EDITOR
         if (WeaponInfo != null)
         {
             return;
         }
 
-        WeaponInfo defaultInfo = UnityEditor.AssetDatabase.LoadAssetAtPath<WeaponInfo>(DefaultWeaponInfoAssetPath);
-        if (defaultInfo != null)
-        {
-            AssignDefaultIconPath(defaultInfo);
-            SetWeaponInfo(defaultInfo);
-            UnityEditor.EditorUtility.SetDirty(this);
-        }
-#endif
+        LoadWeaponInfoFromResources(DefaultWeaponInfoResourcePath);
     }
-
-#if UNITY_EDITOR
-    private static void AssignDefaultIconPath(WeaponInfo defaultInfo)
-    {
-        UnityEditor.SerializedObject serializedInfo = new UnityEditor.SerializedObject(defaultInfo);
-        UnityEditor.SerializedProperty iconPath = serializedInfo.FindProperty("itemIconPath");
-        if (iconPath != null && string.IsNullOrEmpty(iconPath.stringValue))
-        {
-            iconPath.stringValue = DefaultIconResourcePath;
-            serializedInfo.ApplyModifiedProperties();
-            UnityEditor.EditorUtility.SetDirty(defaultInfo);
-        }
-    }
-#endif
 
     protected override void OnRuntimeStatsChanged()
     {

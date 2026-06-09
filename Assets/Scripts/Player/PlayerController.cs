@@ -64,6 +64,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     private float currentGravityMultiplier = 1f;
     private float targetUpwardLiftSpeed;
     private float currentUpwardLiftSpeed;
+    private Camera cachedMainCamera;
 
     public Vector3 CenterPosition => characterController != null ? characterController.bounds.center : transform.position;
     public bool IsAlive => currentHealth > 0f;
@@ -299,13 +300,23 @@ public class PlayerController : MonoBehaviour, IDamageable
             return cameraTransform;
         }
 
-        Camera mainCamera = Camera.main;
+        Camera mainCamera = GetMainCamera();
         if (mainCamera != null)
         {
             return mainCamera.transform;
         }
 
         return transform;
+    }
+
+    private Camera GetMainCamera()
+    {
+        if (cachedMainCamera == null || !cachedMainCamera.isActiveAndEnabled)
+        {
+            cachedMainCamera = Camera.main;
+        }
+
+        return cachedMainCamera;
     }
 
     private void FaceCameraDirectionOnPlane()

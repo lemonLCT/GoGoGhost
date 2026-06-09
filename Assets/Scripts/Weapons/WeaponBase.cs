@@ -30,6 +30,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     private PlayerController cachedOwnerPlayer;
     private Transform cachedOwnerRoot;
 
+    public event System.Action<WeaponBase> AmmoChanged;
     public event System.Action<Vector3> RecoilImpulseGenerated;
 
     public WeaponInfo WeaponInfo => weaponInfo;
@@ -86,11 +87,38 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     public void RefreshRuntimeStats()
     {
         OnRuntimeStatsChanged();
+        OnAmmoChanged(AmmoPercent);
     }
 
     protected void SetWeaponInfo(WeaponInfo info)
     {
         weaponInfo = info;
+    }
+
+    protected void LoadWeaponInfoFromResources(params string[] resourcePaths)
+    {
+        if (weaponInfo != null || resourcePaths == null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < resourcePaths.Length; index++)
+        {
+            string resourcePath = resourcePaths[index];
+            if (string.IsNullOrEmpty(resourcePath))
+            {
+                continue;
+            }
+
+            WeaponInfo loadedInfo = Resources.Load<WeaponInfo>(resourcePath);
+            if (loadedInfo == null)
+            {
+                continue;
+            }
+
+            weaponInfo = loadedInfo;
+            return;
+        }
     }
 
     public bool TryFire()
@@ -203,6 +231,60 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
             : fallbackAttackRange;
     }
 
+    protected Vector3 GetCameraAimTargetPoint(
+        Transform origin,
+        Camera aimCamera,
+        LayerMask hitLayers,
+        float fallbackAimRange)
+    {
+        Transform fireOrigin = origin != null ? origin : transform;
+        Camera cameraReference = aimCamera != null ? aimCamera : Camera.main;
+        float effectiveAimRange = GetConfiguredAttackRange(fallbackAimRange);
+
+        if (cameraReference == null)
+        {
+            return fireOrigin.position + fireOrigin.forward * effectiveAimRange;
+        }
+
+        Ray aimRay = cameraReference.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        if (TryGetCameraAimHit(aimRay, effectiveAimRange, hitLayers, out RaycastHit hit))
+        {
+            return hit.point;
+        }
+
+        return aimRay.GetPoint(effectiveAimRange);
+    }
+
+    private bool TryGetCameraAimHit(
+        Ray aimRay,
+        float effectiveAimRange,
+        LayerMask hitLayers,
+        out RaycastHit hit)
+    {
+        RaycastHit[] hits = Physics.RaycastAll(
+            aimRay,
+            effectiveAimRange,
+            hitLayers,
+            QueryTriggerInteraction.Ignore);
+
+        System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
+
+        Transform ownerRoot = transform.root;
+        foreach (RaycastHit candidate in hits)
+        {
+            if (candidate.collider != null && candidate.collider.transform.root == ownerRoot)
+            {
+                continue;
+            }
+
+            hit = candidate;
+            return true;
+        }
+
+        hit = new RaycastHit();
+        return false;
+    }
+
     protected float GetConfiguredRecoilImpulse(float fallbackRecoilImpulse)
     {
         return weaponInfo != null && weaponInfo.HasConfiguredRecoilImpulse
@@ -282,6 +364,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
 
     protected virtual void OnAmmoChanged(float normalizedAmmo)
     {
+        AmmoChanged?.Invoke(this);
     }
 
     protected virtual void OnRuntimeStatsChanged()

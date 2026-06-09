@@ -3,6 +3,7 @@ using UnityEngine;
 [RequireComponent(typeof(WeaponCardSlots))]
 public sealed class StaffWeapon : WeaponBase
 {
+    private const string StaffWeaponInfoResourcePath = "GameData/Items/Weapon/Staff";
     private const float StaffShotsPerSecond = 1.25f;
     private const int StaffAmmoCapacity = 4;
     private const int StaffAmmoPerShot = 1;
@@ -31,6 +32,7 @@ public sealed class StaffWeapon : WeaponBase
 
     protected override void Awake()
     {
+        AssignDefaultWeaponInfo();
         ResolveCardSlots();
         ApplyStaffFireStats();
         base.Awake();
@@ -52,12 +54,14 @@ public sealed class StaffWeapon : WeaponBase
 
     private void Reset()
     {
+        AssignDefaultWeaponInfo();
         ResolveCardSlots();
         ApplyStaffFireStats();
     }
 
     private void OnValidate()
     {
+        AssignDefaultWeaponInfo();
         ApplyStaffFireStats();
     }
 
@@ -111,46 +115,7 @@ public sealed class StaffWeapon : WeaponBase
 
     private Vector3 GetAimTargetPoint(Transform origin)
     {
-        Camera cameraReference = aimCamera != null ? aimCamera : Camera.main;
-        float effectiveAimRange = GetConfiguredAttackRange(aimRange);
-        if (cameraReference == null)
-        {
-            return origin.position + origin.forward * effectiveAimRange;
-        }
-
-        Ray aimRay = cameraReference.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (TryGetAimHit(aimRay, effectiveAimRange, out RaycastHit hit))
-        {
-            return hit.point;
-        }
-
-        return aimRay.GetPoint(effectiveAimRange);
-    }
-
-    private bool TryGetAimHit(Ray aimRay, float effectiveAimRange, out RaycastHit hit)
-    {
-        RaycastHit[] hits = Physics.RaycastAll(
-            aimRay,
-            effectiveAimRange,
-            hitLayers,
-            QueryTriggerInteraction.Ignore);
-
-        System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
-
-        Transform ownerRoot = transform.root;
-        foreach (RaycastHit candidate in hits)
-        {
-            if (candidate.collider != null && candidate.collider.transform.root == ownerRoot)
-            {
-                continue;
-            }
-
-            hit = candidate;
-            return true;
-        }
-
-        hit = new RaycastHit();
-        return false;
+        return GetCameraAimTargetPoint(origin, aimCamera, hitLayers, aimRange);
     }
 
     private void ApplyStaffFireStats()
@@ -191,6 +156,16 @@ public sealed class StaffWeapon : WeaponBase
     private void HandleCardsChanged()
     {
         ApplyStaffFireStats();
+    }
+
+    private void AssignDefaultWeaponInfo()
+    {
+        if (WeaponInfo != null)
+        {
+            return;
+        }
+
+        LoadWeaponInfoFromResources(StaffWeaponInfoResourcePath);
     }
 
     private Bullet SpawnProjectile(

@@ -384,6 +384,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4667597108978028785}
   - component: {fileID: 7875946829738881229}
+  - component: {fileID: 4379352147356625611}
   m_Layer: 5
   m_Name: PlayerPanel
   m_TagString: Untagged
@@ -430,6 +431,33 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPanel
   isRemove: 0
+  playerWeaponController: {fileID: 0}
+  findPlayerWeaponControllerOnAwake: 1
+  weaponIcon: {fileID: 0}
+  weaponUidText: {fileID: 0}
+  currentAmmoText: {fileID: 0}
+  maxAmmoText: {fileID: 0}
+  ammoPips: []
+  ammoPipReadyColor: {r: 0.92, g: 0.98, b: 1, a: 0.95}
+  ammoPipEmptyColor: {r: 0.92, g: 0.98, b: 1, a: 0.22}
+--- !u!114 &4379352147356625611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 674116942678756425}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e6e1dd025544494dbd8cdcd2567aca6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealthHudController
+  player: {fileID: 0}
+  findPlayerOnAwake: 1
+  healthSlider: {fileID: 3724889159319005356}
+  healthText: {fileID: 6789370995914358572}
+  smoothHealthChange: 1
+  healthChangeDuration: 0.18
 --- !u!1 &826277859901105181
 GameObject:
   m_ObjectHideFlags: 0
@@ -2851,7 +2879,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ffcb72bca8b5d2141ac8f6190e3e086f, type: 3}
+  m_Sprite: {fileID: 21300000, guid: ca77a5f313876db42bd87fd30d5c64b2, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class PlayerCameraFollow : MonoBehaviour
 {
+    private const float DefaultThirdPersonDistance = 4f;
+
     [Header("Follow Target")]
     [SerializeField] private Transform target;
     [SerializeField, Min(0.01f)] private float distance = 6f;
@@ -51,6 +53,7 @@ public class PlayerCameraFollow : MonoBehaviour
     private bool hasSmoothedFocusPosition;
     private bool hasWarnedParenting;
     private bool hasStarted;
+    private bool useDesignedViewOnStart;
 
     public Transform Target
     {
@@ -85,6 +88,8 @@ public class PlayerCameraFollow : MonoBehaviour
     private void Start()
     {
         hasStarted = true;
+        useDesignedViewOnStart = ShouldUseDesignedViewOnStart();
+        NormalizeRuntimeSettings();
 
         if (lockCursorOnStart)
         {
@@ -110,11 +115,11 @@ public class PlayerCameraFollow : MonoBehaviour
         smoothedFocusPosition = GetTargetFocusPosition();
         hasSmoothedFocusPosition = true;
 
-        if (useCurrentViewOnStart)
+        if (useCurrentViewOnStart && !useDesignedViewOnStart)
         {
             CaptureCurrentViewFromTransform();
         }
-        else if (snapToTargetOnStart)
+        else if (snapToTargetOnStart || useDesignedViewOnStart)
         {
             Quaternion desiredRotation = Quaternion.Euler(pitch, yaw, 0f);
             currentCameraDistance = distance;
@@ -149,6 +154,24 @@ public class PlayerCameraFollow : MonoBehaviour
         cameraDistanceVelocity = 0f;
         focusVelocity = Vector3.zero;
         SetAnglesFromTransform(true);
+    }
+
+    private bool ShouldUseDesignedViewOnStart()
+    {
+        return distance <= minDistance + 0.05f;
+    }
+
+    private void NormalizeRuntimeSettings()
+    {
+        if (useDesignedViewOnStart)
+        {
+            distance = DefaultThirdPersonDistance;
+            currentFollowOffset = Vector3.zero;
+            localFollowOffset = Vector3.zero;
+        }
+
+        minDistance = Mathf.Min(minDistance, Mathf.Max(0.01f, distance - 0.05f));
+        currentCameraDistance = Mathf.Max(distance, minDistance);
     }
 
     private void LateUpdate()
@@ -346,16 +369,6 @@ public class PlayerCameraFollow : MonoBehaviour
 
     private Vector3 GetDesiredFollowOffset(Quaternion desiredRotation)
     {
-        if (localFollowOffset.sqrMagnitude > 0.0001f)
-        {
-            return desiredRotation * localFollowOffset;
-        }
-
-        if (currentFollowOffset.sqrMagnitude > 0.0001f)
-        {
-            return currentFollowOffset;
-        }
-
         return desiredRotation * Vector3.back * Mathf.Max(currentCameraDistance, 0.01f);
     }
 

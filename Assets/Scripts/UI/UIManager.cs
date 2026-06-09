@@ -39,16 +39,9 @@ public sealed class UIManager : MonoBehaviour
         {
             if(uiRoot == null)
             {
-                if(GameObject.Find("Canvas"))
-                {
-                    uiRoot = GameObject.Find("Canvas").transform;
-                }
-                else
-                {
-                    uiRoot = new GameObject("Canvas").transform;
-                }
-                
+                uiRoot = ResolveCanvasRoot().transform;
             }
+            ConfigureCanvasRoot(uiRoot);
             return uiRoot;
         }
     }
@@ -146,6 +139,57 @@ public sealed class UIManager : MonoBehaviour
             { UIConst.PackagePanel, "Inventory/InventoryPanel" },
             { UIConst.PlayerPanel, "Player/PlayerPanel" }
         };
+        ConfigureCanvasRoot(UIRoot);
         Debug.Log("UIManager initialized.");
+    }
+
+    private Canvas ResolveCanvasRoot()
+    {
+        GameObject canvasObject = GameObject.Find("Canvas");
+        if (canvasObject == null)
+        {
+            canvasObject = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        }
+
+        Canvas canvas = canvasObject.GetComponent<Canvas>();
+        if (canvas == null)
+        {
+            canvas = canvasObject.AddComponent<Canvas>();
+        }
+
+        return canvas;
+    }
+
+    private void ConfigureCanvasRoot(Transform root)
+    {
+        Canvas canvas = root.GetComponent<Canvas>();
+        if (canvas == null)
+        {
+            canvas = root.gameObject.AddComponent<Canvas>();
+        }
+
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.worldCamera = null;
+
+        CanvasScaler scaler = root.GetComponent<CanvasScaler>();
+        if (scaler == null)
+        {
+            scaler = root.gameObject.AddComponent<CanvasScaler>();
+        }
+
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        if (root.GetComponent<GraphicRaycaster>() == null)
+        {
+            root.gameObject.AddComponent<GraphicRaycaster>();
+        }
+
+        RectTransform rectTransform = root as RectTransform;
+        if (rectTransform != null)
+        {
+            rectTransform.localScale = Vector3.one;
+        }
     }
 }
