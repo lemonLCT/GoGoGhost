@@ -2470,8 +2470,8 @@ GameObject:
   - component: {fileID: 519482038}
   - component: {fileID: 519482037}
   - component: {fileID: 519482036}
-  - component: {fileID: 519482035}
-  - component: {fileID: 519482034}
+  - component: {fileID: 519482043}
+  - component: {fileID: 519482042}
   m_Layer: 0
   m_Name: Ground Automatic Rifle
   m_TagString: Untagged
@@ -2479,57 +2479,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &519482034
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 519482033}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: df9417c4aec9bb24fb5fb05433e879e4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WeaponPickup
-  pickupRadius: 2
-  dropForwardDistance: 3
-  dropAngle: 60
-  dropHeadClearance: 0.15
-  dropForwardOffset: 0.35
-  dropAngularVelocity: {x: 0, y: 4, z: 1.5}
---- !u!114 &519482035
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 519482033}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7d26d4c55dbd4d5b9c8189d4e7c1a0f3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AutomaticRifle
-  weaponName: Weapon
-  fireMode: 1
-  maxCharge: 100
-  currentCharge: 100
-  chargePerShot: 5
-  chargeDelay: 1
-  chargePerSecond: 40
-  chargeWhileFireHeld: 0
-  shotsPerSecond: 8
-  recoilImpulse: 35
-  damage: 12
-  bulletSpeed: 40
-  bulletLifetime: 3
-  RifleRecoilImpulse: 35
-  bulletPrefab: {fileID: 7306232482776447217, guid: 37d5ec29fcca50442af8dfae473071cd, type: 3}
-  FirePos: {fileID: 52617619}
-  hitLayers:
-    serializedVersion: 2
-    m_Bits: 51
-  aimCamera: {fileID: 0}
-  aimRange: 100
 --- !u!114 &519482036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2542,6 +2491,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76bbdac517ec4512980e6496d4750756, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponCardSlots
+  maxCardSlots: 3
   equippedCards:
   - {fileID: 0}
   - {fileID: 0}
@@ -2669,6 +2619,59 @@ Transform:
   - {fileID: 52617619}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &519482042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 519482033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df9417c4aec9bb24fb5fb05433e879e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponPickup
+  pickupRadius: 2
+  dropForwardDistance: 3
+  dropAngle: 60
+  dropHeadClearance: 0.15
+  dropForwardOffset: 0.35
+  dropAngularVelocity: {x: 0, y: 4, z: 1.5}
+--- !u!114 &519482043
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 519482033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6001454f096e34440835ba951f9fc351, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GunWeapon
+  weaponInfo: {fileID: 0}
+  weaponName: Weapon
+  fireMode: 1
+  maxAmmo: 12
+  currentAmmo: 12
+  ammoPerShot: 1
+  reloadDuration: 1
+  shotsPerSecond: 4
+  recoilImpulse: 1
+  damage: 12
+  projectileSpeed: 40
+  projectileLifetime: 3
+  projectileCount: 1
+  horizontalSpreadAngle: 8
+  weaponRecoilImpulse: 35
+  explosionRadius: 4
+  projectilePrefab: {fileID: 7306232482776447217, guid: 37d5ec29fcca50442af8dfae473071cd, type: 3}
+  firePoint: {fileID: 52617619}
+  hitLayers:
+    serializedVersion: 2
+    m_Bits: 51
+  aimCamera: {fileID: 0}
+  aimRange: 100
 --- !u!1001 &521150103
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3123,8 +3126,8 @@ GameObject:
   - component: {fileID: 708299144}
   - component: {fileID: 708299143}
   - component: {fileID: 708299142}
-  - component: {fileID: 708299145}
   - component: {fileID: 708299141}
+  - component: {fileID: 708299145}
   m_Layer: 0
   m_Name: Rifle
   m_TagString: Untagged
@@ -3160,6 +3163,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76bbdac517ec4512980e6496d4750756, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponCardSlots
+  maxCardSlots: 3
   equippedCards:
   - {fileID: 0}
   - {fileID: 0}
@@ -3252,25 +3256,27 @@ MonoBehaviour:
   m_GameObject: {fileID: 708299139}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7d26d4c55dbd4d5b9c8189d4e7c1a0f3, type: 3}
+  m_Script: {fileID: 11500000, guid: 6001454f096e34440835ba951f9fc351, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AutomaticRifle
+  m_EditorClassIdentifier: Assembly-CSharp::GunWeapon
+  weaponInfo: {fileID: 0}
   weaponName: Weapon
   fireMode: 1
-  maxCharge: 100
-  currentCharge: 100
-  chargePerShot: 5
-  chargeDelay: 1
-  chargePerSecond: 40
-  chargeWhileFireHeld: 0
-  shotsPerSecond: 8
-  recoilImpulse: 5
+  maxAmmo: 12
+  currentAmmo: 12
+  ammoPerShot: 1
+  reloadDuration: 1
+  shotsPerSecond: 4
+  recoilImpulse: 1
   damage: 12
-  bulletSpeed: 40
-  bulletLifetime: 3
-  RifleRecoilImpulse: 5
-  bulletPrefab: {fileID: 7306232482776447217, guid: 37d5ec29fcca50442af8dfae473071cd, type: 3}
-  FirePos: {fileID: 1041076642}
+  projectileSpeed: 40
+  projectileLifetime: 3
+  projectileCount: 1
+  horizontalSpreadAngle: 8
+  weaponRecoilImpulse: 5
+  explosionRadius: 4
+  projectilePrefab: {fileID: 7306232482776447217, guid: 37d5ec29fcca50442af8dfae473071cd, type: 3}
+  firePoint: {fileID: 1041076642}
   hitLayers:
     serializedVersion: 2
     m_Bits: 51
@@ -5563,6 +5569,8 @@ MonoBehaviour:
   refreshInterval: 0
   weaponChargeSlider: {fileID: 126326259}
   ammoText: {fileID: 999168611}
+  currentShotText: {fileID: 0}
+  allShotText: {fileID: 0}
   ammoPips:
   - {fileID: 408967712}
   - {fileID: 2059131163}
@@ -5584,12 +5592,23 @@ MonoBehaviour:
   - {fileID: 1291093761}
   - {fileID: 54572049}
   - {fileID: 2036794685}
+  weaponIcon: {fileID: 0}
+  weaponHudRoot: {fileID: 0}
+  defaultWeaponHudPrefab: {fileID: 0}
   ammoPipReadyColor: {r: 0.92, g: 0.98, b: 1, a: 0.95}
   ammoPipEmptyColor: {r: 0.92, g: 0.98, b: 1, a: 0.22}
   playerHealthSlider: {fileID: 18611206}
   playerHealthText: {fileID: 1565752435}
   playerController: {fileID: 0}
   findPlayerControllerOnAwake: 1
+  timerText: {fileID: 0}
+  useUnscaledTime: 0
+  killText: {fileID: 0}
+  killCount: 0
+  levelText: {fileID: 0}
+  experienceSlider: {fileID: 0}
+  playerPower: {fileID: 0}
+  findPlayerPowerOnAwake: 1
   playerWeaponController: {fileID: 0}
   findPlayerWeaponControllerOnAwake: 1
 --- !u!114 &1280452535

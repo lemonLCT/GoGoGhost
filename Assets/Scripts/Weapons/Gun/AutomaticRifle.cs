@@ -4,6 +4,8 @@ using UnityEngine.Serialization;
 [RequireComponent(typeof(WeaponCardSlots))]
 public class AutomaticRifle : WeaponBase
 {
+    private const string DefaultWeaponInfoAssetPath = "Assets/GameData/Weapon/AutomaticRifle.asset";
+    private const string DefaultIconResourcePath = "UI/WeaponIcon/AutomaticRifle";
     private const float RifleShotsPerSecond = 8f;       // 自动步枪基础射速，每秒可射击的子弹数。
     private const int RifleAmmoCapacity = 20;           // 自动步枪满弹匣时的子弹数量。
     private const int RifleAmmoPerShot = 1;             // 自动步枪每次射击消耗的子弹数量。
@@ -25,6 +27,7 @@ public class AutomaticRifle : WeaponBase
 
     protected override void Awake()
     {
+        AssignDefaultWeaponInfo();
         ResolveCardSlots();
         ApplyRifleFireStats();
         base.Awake();
@@ -48,12 +51,14 @@ public class AutomaticRifle : WeaponBase
 
     private void Reset()
     {
+        AssignDefaultWeaponInfo();
         ResolveCardSlots();
         ApplyRifleFireStats();
     }
 
     private void OnValidate()
     {
+        AssignDefaultWeaponInfo();
         ApplyRifleFireStats();
     }
 
@@ -188,6 +193,38 @@ public class AutomaticRifle : WeaponBase
         // 卡槽变化后重新应用基础参数，让攻速增益立刻生效。
         ApplyRifleFireStats();
     }
+
+    private void AssignDefaultWeaponInfo()
+    {
+#if UNITY_EDITOR
+        if (WeaponInfo != null)
+        {
+            return;
+        }
+
+        WeaponInfo defaultInfo = UnityEditor.AssetDatabase.LoadAssetAtPath<WeaponInfo>(DefaultWeaponInfoAssetPath);
+        if (defaultInfo != null)
+        {
+            AssignDefaultIconPath(defaultInfo);
+            SetWeaponInfo(defaultInfo);
+            UnityEditor.EditorUtility.SetDirty(this);
+        }
+#endif
+    }
+
+#if UNITY_EDITOR
+    private static void AssignDefaultIconPath(WeaponInfo defaultInfo)
+    {
+        UnityEditor.SerializedObject serializedInfo = new UnityEditor.SerializedObject(defaultInfo);
+        UnityEditor.SerializedProperty iconPath = serializedInfo.FindProperty("itemIconPath");
+        if (iconPath != null && string.IsNullOrEmpty(iconPath.stringValue))
+        {
+            iconPath.stringValue = DefaultIconResourcePath;
+            serializedInfo.ApplyModifiedProperties();
+            UnityEditor.EditorUtility.SetDirty(defaultInfo);
+        }
+    }
+#endif
 
     protected override void OnRuntimeStatsChanged()
     {

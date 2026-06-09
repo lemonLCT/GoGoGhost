@@ -88,6 +88,11 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         OnRuntimeStatsChanged();
     }
 
+    protected void SetWeaponInfo(WeaponInfo info)
+    {
+        weaponInfo = info;
+    }
+
     public bool TryFire()
     {
         if (!CanFire)

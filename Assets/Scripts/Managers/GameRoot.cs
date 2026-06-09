@@ -38,7 +38,7 @@ public class GameRoot : MonoBehaviour
     public DataManager Data => dataManager;
     public InventoryManager Inventory => inventoryManager;
     public SaveManager Save => saveManager;
-    public UIManager UI => EnsureUIManager();
+    public UIManager UI => UIManager;
 
     void Awake()
     {
@@ -50,41 +50,41 @@ public class GameRoot : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        InitManagers();
+        // EnsureUIManager();
 
-        EnsureUIManager();
-
-        if (HasAllManagers())
-        {
-            InitManagers();
-        }
+        // if (HasAllManagers())
+        // {
+        //     InitManagers();
+        // }
     }
 
-    private UIManager EnsureUIManager()
-    {
-        if (UIManager == null)
-        {
-            UIManager = FindAnyObjectByType<UIManager>();
-        }
+    // private UIManager EnsureUIManager()
+    // {
+    //     if (UIManager == null)
+    //     {
+    //         UIManager = FindAnyObjectByType<UIManager>();
+    //     }
 
-        if (UIManager == null)
-        {
-            GameObject managerObject = new GameObject(nameof(UIManager));
-            managerObject.transform.SetParent(transform);
-            UIManager = managerObject.AddComponent<UIManager>();
-        }
+    //     if (UIManager == null)
+    //     {
+    //         GameObject managerObject = new GameObject(nameof(UIManager));
+    //         managerObject.transform.SetParent(transform);
+    //         UIManager = managerObject.AddComponent<UIManager>();
+    //     }
 
-        UIManager.Init();
-        return UIManager;
-    }
+    //     UIManager.Init();
+    //     return UIManager;
+    // }
 
-    private bool HasAllManagers()
-    {
-        return gameManager != null
-            && dataManager != null
-            && inventoryManager != null
-            && saveManager != null
-            && UIManager != null;
-    }
+    // private bool HasAllManagers()
+    // {
+    //     return gameManager != null
+    //         && dataManager != null
+    //         && inventoryManager != null
+    //         && saveManager != null
+    //         && UIManager != null;
+    // }
 
     // 初始化各manager，按顺序初始化
     private void InitManagers()

@@ -30,32 +30,10 @@ public static class GMCmds
     private const int RoundedRectSpriteHeight = 64;
     private const int RoundedRectSpriteRadius = 18;
 
-    [MenuItem("GM/UI/PlayerPanel/Setup TestSence PlayerPanel")]
-    public static void SetupTestScenePlayerPanel()
-    {
-        Scene scene = LoadTestScene();
-        PlayerPanel panel = GetOrCreatePlayerPanel();
-        MovePlayerHudIntoPanel(panel);
-
-        Selection.activeGameObject = panel.gameObject;
-        EditorGUIUtility.PingObject(panel.gameObject);
-        EditorUtility.SetDirty(panel.gameObject);
-        EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-
-        Debug.Log($"{PlayerPanelObjectName} is ready in {TestScenePath}.");
-    }
-
     [MenuItem("GM/UI/PlayerPanel/Open")]
     public static void OpenPlayerPanel()
     {
-        Scene scene = LoadTestScene();
-        PlayerPanel panel = GetOrCreatePlayerPanel();
-        panel.OpenPanel(PlayerPanel.PanelKey);
-
-        Selection.activeGameObject = panel.gameObject;
-        EditorUtility.SetDirty(panel.gameObject);
-        EditorSceneManager.MarkSceneDirty(scene);
+        GameRoot.Instance.UI.OpenPanel(UIConst.PlayerPanel);
 
         Debug.Log($"{PlayerPanelObjectName} opened.");
     }
@@ -63,13 +41,7 @@ public static class GMCmds
     [MenuItem("GM/UI/PlayerPanel/Close")]
     public static void ClosePlayerPanel()
     {
-        Scene scene = LoadTestScene();
-        PlayerPanel panel = GetOrCreatePlayerPanel();
-        panel.ClosePanel(PlayerPanel.PanelKey);
-
-        Selection.activeGameObject = panel.gameObject;
-        EditorUtility.SetDirty(panel.gameObject);
-        EditorSceneManager.MarkSceneDirty(scene);
+        GameRoot.Instance.UI.ClosePanel(UIConst.PlayerPanel);
 
         Debug.Log($"{PlayerPanelObjectName} closed.");
     }

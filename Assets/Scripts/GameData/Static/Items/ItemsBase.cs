@@ -20,6 +20,7 @@ public abstract class ItemsBase : ScriptableObject
 
     [Header("是否可使用")]
     [SerializeField] private bool canUse;
+    [SerializeField] private bool hasRuntimeData; // 是否有运行时数据需要保存，决定在保存时是否为这个物品创建对应的运行时数据结构。
 
     public string ItemID => itemID;
     public string ItemName => itemName;
@@ -28,6 +29,8 @@ public abstract class ItemsBase : ScriptableObject
     public string Description => description;
     public int MaxStackSize => maxStackSize;
     public bool CanUse => canUse;
+    public bool HasRuntimeData => hasRuntimeData;
+
     #if UNITY_EDITOR
     // 在编辑器中自动生成唯一ID，确保每个物品都有独特的标识符，避免运行时重复ID导致的问题。
     protected virtual void OnValidate()

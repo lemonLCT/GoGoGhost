@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using System.IO;
 
 public class SaveManager : MonoBehaviour
 {
@@ -20,39 +21,41 @@ public class SaveManager : MonoBehaviour
 
     public void SaveGame()
     {
-        GameSaveData saveData = new GameSaveData(inventoryManager.ToSaveData());
-        string saveJson = JsonUtility.ToJson(saveData);
-        PlayerPrefs.SetString(saveKey, saveJson);
-        PlayerPrefs.Save();
+        
+        // GameSaveData saveData = new GameSaveData(inventoryManager.ToSaveData());
+        // string saveJson = JsonUtility.ToJson(saveData);
+        // PlayerPrefs.SetString(saveKey, saveJson);
+        // PlayerPrefs.Save();
     }
 
     public void LoadGame()
     {
-        if (!PlayerPrefs.HasKey(saveKey))
-        {
-            inventoryManager.LoadFromSaveData(null, dataManager);
-            return;
-        }
+        
+        // if (!PlayerPrefs.HasKey(saveKey))
+        // {
+        //     inventoryManager.LoadFromSaveData(null, dataManager);
+        //     return;
+        // }
 
-        string saveJson = PlayerPrefs.GetString(saveKey);
-        GameSaveData saveData = JsonUtility.FromJson<GameSaveData>(saveJson);
-        inventoryManager.LoadFromSaveData(saveData.Inventory, dataManager);
+        // string saveJson = PlayerPrefs.GetString(saveKey);
+        // GameSaveData saveData = JsonUtility.FromJson<GameSaveData>(saveJson);
+        // inventoryManager.LoadFromSaveData(saveData.Inventory, dataManager);
     }
 }
 
-[Serializable]
-public sealed class GameSaveData
-{
-    [SerializeField] private InventorySaveData inventory; // 背包存档数据。
+// [Serializable]
+// public sealed class GameSaveData
+// {
+//     [SerializeField] private InventorySaveData inventory; // 背包存档数据。
 
-    public InventorySaveData Inventory => inventory;
+//     public InventorySaveData Inventory => inventory;
 
-    public GameSaveData()
-    {
-    }
+//     public GameSaveData()
+//     {
+//     }
 
-    public GameSaveData(InventorySaveData inventory)
-    {
-        this.inventory = inventory;
-    }
-}
+//     public GameSaveData(InventorySaveData inventory)
+//     {
+//         this.inventory = inventory;
+//     }
+// }

@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 8812360964403136113}
   - component: {fileID: 5214351330308732491}
   - component: {fileID: 6741956706838830890}
-  - component: {fileID: 3029247839650444984}
   m_Layer: 0
   m_Name: split_card (1)
   m_TagString: Untagged
@@ -113,19 +112,6 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &3029247839650444984
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1058854387274870007}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 67437ea20fcd4ded9092167eed9e13b4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SplitCard
-  destroyAfterPickup: 1
 --- !u!1 &1646211920763404667
 GameObject:
   m_ObjectHideFlags: 0
@@ -138,7 +124,6 @@ GameObject:
   - component: {fileID: 2878492398194818569}
   - component: {fileID: 7579977506042743502}
   - component: {fileID: 3011670248684996900}
-  - component: {fileID: 2000698981220476883}
   m_Layer: 0
   m_Name: split_card (2)
   m_TagString: Untagged
@@ -239,19 +224,6 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &2000698981220476883
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1646211920763404667}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 67437ea20fcd4ded9092167eed9e13b4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SplitCard
-  destroyAfterPickup: 1
 --- !u!1 &5410131030386066479
 GameObject:
   m_ObjectHideFlags: 0

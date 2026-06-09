@@ -12,7 +12,7 @@ public sealed class UIManager : MonoBehaviour
     private Dictionary<string, string> panelPathDict;
     private Dictionary<string, GameObject> prefabDict;
     private Dictionary<string, BasePanel> panelDict;
-    private bool initialized;
+    // private bool initialized;
 
     // public static UIManager Instance
     // {
@@ -37,20 +37,18 @@ public sealed class UIManager : MonoBehaviour
     {
         get
         {
-            if (uiRoot != null)
+            if(uiRoot == null)
             {
-                return uiRoot;
+                if(GameObject.Find("Canvas"))
+                {
+                    uiRoot = GameObject.Find("Canvas").transform;
+                }
+                else
+                {
+                    uiRoot = new GameObject("Canvas").transform;
+                }
+                
             }
-
-            Canvas canvas = FindAnyObjectByType<Canvas>();
-            if (canvas == null || canvas.transform.localScale == Vector3.zero)
-            {
-                GameObject canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-                canvas = canvasObject.GetComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            }
-
-            uiRoot = canvas.transform;
             return uiRoot;
         }
     }
@@ -77,7 +75,6 @@ public sealed class UIManager : MonoBehaviour
 
     public BasePanel OpenPanel(string panelName)
     {
-        Init();
 
         if (panelDict.TryGetValue(panelName, out BasePanel cachedPanel) && cachedPanel != null)
         {
@@ -96,13 +93,15 @@ public sealed class UIManager : MonoBehaviour
         {
             string prefabRealPath = "Prefabs/Panel/" + path;
             panelPrefab = Resources.Load<GameObject>(prefabRealPath);
-            prefabDict.Add(panelName, panelPrefab);
-        }
-
-        if (panelPrefab == null)
-        {
-            Debug.LogWarning($"{panelName} 预制体不存在，路径配置：Prefabs/Panel/{path}", this);
-            return null;
+            if (panelPrefab == null)
+            {
+                Debug.LogWarning($"{panelName} 预制体不存在，路径配置：Prefabs/Panel/{path}", this);
+                return null;
+            }
+            else
+            {
+                prefabDict.Add(panelName, panelPrefab);
+            }
         }
 
         GameObject panelObject = Instantiate(panelPrefab, UIRoot, false);
@@ -119,11 +118,11 @@ public sealed class UIManager : MonoBehaviour
 
     public bool ClosePanel(string panelName)
     {
-        Init();
 
         if (!panelDict.TryGetValue(panelName, out BasePanel panel) || panel == null)
         {
             Debug.LogWarning($"{panelName} 界面未打开，无法关闭", this);
+            Debug.LogWarning($"当前打开的界面：{string.Join(", ", panelDict.Keys)}", this);
             return false;
         }
 
@@ -139,11 +138,6 @@ public sealed class UIManager : MonoBehaviour
 
     public void Init()
     {
-        if (initialized)
-        {
-            return;
-        }
-
         prefabDict = new Dictionary<string, GameObject>();
         panelDict = new Dictionary<string, BasePanel>();
 
@@ -152,7 +146,6 @@ public sealed class UIManager : MonoBehaviour
             { UIConst.PackagePanel, "Inventory/InventoryPanel" },
             { UIConst.PlayerPanel, "Player/PlayerPanel" }
         };
-        initialized = true;
         Debug.Log("UIManager initialized.");
     }
 }

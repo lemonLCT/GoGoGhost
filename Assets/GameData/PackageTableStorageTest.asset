@@ -12,4 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dd83cd6a22fce7840a5fe5112568180a, type: 3}
   m_Name: PackageTableStorageTest
   m_EditorClassIdentifier: Assembly-CSharp::PackageTableStorage
-  dataList: []
+  dataList:
+  - {fileID: 11400000, guid: a830adb7b19a45f46b886bec15a91465, type: 2}
+  - {fileID: 11400000, guid: 8791d0a0d433ab445905d98a026545d2, type: 2}

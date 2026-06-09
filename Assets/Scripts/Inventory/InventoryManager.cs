@@ -43,85 +43,53 @@ public sealed class InventoryManager : MonoBehaviour
         this.dataManager = dataManager;
         EnsureSlots();
     }
-
-    public bool TryAddItem(ItemsBase itemInfo, int quantity)
-    {
-        if (itemInfo == null || quantity <= 0)
-        {
-            return false;
-        }
-
-        EnsureSlots();
-
-        int remainingQuantity = Mathf.Max(0, quantity);
-        for (int i = 0; i < slots.Count && remainingQuantity > 0; i++)
-        {
-            if (!slots[i].CanStackWith(itemInfo))
-            {
-                continue;
-            }
-
-            remainingQuantity -= slots[i].AddQuantity(remainingQuantity);
-        }
-
-        while (remainingQuantity > 0 && slots.Count < capacity)
-        {
-            InventorySlot slot = InventorySlot.Create(itemInfo, remainingQuantity, out int acceptedQuantity);
-            if (acceptedQuantity <= 0)
-            {
-                break;
-            }
-
-            slots.Add(slot);
-            remainingQuantity -= acceptedQuantity;
-        }
-
-        bool changed = remainingQuantity < quantity;
-        if (changed)
-        {
-            InventoryChanged?.Invoke();
-        }
-
-        return remainingQuantity == 0;
-    }
-
-    public InventorySaveData ToSaveData()
+    // 获得背包存储数据，用于存档。
+    public InventorySave CaptureSaveData()
     {
         EnsureSlots();
-
-        List<InventorySlotSaveData> slotSaveData = new List<InventorySlotSaveData>();
-        for (int i = 0; i < slots.Count; i++)
+        
+        InventorySave slotData = new InventorySave
         {
-            if (slots[i] == null || slots[i].IsEmpty)
-            {
+            capacity = capacity
+        };
+        for (int i = 0;i< slots.Count;i++){
+            InventorySlot slot = slots[i];
+            if(slot == null || slot.IsEmpty){
                 continue;
             }
-
-            slotSaveData.Add(slots[i].ToSaveData());
+            InventorySlotSave tmpSlotData = new InventorySlotSave();
+            tmpSlotData.slotIndex = i;
+            tmpSlotData.itemId = slot.ItemInfo.ItemID;
+            tmpSlotData.quantity = slot.Quantity;
+            
+            slotData.slots.Add(tmpSlotData);
         }
-
-        return new InventorySaveData(capacity, slotSaveData);
+        return slotData;
     }
-
-    public void LoadFromSaveData(InventorySaveData saveData, DataManager dataManager)
+    // 从存档数据还原背包状态。
+    public void RestoreSaveData(InventorySave data)
     {
-        this.dataManager = dataManager;
-        capacity = saveData != null ? Mathf.Max(1, saveData.Capacity) : capacity;
-        slots = new List<InventorySlot>();
-
-        if (saveData != null)
-        {
-            IReadOnlyList<InventorySlotSaveData> savedSlots = saveData.Slots;
-            for (int i = 0; i < savedSlots.Count; i++)
-            {
-                InventorySlot slot = InventorySlot.FromSaveData(savedSlots[i], this.dataManager);
-                if (slot != null && !slot.IsEmpty)
-                {
-                    slots.Add(slot);
-                }
-            }
+        EnsureSlots();
+        slots.Clear();                      // 先清空原有背包数据。
+        for(int i =0;i<capacity;i++){
+            slots.Add(new InventorySlot());   // 初始化空槽位。
         }
 
+        foreach(InventorySlotSave slotData in data.slots)
+        {
+            ItemsBase itemInfo = dataManager.GetItem(slotData.itemId);
+            if(itemInfo == null)
+            {
+                Debug.LogWarning($"无法还原背包槽位{slotData.slotIndex}，物品ID {slotData.itemId} 不存在于数据表中。");
+                continue;
+            }
+            InventorySlot tmpSlot = new InventorySlot();
+            tmpSlot.SetItem( itemInfo,
+                slotData.quantity,
+                slotData.instanceId
+                );
+            slots[slotData.slotIndex] = tmpSlot;
+        }
         InventoryChanged?.Invoke();
     }
 
@@ -134,24 +102,24 @@ public sealed class InventoryManager : MonoBehaviour
     }
 }
 
-[Serializable]
-public sealed class InventorySaveData
-{
-    [SerializeField] private int capacity; // 背包容量。
-    [SerializeField] private List<InventorySlotSaveData> slots; // 背包槽位静态存档数据。
+// [Serializable]
+// public sealed class InventorySaveData
+// {
+//     [SerializeField] private int capacity; // 背包容量。
+//     [SerializeField] private List<InventorySlotSaveData> slots; // 背包槽位静态存档数据。
 
-    public int Capacity => capacity;
-    public IReadOnlyList<InventorySlotSaveData> Slots => slots != null ? slots : Array.Empty<InventorySlotSaveData>();
+//     public int Capacity => capacity;
+//     public IReadOnlyList<InventorySlotSaveData> Slots => slots != null ? slots : Array.Empty<InventorySlotSaveData>();
 
-    public InventorySaveData()
-    {
-        capacity = 20;
-        slots = new List<InventorySlotSaveData>();
-    }
+//     public InventorySaveData()
+//     {
+//         capacity = 20;
+//         slots = new List<InventorySlotSaveData>();
+//     }
 
-    public InventorySaveData(int capacity, List<InventorySlotSaveData> slots)
-    {
-        this.capacity = Mathf.Max(1, capacity);
-        this.slots = slots != null ? slots : new List<InventorySlotSaveData>();
-    }
-}
+//     public InventorySaveData(int capacity, List<InventorySlotSaveData> slots)
+//     {
+//         this.capacity = Mathf.Max(1, capacity);
+//         this.slots = slots != null ? slots : new List<InventorySlotSaveData>();
+//     }
+// }

@@ -307,7 +307,7 @@ public class HighFrequencyHudController : MonoBehaviour
     {
         if (weaponIcon != null)
         {
-            weaponIcon.sprite = weapon != null && weapon.WeaponInfo != null ? Resources.Load<Sprite>(weapon.WeaponInfo.IconPath) : null;
+            weaponIcon.sprite = LoadWeaponIcon(weapon);
             weaponIcon.enabled = weaponIcon.sprite != null;
             weaponIcon.preserveAspect = true;
         }
@@ -331,7 +331,7 @@ public class HighFrequencyHudController : MonoBehaviour
                 activeWeaponHud = instance.GetComponent<WeaponHudBinding>();
                 if (activeWeaponHud != null)
                 {
-                    activeWeaponHud.Bind(weapon != null && weapon.WeaponInfo != null ? Resources.Load<Sprite>(weapon.WeaponInfo.IconPath) : null);
+                    activeWeaponHud.Bind(LoadWeaponIcon(weapon));
                     ammoText = activeWeaponHud.AmmoText;
                     currentShotText = activeWeaponHud.CurrentShotText != null
                         ? activeWeaponHud.CurrentShotText
@@ -346,6 +346,16 @@ public class HighFrequencyHudController : MonoBehaviour
         }
 
         RefreshWeaponAmmo();
+    }
+
+    private static Sprite LoadWeaponIcon(WeaponBase weapon)
+    {
+        if (weapon == null || weapon.WeaponInfo == null || weapon.WeaponInfo.ItemIcon == null)
+        {
+            return null;
+        }
+
+        return weapon.WeaponInfo.ItemIcon;
     }
 
     private static void ConfigureNormalizedSlider(Slider slider)

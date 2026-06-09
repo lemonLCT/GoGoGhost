@@ -4,10 +4,11 @@ using UnityEngine;
 // 每种类目设置一个DataBase ScriptableObject，DataManager在游戏开始时加载这些数据，并提供接口供其他系统查询使用。
 public class DataManager : MonoBehaviour
 {
-    [SerializeField] private ItemDatabase itemDatabase;
+    [SerializeField] private ItemDatabase itemDatabase;     // 背包物品id映射
 
     public void Init()
     {
+        itemDatabase = new ItemDatabase();
         itemDatabase.Init();
     }
 
