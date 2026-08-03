@@ -9,12 +9,14 @@ public class PlayerPanel : BasePanel
 
     [Header("玩家武器")]
     [SerializeField] private PlayerWeaponController playerWeaponController;
+    // 是否初始化playercontroller，可以优化掉吗
     [SerializeField] private bool findPlayerWeaponControllerOnAwake = true;
 
     [Header("武器显示")]
     [SerializeField] private Image weaponIcon;
     [SerializeField] private TMP_Text weaponUidText;
     [SerializeField] private TMP_Text currentAmmoText;
+    // ammo
     [SerializeField] private TMP_Text maxAmmoText;
     [SerializeField] private Image[] ammoPips;
     [SerializeField] private Color ammoPipReadyColor = new Color(0.92f, 0.98f, 1f, 0.95f);

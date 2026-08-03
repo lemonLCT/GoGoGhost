@@ -129,9 +129,12 @@
 - `UIConst.cs`：UI 面板名称常量。
 - `BasePanel.cs`：UI 子面板基础类，提供打开与关闭行为。
 - `UIManager.cs`：UI 面板单例管理器，负责加载、打开、关闭与缓存面板。
-- `PlayerPanel/PlayerPanel.cs`：玩家 HUD 面板入口，提供 `PlayerPanel` 的打开和关闭封装。
+- `PlayerPanel/PlayerPanel.cs`：旧版玩家 HUD 面板入口，保留供尚未迁移的 Prefab 或场景使用。
+- `PlayerPanel/Panel.cs`：当前 `TestSence` 使用的战斗 HUD，显示玩家生命、当前武器与弹药状态。
+- `PlayerPanel/PlayerPresenter.cs`：汇总玩家生命和武器状态，并通过 ViewModel 事件驱动 `Panel` 刷新。
 - `PlayerPanel/PlayerHealthHudController.cs`：玩家血条 HUD 控制器，读取 `PlayerController` 的当前生命与最大生命并刷新血条和文本。
 - `PlayerPanel/EnemyHealthBar.cs`：敌人血条 UI。
+- `Assets/Editor/Tests/TestSencePanelReplacementTests.cs`：验证 `TestSence` 仅使用新 `Panel`，且生命与武器 UI 引用完整。
 
 当前真实脚本树里没有 HighFrequencyHudController 和 WeaponHudBinding；如果需要恢复武器 HUD 动态刷新，需要先确认这些脚本是否应重新加入。
 
