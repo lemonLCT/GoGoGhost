@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 public class TestSencePanelReplacementTests
 {
-    private const string TestScenePath = "Assets/Scenes/TestSence.unity";
+    private const string TestScenePath = "Assets/Scenes/TestScene.unity";
 
     [Test]
     public void PlayerPanelRoot_UsesNewPanelOnly()

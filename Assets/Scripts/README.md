@@ -32,7 +32,7 @@
 - `DataManager.cs`：静态数据查询入口，当前主要对外提供按 `itemID` 查询 `ItemsBase` 的能力。
 - `SaveManager.cs`：存档入口，持有 `DataManager` 与 `InventoryManager` 依赖；当前保存/读取逻辑仍处于注释预留状态。
 - `RunManager.cs`：单局流程管理预留入口，计划承载关卡生成、敌人生成、玩家状态等一局内逻辑。
-- `Assets/Editor/Tests/GameManagerStateTests.cs`：验证 GameManager 进入游玩、暂停和恢复时的状态及时间缩放。
+- `Assets/Editor/Tests/GameManagerStateTest.cs`：验证 GameManager 进入加载、游玩、暂停和恢复时的状态及时间缩放。
 
 ## GameData
 
@@ -131,15 +131,18 @@
 - `BasePanel.cs`：UI 子面板基础类，提供打开与关闭行为。
 - `UIManager.cs`：UI 面板单例管理器，负责加载、打开、关闭与缓存面板。
 - `PlayerPanel/PlayerPanel.cs`：旧版玩家 HUD 面板入口，保留供尚未迁移的 Prefab 或场景使用。
-- `PlayerPanel/Panel.cs`：当前 `TestSence` 使用的战斗 HUD，显示玩家生命、当前武器与弹药状态。
+- `PlayerPanel/Panel.cs`：当前 `TestScene` 使用的战斗 HUD，显示玩家生命、当前武器与弹药状态。
 - `PlayerPanel/PlayerPresenter.cs`：汇总玩家生命和武器状态，并通过 ViewModel 事件驱动 `Panel` 刷新。
 - `PlayerPanel/PlayerHealthHudController.cs`：玩家血条 HUD 控制器，读取 `PlayerController` 的当前生命与最大生命并刷新血条和文本。
 - `PlayerPanel/EnemyHealthBar.cs`：敌人血条 UI。
-- `Assets/Editor/Tests/TestSencePanelReplacementTests.cs`：验证 `TestSence` 仅使用新 `Panel`，且生命与武器 UI 引用完整。
+- `Assets/Editor/Tests/TestSencePanelReplacementTests.cs`：验证 `TestScene` 仅使用新 `Panel`，且生命与武器 UI 引用完整。
 
 当前真实脚本树里没有 HighFrequencyHudController 和 WeaponHudBinding；如果需要恢复武器 HUD 动态刷新，需要先确认这些脚本是否应重新加入。
 - `Pause/PausePanel.cs`：暂停面板视图，监听继续游戏按钮并请求 GameManager 恢复游戏。
 - `Assets/Editor/Tests/PausePanelPrefabTests.cs`：验证暂停面板 Prefab、脚本和继续按钮引用完整。
+
+- `MainMenu/MainMenuController.cs`：主菜单入口控制器，负责开始游戏、黑幕淡出和加载战斗场景。
+- `Assets/Editor/Tests/MainMenuSceneContractTests.cs`：验证主菜单、战斗场景和 Build Index 的结构与引用契约。
 
 ## Weapons
 

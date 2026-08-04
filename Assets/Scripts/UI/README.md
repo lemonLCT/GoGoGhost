@@ -20,16 +20,21 @@
 
 - `PlayerPanel/PlayerPanel.cs`：旧版玩家 HUD 的直接事件绑定实现，保留供尚未迁移的 Prefab 或场景使用。
 - `PlayerPanel/PlayerPresenter.cs`：玩家 HUD 的展示层数据汇总器，将玩家生命和武器状态转换为 ViewModel，并通过事件通知界面刷新。
-- `PlayerPanel/Panel.cs`：基于 `PlayerPresenter` 的战斗 HUD 实现，同时显示武器、弹药与玩家生命；`TestSence` 当前使用此组件。
+- `PlayerPanel/Panel.cs`：基于 `PlayerPresenter` 的战斗 HUD 实现，同时显示武器、弹药与玩家生命；`TestScene` 当前使用此组件。
 - `PlayerPanel/PlayerHealthHudController.cs`：独立的玩家生命 HUD 控制器，支持血条平滑过渡。
 - `PlayerPanel/EnemyHealthBar.cs`：敌人头顶血条，读取 `IDamageable` 生命比例并按需朝向主相机。
 
-当前同时保留 `PlayerPanel` 与 `Panel` 两套玩家 HUD 实现，且都使用 `PlayerPanel` 面板键。`TestSence` 仅挂载 `Panel`；修改其他场景或 Prefab 前，必须先在 Unity Editor 中确认实际挂载的组件，同一个对象不要同时挂载两套实现。
+当前同时保留 `PlayerPanel` 与 `Panel` 两套玩家 HUD 实现，且都使用 `PlayerPanel` 面板键。`TestScene` 仅挂载 `Panel`；修改其他场景或 Prefab 前，必须先在 Unity Editor 中确认实际挂载的组件，同一个对象不要同时挂载两套实现。
 
 ### Pause
 
 - `Pause/PausePanel.cs`：暂停面板视图，负责继续游戏按钮的事件绑定。
 - `Pause/PauseMenuController.cs`：协调暂停输入、暂停面板、玩家控制组件和鼠标状态。
+
+### MainMenu
+
+- `MainMenu/MainMenuController.cs`：主菜单开始按钮、鼠标状态、淡出动画和战斗场景加载控制器。
+- `Assets/Editor/Tests/MainMenuSceneContractTests.cs`：验证主菜单 UI 引用、全局对象、战斗场景入口和 Build Index 契约。
 
 ## 面板加载流程
 
