@@ -20,24 +20,44 @@ public class GameManager : MonoBehaviour
 
     public void Init()
     {
+        Time.timeScale = 1f; // 确保游戏时间正常运行
         ChangeState(GameState.MainMenu);
     }
 
     // 切换游戏状态的方法，负责处理状态转换逻辑和触发事件
-    public void ChangeState(GameState newState)
+    private void ChangeState(GameState newState)
     {        
         if (CurrentState == newState) return;               // 如果新状态与当前状态相
         CurrentState = newState;                            // 更新当前状态
         OnGameStateChanged?.Invoke(CurrentState);           // 触发状态改变事件，通知其他系统
         Debug.Log($"游戏状态改变为: {CurrentState}");        // 输出当前状态到控制台
     }
+    // 进入加载中状态
+    public void BeginLoading()
+    {
+        Time.timeScale = 1f;
+        ChangeState(GameState.Loading);
+    }
+
+    public void StartPlaying()
+    {
+        Time.timeScale = 1f; // 先暂停时间再广播状态，保证状态改变时时间正常
+
+        ChangeState(GameState.Playing);
+    }
+
     // 停止游戏
     public void Pause()
     {
         if (CurrentState == GameState.Playing)
         {
+            Time.timeScale = 0f; // 暂停游戏时间，同上
+            
             ChangeState(GameState.Paused);
-            Time.timeScale = 0f; // 暂停游戏时间
+        }
+        else
+        {
+            return;
         }
     }
     // 继续游戏
@@ -45,8 +65,12 @@ public class GameManager : MonoBehaviour
     {
         if (CurrentState == GameState.Paused)
         {
-            ChangeState(GameState.Playing);
             Time.timeScale = 1f; // 恢复游戏时间
+            ChangeState(GameState.Playing);
+        }
+        else
+        {
+            return;
         }
     }
     // 结束游戏

@@ -26,6 +26,11 @@
 
 当前同时保留 `PlayerPanel` 与 `Panel` 两套玩家 HUD 实现，且都使用 `PlayerPanel` 面板键。`TestSence` 仅挂载 `Panel`；修改其他场景或 Prefab 前，必须先在 Unity Editor 中确认实际挂载的组件，同一个对象不要同时挂载两套实现。
 
+### Pause
+
+- `Pause/PausePanel.cs`：暂停面板视图，负责继续游戏按钮的事件绑定。
+- `Pause/PauseMenuController.cs`：协调暂停输入、暂停面板、玩家控制组件和鼠标状态。
+
 ## 面板加载流程
 
 1. `GameRoot.Awake()` 调用 `UIManager.Init()` 初始化面板路径表和缓存。

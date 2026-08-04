@@ -32,6 +32,7 @@
 - `DataManager.cs`：静态数据查询入口，当前主要对外提供按 `itemID` 查询 `ItemsBase` 的能力。
 - `SaveManager.cs`：存档入口，持有 `DataManager` 与 `InventoryManager` 依赖；当前保存/读取逻辑仍处于注释预留状态。
 - `RunManager.cs`：单局流程管理预留入口，计划承载关卡生成、敌人生成、玩家状态等一局内逻辑。
+- `Assets/Editor/Tests/GameManagerStateTests.cs`：验证 GameManager 进入游玩、暂停和恢复时的状态及时间缩放。
 
 ## GameData
 
@@ -137,6 +138,8 @@
 - `Assets/Editor/Tests/TestSencePanelReplacementTests.cs`：验证 `TestSence` 仅使用新 `Panel`，且生命与武器 UI 引用完整。
 
 当前真实脚本树里没有 HighFrequencyHudController 和 WeaponHudBinding；如果需要恢复武器 HUD 动态刷新，需要先确认这些脚本是否应重新加入。
+- `Pause/PausePanel.cs`：暂停面板视图，监听继续游戏按钮并请求 GameManager 恢复游戏。
+- `Assets/Editor/Tests/PausePanelPrefabTests.cs`：验证暂停面板 Prefab、脚本和继续按钮引用完整。
 
 ## Weapons
 

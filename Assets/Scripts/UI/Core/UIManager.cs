@@ -106,6 +106,7 @@ public sealed class UIManager : MonoBehaviour
         }
 
         panelDict.Add(panelName, panel);
+        panel.OpenPanel(panelName);// 首次也要直接打开
         return panel;
     }
 
@@ -137,7 +138,8 @@ public sealed class UIManager : MonoBehaviour
         panelPathDict = new Dictionary<string, string>()
         {
             { UIConst.PackagePanel, "Inventory/InventoryPanel" },
-            { UIConst.PlayerPanel, "Player/PlayerPanel" }
+            { UIConst.PlayerPanel, "Player/PlayerPanel" },
+            { UIConst.PausePanel, "Pause/PausePanel" }
         };
         ConfigureCanvasRoot(UIRoot);
         Debug.Log("UIManager initialized.");
