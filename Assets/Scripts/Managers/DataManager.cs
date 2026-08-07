@@ -8,7 +8,6 @@ public class DataManager : MonoBehaviour
 
     public void Init()
     {
-        itemDatabase = new ItemDatabase();
         itemDatabase.Init();
     }
 

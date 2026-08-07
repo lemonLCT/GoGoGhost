@@ -74,6 +74,7 @@
 - `InventoryManager.cs`：运行时背包管理组件，维护容量、槽位列表、背包变化事件，并提供存档数据导入导出入口。
 - `InventorySlot.cs`：背包槽位数据，保存静态物品引用、数量和实例 ID。
 - `Slot.cs`：通用槽位数据结构，当前作为轻量 slot 模型保留。
+- `ItemPickup.cs`：通用地面物品拾取组件，玩家进入触发范围后将物品加入背包，并保留未能装入的剩余数量。
 
 ## Save
 
@@ -84,7 +85,7 @@
 
 - `EnemyBase.cs`：敌人基类，处理生命、受击、死亡和对象池生命周期。
 - `BasicMeleeEnemy.cs`：旧版近战敌人实现，整文件位于 `DISABLED_OLD_BASIC_MELEE_ENEMY` 条件编译下，默认不参与编译。
-- `EnemySpawner.cs`：敌人生成逻辑。
+- `EnemySpawner.cs`：使用对象池按固定波数生成敌人，并在最后一波全部清空后广播完成事件。
 - `EnemyAttackSlotManager.cs`：敌人围绕目标的攻击站位或攻击槽位协调。
 - `EnemyStatusController.cs`：敌人状态效果控制。
 - `EnemyStatusType.cs`：敌人状态效果类型枚举。
@@ -106,6 +107,7 @@
 - `PlayerWeaponController.cs`：玩家当前武器、拾取、丢弃、开火输入与武器事件订阅。
 - `PlayerCameraFollow.cs`：玩家相机跟随。
 - `PlayerCameraProximityFader.cs`：相机接近遮挡物时的淡出处理。
+- `GameplayInputController.cs`：监听游戏状态，统一管理玩家移动、武器、相机与鼠标输入。
 
 ## Pooling
 
@@ -116,6 +118,7 @@
 
 ## Power
 
+- `Assets/Editor/Tests/DamageAttributionTests.cs`：验证伤害数据契约、最后伤害来源、对象池清理与灼烧归属。
 - `Power.cs`：玩家经验、等级、升级选项与属性加成管理。
 - `PowerDamageType.cs`：伤害类型枚举。
 - `PowerExperienceReward.cs`：经验奖励配置。

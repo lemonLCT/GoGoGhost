@@ -137,9 +137,11 @@ public sealed class UIManager : MonoBehaviour
 
         panelPathDict = new Dictionary<string, string>()
         {
-            { UIConst.PackagePanel, "Inventory/InventoryPanel" },
+            { UIConst.InventoryPanel, "Inventory/InventoryPanel" },
             { UIConst.PlayerPanel, "Player/PlayerPanel" },
-            { UIConst.PausePanel, "Pause/PausePanel" }
+            { UIConst.PausePanel, "Pause/PausePanel" },
+            { UIConst.DefeatPanel, "GameResult/DefeatPanel" },
+            { UIConst.VictoryPanel, "GameResult/VictoryPanel" }
         };
         ConfigureCanvasRoot(UIRoot);
         Debug.Log("UIManager initialized.");
@@ -161,7 +163,7 @@ public sealed class UIManager : MonoBehaviour
 
         return canvas;
     }
-
+    // 确保 UIManager 使用的 UI 根对象具备完整、统一的 Canvas 配置
     private void ConfigureCanvasRoot(Transform root)
     {
         Canvas canvas = root.GetComponent<Canvas>();

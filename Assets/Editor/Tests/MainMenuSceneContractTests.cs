@@ -104,7 +104,10 @@ public class MainMenuSceneContractTests
             GameObject runManagerRoot =
                 FindRoot(scene, "RunManager");
 
-            Assert.That(runManagerRoot, Is.Not.Null);
+            Assert.That(
+                runManagerRoot,
+                Is.Not.Null,
+                "TestScene 中没有找到 RunManager 根对象。");
 
             Type runManagerType =
                 ResolveComponentType("RunManager");
@@ -112,35 +115,72 @@ public class MainMenuSceneContractTests
             Type pauseControllerType =
                 ResolveComponentType("PauseMenuController");
 
+            Type gameplayInputControllerType =
+                ResolveComponentType("GameplayInputController");
+
+            Type gameResultUIControllerType =
+                ResolveComponentType("GameResultUIController");
+
             Type gameRootType =
                 ResolveComponentType("GameRoot");
 
-            Assert.That(
-                runManagerRoot.GetComponent(runManagerType),
-                Is.Not.Null);
-
-            Component pauseController =
-                runManagerRoot.GetComponent(pauseControllerType);
-
-            Assert.That(pauseController, Is.Not.Null);
+            Component runManager =
+                runManagerRoot.GetComponent(runManagerType);
 
             Assert.That(
-                FindComponent(scene, gameRootType),
-                Is.Null);
+                runManager,
+                Is.Not.Null,
+                "RunManager 根对象没有挂载 RunManager。");
 
-            using SerializedObject serializedPauseController =
-                new SerializedObject(pauseController);
+            using SerializedObject serializedRunManager =
+                new SerializedObject(runManager);
 
             AssertObjectReference(
-                serializedPauseController,
+                serializedRunManager,
                 "playerController");
 
             AssertObjectReference(
-                serializedPauseController,
+                serializedRunManager,
+                "enemySpawner");
+
+            Assert.That(
+                FindComponent(scene, pauseControllerType),
+                Is.Not.Null,
+                "TestScene 中没有 PauseMenuController。");
+
+            Component gameplayInputController =
+                FindComponent(
+                    scene,
+                    gameplayInputControllerType);
+
+            Assert.That(
+                gameplayInputController,
+                Is.Not.Null,
+                "TestScene 中没有 GameplayInputController。");
+
+            Assert.That(
+                FindComponent(scene, gameResultUIControllerType),
+                Is.Not.Null,
+                "TestScene 中没有 GameResultUIController。");
+
+            Assert.That(
+                FindComponent(scene, gameRootType),
+                Is.Null,
+                "GameRoot 应当由 MainMenuScene 持久化进入战斗场景。");
+
+            using SerializedObject serializedInputController =
+                new SerializedObject(gameplayInputController);
+
+            AssertObjectReference(
+                serializedInputController,
+                "playerController");
+
+            AssertObjectReference(
+                serializedInputController,
                 "playerWeaponController");
 
             AssertObjectReference(
-                serializedPauseController,
+                serializedInputController,
                 "playerCameraFollow");
         }
         finally

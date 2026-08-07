@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
+
 public class EnemySpawner : MonoBehaviour
 {
     [Header("Spawn")]
@@ -14,11 +15,19 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField, Min(0.1f)] private float navMeshSampleDistance = 20f;
     [SerializeField, Min(1)] private int navMeshSampleAttempts = 12;
 
+    [SerializeField, Min(1)] private int totalWaves = 3;    // 总波数，默认设置为 3 波敌人。
+
     private readonly List<EnemyBase> currentWaveEnemies = new List<EnemyBase>();
     private Coroutine spawnRoutine;
 
+    // 事件：当所有波次的敌人都被消灭后触发，通知其他系统可以进行下一步操作。
+    public event System.Action AllWavesCompleted;
+    private bool allWavesCompletedRaised;       // 保证事件每局只广播一次
+
     private void Start()
     {
+        allWavesCompletedRaised = false;    // 重置事件触发标志，确保每局游戏只触发一次 AllWavesCompleted 事件。
+
         if (enemyPrefab != null)
         {
             Transform spawnPoint = GetRandomSpawnPoint();
@@ -45,6 +54,8 @@ public class EnemySpawner : MonoBehaviour
         spawnScatterRadius = Mathf.Max(0f, spawnScatterRadius);
         navMeshSampleDistance = Mathf.Max(0.1f, navMeshSampleDistance);
         navMeshSampleAttempts = Mathf.Max(1, navMeshSampleAttempts);
+
+        totalWaves = Mathf.Max(1, totalWaves);
     }
 
     private IEnumerator SpawnWavesRoutine()
@@ -55,17 +66,40 @@ public class EnemySpawner : MonoBehaviour
             yield break;
         }
 
-        while (true)
+        // while (true)
+        // {
+        //     SpawnWave();
+
+        //     yield return new WaitUntil(IsCurrentWaveFinished);
+
+        //     if (nextWaveDelay > 0f)
+        //     {
+        //         yield return new WaitForSeconds(nextWaveDelay);
+        //     }
+        // }
+        // 改为按总波数生成敌人，并在完成所有波次后触发 AllWavesCompleted 事件。
+        for (int wave = 1; wave <= totalWaves; wave++)
         {
             SpawnWave();
 
             yield return new WaitUntil(IsCurrentWaveFinished);
 
-            if (nextWaveDelay > 0f)
+            if (wave < totalWaves && nextWaveDelay > 0f)
             {
                 yield return new WaitForSeconds(nextWaveDelay);
             }
         }
+        CompleteAllWaves();
+    }
+    private void CompleteAllWaves()
+    {
+        if (allWavesCompletedRaised)
+        {
+            return;
+        }
+
+        allWavesCompletedRaised = true;
+        AllWavesCompleted?.Invoke();
     }
 
     private void SpawnWave()

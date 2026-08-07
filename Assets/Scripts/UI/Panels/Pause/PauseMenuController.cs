@@ -3,10 +3,10 @@ using UnityEngine.InputSystem;
 public class PauseMenuController : MonoBehaviour
 {
     // 用于暂停阻断相关的操作
-    [Header("玩家控制器引用")]
-    [SerializeField] private PlayerController playerController;
-    [SerializeField] private PlayerWeaponController playerWeaponController;
-    [SerializeField] private PlayerCameraFollow playerCameraFollow;
+    // [Header("玩家控制器引用")]
+    // [SerializeField] private PlayerController playerController;
+    // [SerializeField] private PlayerWeaponController playerWeaponController;
+    // [SerializeField] private PlayerCameraFollow playerCameraFollow;
 
     private GameManager gameManager;
     private UIManager uiManager;
@@ -44,6 +44,9 @@ public class PauseMenuController : MonoBehaviour
     // 切换全局管理器的游戏状态，用事件响应来处理暂停
     private void TogglePause()
     {
+        // 处理esc键的逻辑：如果是游戏进行中，暂停游戏；如果是暂停状态，恢复游戏。
+        
+
         if (gameManager.CurrentState == GameState.Playing)
         {
             gameManager.Pause();
@@ -54,16 +57,17 @@ public class PauseMenuController : MonoBehaviour
         }
     }
 
-    // 暂停状态事件响应
+    // 暂停状态事件响应。处理esc，可以将这个处理提出去
     private void HandleGameStateChanged(GameState newState)
     {
+        
         if (newState == GameState.Paused)
         {
             BasePanel pausePanel = uiManager.OpenPanel(UIConst.PausePanel);
             isPaused = pausePanel != null;
 
             // 禁用玩家控制器、武器控制器和相机跟随脚本
-            SetGameplayInputEnabled(false);
+            // SetGameplayInputEnabled(false);
             return ;
 
         }
@@ -75,30 +79,30 @@ public class PauseMenuController : MonoBehaviour
                 isPaused = false;
             }
             // 启用玩家控制器、武器控制器和相机跟随脚本
-            SetGameplayInputEnabled(true);
+            // SetGameplayInputEnabled(true);
         }
     }
 
     // 设置其他组件的启用状态
-    private void SetGameplayInputEnabled(bool isEnabled)
-    {
-        if (playerController != null)
-        {
-            playerController.enabled = isEnabled;
-        }
+    // private void SetGameplayInputEnabled(bool isEnabled)
+    // {
+    //     if (playerController != null)
+    //     {
+    //         playerController.enabled = isEnabled;
+    //     }
 
-        if (playerWeaponController != null)
-        {
-            playerWeaponController.enabled = isEnabled;
-        }
+    //     if (playerWeaponController != null)
+    //     {
+    //         playerWeaponController.enabled = isEnabled;
+    //     }
 
-        if (playerCameraFollow != null)
-        {
-            playerCameraFollow.enabled = isEnabled;
-        }
-        Cursor.lockState = isEnabled ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !isEnabled;
-    }
+    //     if (playerCameraFollow != null)
+    //     {
+    //         playerCameraFollow.enabled = isEnabled;
+    //     }
+    //     Cursor.lockState = isEnabled ? CursorLockMode.Locked : CursorLockMode.None;
+    //     Cursor.visible = !isEnabled;
+    // }
 
 
 
