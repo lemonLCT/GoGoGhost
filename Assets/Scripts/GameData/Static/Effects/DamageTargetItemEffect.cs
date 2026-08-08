@@ -16,7 +16,7 @@ public sealed class DamageTargetItemEffect : ItemEffect
             return false;
         }
 
-        damageable.TakeDamage(damage);
+        damageable.TakeDamage(new DamageInfo(damage, context.User));
         return true;
     }
 }

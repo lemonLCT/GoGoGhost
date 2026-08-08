@@ -16,7 +16,7 @@ public sealed class BurningBullet : Bullet, IProjectileImpactEffect
         EnemyStatusController statusController = hitCollider.GetComponentInParent<EnemyStatusController>();
         if (statusController != null)
         {
-            statusController.ApplyBurn(burnDuration, burnDamagePerSecond);
+            statusController.ApplyBurn(burnDuration, burnDamagePerSecond, Instigator);
         }
     }
 }

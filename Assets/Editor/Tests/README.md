@@ -3,7 +3,8 @@
 - `GameManagerStateTest.cs`：验证游戏状态、输入切换、单局结算与相关运行时契约。
 - `MainMenuSceneContractTests.cs`：验证主菜单、战斗场景与 Build Profile 场景契约。
 - `PausePanelPrefabTests.cs`：验证暂停面板 Prefab 与继续按钮引用。
-- `DamageAttributionTests.cs`：验证伤害数据契约、最后伤害来源、对象池清理与灼烧归属。
+- `DamageAttributionTests.cs`：验证伤害数据契约、最后伤害来源、对象池生命周期与灼烧归属。
+- `PowerLevelingTests.cs`：验证经验曲线、连续升级、无限强化目录和升级选择状态。
 - `TestSencePanelReplacementTests.cs`：验证 `TestScene` 的玩家 HUD 结构与引用。
 
 测试程序集由 `GoGoGhost.EditorTests.asmdef` 定义，仅在 Unity Editor 中编译和运行。

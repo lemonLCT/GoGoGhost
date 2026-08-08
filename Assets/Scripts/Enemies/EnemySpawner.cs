@@ -17,6 +17,9 @@ public class EnemySpawner : MonoBehaviour
 
     [SerializeField, Min(1)] private int totalWaves = 3;    // 总波数，默认设置为 3 波敌人。
 
+    [Header("局内升级")]
+    [SerializeField, Min(0f)] private float experiencePerEnemy;
+
     private readonly List<EnemyBase> currentWaveEnemies = new List<EnemyBase>();
     private Coroutine spawnRoutine;
 
@@ -56,6 +59,7 @@ public class EnemySpawner : MonoBehaviour
         navMeshSampleAttempts = Mathf.Max(1, navMeshSampleAttempts);
 
         totalWaves = Mathf.Max(1, totalWaves);
+        experiencePerEnemy = Mathf.Max(0f, experiencePerEnemy);
     }
 
     private IEnumerator SpawnWavesRoutine()
@@ -117,6 +121,7 @@ public class EnemySpawner : MonoBehaviour
             }
 
             WarpEnemyAgentToSpawnPosition(enemy, spawnPosition);
+            ConfigureExperienceReward(enemy);
             currentWaveEnemies.Add(enemy);
         }
     }
@@ -165,6 +170,22 @@ public class EnemySpawner : MonoBehaviour
         {
             agent.isStopped = false;
         }
+    }
+
+    private void ConfigureExperienceReward(EnemyBase enemy)
+    {
+        if (experiencePerEnemy <= 0f)
+        {
+            return;
+        }
+
+        PowerExperienceReward reward = enemy.GetComponent<PowerExperienceReward>();
+        if (reward == null)
+        {
+            reward = enemy.gameObject.AddComponent<PowerExperienceReward>();
+        }
+
+        reward.SetExperience(experiencePerEnemy);
     }
 
     private bool IsCurrentWaveFinished()

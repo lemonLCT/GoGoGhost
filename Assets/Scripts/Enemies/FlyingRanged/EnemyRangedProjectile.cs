@@ -90,7 +90,8 @@ public class EnemyRangedProjectile : MonoBehaviour, IPoolable
         IDamageable damageable = hitCollider.GetComponentInParent<IDamageable>();
         if (damageable != null && damageable.IsAlive)
         {
-            damageable.TakeDamage(damage);
+            GameObject instigator = ownerRoot != null ? ownerRoot.gameObject : null;
+            damageable.TakeDamage(new DamageInfo(damage, instigator));
         }
 
         DestroyProjectile();

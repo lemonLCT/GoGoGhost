@@ -16,7 +16,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     [SerializeField, Min(0f)] private float baseMagicResist = 30f;
     [SerializeField, Min(0f)] private float bonusMagicResist;
 
-    [Header("Power Multipliers")]
+    [Header("局内强化倍率")]
     [SerializeField, Min(0f)] private float outgoingDamageMultiplier = 1f;
     [SerializeField, Min(0f)] private float weaponFireRateMultiplier = 1f;
     [SerializeField, Min(0f)] private float moveSpeedMultiplier = 1f;
@@ -145,7 +145,12 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     public void TakeDamage(float damage)
     {
-        TakeDamage(damage, PowerDamageType.Physical);
+        TakeDamage(new DamageInfo(damage, null));
+    }
+
+    public void TakeDamage(DamageInfo damageInfo)
+    {
+        TakeDamage(damageInfo.Amount, PowerDamageType.Physical);
     }
 
     public void TakeDamage(float damage, PowerDamageType damageType)

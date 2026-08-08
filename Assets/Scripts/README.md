@@ -23,12 +23,13 @@
 
 ## Combat
 
+- `DamageInfo.cs`：一次伤害的数值与来源数据，用于最后一击归属。
 - `IDamageable.cs`：可受伤对象接口，供玩家、敌人、投射物和道具效果统一造成伤害。
 
 ## Managers
 
 - `GameRoot.cs`：全局 manager 根入口，统一持有并按顺序初始化 `GameManager`、`DataManager`、`InventoryManager`、`UIManager`、`SaveManager`。
-- `GameManager.cs`：游戏整体状态管理，维护 `MainMenu`、`Loading`、`Playing`、`Paused`、`GameOver` 等状态。
+- `GameManager.cs`：游戏整体状态管理，维护游玩、暂停、背包、升级选择与结算状态。
 - `DataManager.cs`：静态数据查询入口，当前主要对外提供按 `itemID` 查询 `ItemsBase` 的能力。
 - `SaveManager.cs`：存档入口，持有 `DataManager` 与 `InventoryManager` 依赖；当前保存/读取逻辑仍处于注释预留状态。
 - `RunManager.cs`：单局流程管理预留入口，计划承载关卡生成、敌人生成、玩家状态等一局内逻辑。
@@ -118,7 +119,11 @@
 
 ## Power
 
-- `Assets/Editor/Tests/DamageAttributionTests.cs`：验证伤害数据契约、最后伤害来源、对象池清理与灼烧归属。
+- `Assets/Editor/Tests/DamageAttributionTests.cs`：验证伤害数据契约、最后伤害来源、对象池生命周期与灼烧归属。
+- `Assets/Editor/Tests/PowerLevelingTests.cs`：验证经验曲线、连续升级、无限强化目录和升级选择状态。
+- `Assets/Editor/Tests/PowerUiTests.cs`：验证经验 HUD 与三选一面板使用事件驱动，不在 `Update` 中轮询。
+- `Assets/Editor/Tests/PowerTestSceneContractTests.cs`：验证 `TestScene` 的玩家 Power、敌人经验、经验 HUD 和三选一引用契约。
+- `Assets/Tests/PlayMode/PowerUpgradePlayModeTests.cs`：端到端验证 `TestScene` 击杀经验、升级暂停、三选一、属性生效和升级期间延后胜利结算。
 - `Power.cs`：玩家经验、等级、升级选项与属性加成管理。
 - `PowerDamageType.cs`：伤害类型枚举。
 - `PowerExperienceReward.cs`：经验奖励配置。
@@ -138,6 +143,7 @@
 - `PlayerPanel/PlayerPresenter.cs`：汇总玩家生命和武器状态，并通过 ViewModel 事件驱动 `Panel` 刷新。
 - `PlayerPanel/PlayerHealthHudController.cs`：玩家血条 HUD 控制器，读取 `PlayerController` 的当前生命与最大生命并刷新血条和文本。
 - `PlayerPanel/EnemyHealthBar.cs`：敌人血条 UI。
+- `Panels/PowerProgressHud.cs`：事件驱动刷新局内等级文本与归一化经验条。
 - `Assets/Editor/Tests/TestSencePanelReplacementTests.cs`：验证 `TestScene` 仅使用新 `Panel`，且生命与武器 UI 引用完整。
 
 当前真实脚本树里没有 HighFrequencyHudController 和 WeaponHudBinding；如果需要恢复武器 HUD 动态刷新，需要先确认这些脚本是否应重新加入。

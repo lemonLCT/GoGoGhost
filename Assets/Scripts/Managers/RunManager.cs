@@ -9,6 +9,8 @@ public class RunManager : MonoBehaviour
 
     private GameManager gameManager;
     private bool isRunEnded;
+    private bool hasPendingResult;
+    private GameResult pendingResult;
 
     private void Awake()
     {
@@ -19,12 +21,14 @@ public class RunManager : MonoBehaviour
     {
         playerController.Died += HandlePlayerDied;
         enemySpawner.AllWavesCompleted += HandleAllWavesCompleted;
+        gameManager.OnGameStateChanged += HandleGameStateChanged;
     }
 
     private void OnDisable()
     {
         playerController.Died -= HandlePlayerDied;
         enemySpawner.AllWavesCompleted -= HandleAllWavesCompleted;
+        gameManager.OnGameStateChanged -= HandleGameStateChanged;
     }
     private void Start()
     {
@@ -45,11 +49,35 @@ public class RunManager : MonoBehaviour
     // 结束当前游戏，触发游戏结束事件，并防止重复结束。
     private void FinishRun(GameResult result)
     {
-        if (isRunEnded)
+        if (isRunEnded || hasPendingResult)
         {
             return;
         }
 
+        if (gameManager.CurrentState == GameState.ChoosingUpgrade)
+        {
+            pendingResult = result;
+            hasPendingResult = true;
+            return;
+        }
+
+        CompleteRun(result);
+    }
+
+    private void HandleGameStateChanged(GameState state)
+    {
+        if (state != GameState.Playing || !hasPendingResult || isRunEnded)
+        {
+            return;
+        }
+
+        GameResult result = pendingResult;
+        hasPendingResult = false;
+        CompleteRun(result);
+    }
+
+    private void CompleteRun(GameResult result)
+    {
         isRunEnded = true;
         gameManager.EndGame(result);
     }

@@ -27,15 +27,7 @@ public class GameplayInputController: MonoBehaviour
 
     private void HandleGameStateChanged(GameState newState)
     {
-        if (newState == GameState.Playing)
-        {
-            SetGameplayInputEnabled(true);
-        }
-        else if (newState == GameState.Paused || newState == GameState.Inventory ||
-                 newState == GameState.GameOver)
-        {
-            SetGameplayInputEnabled(false);
-        }
+        SetGameplayInputEnabled(newState == GameState.Playing);
     }
 
     private void SetGameplayInputEnabled(bool isEnabled)

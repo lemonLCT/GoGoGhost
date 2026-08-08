@@ -14,6 +14,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
     private Collider[] physicalColliders;
     private float currentHealth;
     private bool isDead;
+    private GameObject lastDamageInstigator;
 
     public event Action<EnemyBase> Died;
 
@@ -25,6 +26,7 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
     public bool CanAct => IsAlive && Status.CanAct;
     public bool CanMove => IsAlive && Status.CanAct;
     public EnemyStatusController Status => statusController;
+    public GameObject LastDamageInstigator => lastDamageInstigator;
 
     protected virtual void Awake()
     {
@@ -37,26 +39,38 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
     {
         currentHealth = maxHealth;
         isDead = false;
+        lastDamageInstigator = null;
         Status.ClearAllStatuses();
     }
 
     public virtual void OnPoolReturn()
     {
+        lastDamageInstigator = null;
         Status.ClearAllStatuses();
     }
 
     public virtual void TakeDamage(float damage)
     {
-        if (isDead || damage <= 0f)
+        TakeDamage(new DamageInfo(damage, null));
+    }
+
+    public virtual void TakeDamage(DamageInfo damageInfo)
+    {
+        if (isDead || damageInfo.Amount <= 0f)
         {
             return;
         }
 
         float previousHealth = currentHealth;
-        currentHealth = Mathf.Max(0f, currentHealth - damage);
+        currentHealth = Mathf.Max(0f, currentHealth - damageInfo.Amount);
         float actualDamage = previousHealth - currentHealth;
+        if (actualDamage > 0f)
+        {
+            lastDamageInstigator = damageInfo.Instigator;
+        }
+
         Debug.Log($"Enemy {name} took {actualDamage} damage. Health: {currentHealth}/{maxHealth}", this);
-        OnDamaged(damage);
+        OnDamaged(damageInfo.Amount);
 
         if (currentHealth <= 0f)
         {

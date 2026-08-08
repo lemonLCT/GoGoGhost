@@ -20,6 +20,7 @@
 - `Scripts/`：游戏逻辑脚本，详见 `Assets/Scripts/README.md`。
 - `Settings/`：URP、渲染器、Volume、NavMesh 等项目资源配置，改动前需要确认影响范围。
 - `TextMesh Pro/`：TextMesh Pro 资源与示例脚本。
+- `Tests/`：项目自动化测试，当前包含局内杀敌升级 PlayMode 验收。
 - `TutorialInfo/`：Unity 示例 Readme 与教程辅助资源。
 - `InputSystem_Actions.inputactions`：新输入系统动作配置。
 - `Readme.asset`：Unity 项目内置 Readme 资源。

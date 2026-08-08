@@ -79,7 +79,7 @@ public sealed class MeleeWeapon : WeaponBase
                 continue;
             }
 
-            damageable.TakeDamage(effectiveDamage);
+            damageable.TakeDamage(new DamageInfo(effectiveDamage, ownerRoot.gameObject));
             remainingHits--;
         }
 

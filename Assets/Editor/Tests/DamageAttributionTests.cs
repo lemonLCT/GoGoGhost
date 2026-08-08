@@ -6,42 +6,30 @@ using UnityEngine;
 public class DamageAttributionTests
 {
     [Test]
-    public void DamageInfo_CarriesAmountInstigatorAndDamageType()
+    public void DamageInfo_CarriesAmountAndInstigator()
     {
         Type damageInfoType = ResolveType("DamageInfo");
-        Type damageType = ResolveType("DamageType");
 
         Assert.That(damageInfoType.IsValueType, Is.True, "DamageInfo 应使用值类型，避免伤害热路径产生托管分配。");
-        Assert.That(damageType.IsEnum, Is.True, "DamageType 应为枚举。");
 
-        object physical = Enum.Parse(damageType, "Physical");
-        object magic = Enum.Parse(damageType, "Magic");
-        object trueDamage = Enum.Parse(damageType, "True");
         ConstructorInfo constructor = damageInfoType.GetConstructor(
-            new[] { typeof(float), typeof(GameObject), damageType });
+            new[] { typeof(float), typeof(GameObject) });
         PropertyInfo amountProperty = damageInfoType.GetProperty("Amount", BindingFlags.Instance | BindingFlags.Public);
         PropertyInfo instigatorProperty = damageInfoType.GetProperty("Instigator", BindingFlags.Instance | BindingFlags.Public);
-        PropertyInfo typeProperty = damageInfoType.GetProperty("Type", BindingFlags.Instance | BindingFlags.Public);
 
-        Assert.That(physical, Is.Not.Null);
-        Assert.That(magic, Is.Not.Null);
-        Assert.That(trueDamage, Is.Not.Null);
-        Assert.That(constructor, Is.Not.Null, "DamageInfo 缺少 (float, GameObject, DamageType) 公共构造函数。");
+        Assert.That(constructor, Is.Not.Null, "DamageInfo 缺少 (float, GameObject) 公共构造函数。");
         Assert.That(amountProperty, Is.Not.Null, "DamageInfo 缺少只读 Amount 属性。");
         Assert.That(instigatorProperty, Is.Not.Null, "DamageInfo 缺少只读 Instigator 属性。");
-        Assert.That(typeProperty, Is.Not.Null, "DamageInfo 缺少只读 Type 属性。");
 
         GameObject instigator = new GameObject("DamageInstigator");
         try
         {
-            object damageInfo = constructor.Invoke(new[] { (object)12.5f, instigator, magic });
+            object damageInfo = constructor.Invoke(new object[] { 12.5f, instigator });
 
             Assert.That(amountProperty.GetValue(damageInfo), Is.EqualTo(12.5f));
             Assert.That(instigatorProperty.GetValue(damageInfo), Is.SameAs(instigator));
-            Assert.That(typeProperty.GetValue(damageInfo), Is.EqualTo(magic));
             Assert.That(amountProperty.CanWrite, Is.False);
             Assert.That(instigatorProperty.CanWrite, Is.False);
-            Assert.That(typeProperty.CanWrite, Is.False);
         }
         finally
         {
@@ -66,50 +54,74 @@ public class DamageAttributionTests
     public void PlayerAndEnemy_KeepFloatCompatibilityOverloads()
     {
         Type damageInfoType = ResolveType("DamageInfo");
+        Type playerControllerType = ResolveType("PlayerController");
+        Type enemyBaseType = ResolveType("EnemyBase");
 
-        Assert.That(FindPublicMethod(typeof(PlayerController), "TakeDamage", damageInfoType), Is.Not.Null);
-        Assert.That(FindPublicMethod(typeof(PlayerController), "TakeDamage", typeof(float)), Is.Not.Null);
-        Assert.That(FindPublicMethod(typeof(EnemyBase), "TakeDamage", damageInfoType), Is.Not.Null);
-        Assert.That(FindPublicMethod(typeof(EnemyBase), "TakeDamage", typeof(float)), Is.Not.Null);
+        Assert.That(FindPublicMethod(playerControllerType, "TakeDamage", damageInfoType), Is.Not.Null);
+        Assert.That(FindPublicMethod(playerControllerType, "TakeDamage", typeof(float)), Is.Not.Null);
+        Assert.That(FindPublicMethod(enemyBaseType, "TakeDamage", damageInfoType), Is.Not.Null);
+        Assert.That(FindPublicMethod(enemyBaseType, "TakeDamage", typeof(float)), Is.Not.Null);
     }
 
     [Test]
-    public void EnemyBase_StoresOnlyEffectiveInstigatorAndClearsItOnPoolRent()
+    public void EnemyBase_ExposesInstigatorAndPoolLifecycleContracts()
     {
         Type damageInfoType = ResolveType("DamageInfo");
-        Type damageType = ResolveType("DamageType");
-        ConstructorInfo constructor = damageInfoType.GetConstructor(
-            new[] { typeof(float), typeof(GameObject), damageType });
-        MethodInfo takeDamage = FindPublicMethod(typeof(EnemyBase), "TakeDamage", damageInfoType);
-        PropertyInfo lastInstigator = typeof(EnemyBase).GetProperty(
+        Type enemyBaseType = ResolveType("EnemyBase");
+        MethodInfo takeDamage = FindPublicMethod(enemyBaseType, "TakeDamage", damageInfoType);
+        MethodInfo onPoolRent = enemyBaseType.GetMethod(
+            "OnPoolRent",
+            BindingFlags.Instance | BindingFlags.Public);
+        PropertyInfo lastInstigator = enemyBaseType.GetProperty(
             "LastDamageInstigator",
             BindingFlags.Instance | BindingFlags.Public);
 
-        Assert.That(constructor, Is.Not.Null);
         Assert.That(takeDamage, Is.Not.Null);
+        Assert.That(onPoolRent, Is.Not.Null, "EnemyBase 必须保留对象池取出生命周期入口。");
         Assert.That(lastInstigator, Is.Not.Null, "EnemyBase 缺少只读 LastDamageInstigator 属性。");
         Assert.That(lastInstigator.PropertyType, Is.EqualTo(typeof(GameObject)));
         Assert.That(lastInstigator.CanWrite, Is.False);
+    }
 
+    [Test]
+    public void EnemyStatusController_BurnReceivesOriginalInstigator()
+    {
+        Type statusControllerType = ResolveType("EnemyStatusController");
+        MethodInfo applyBurn = statusControllerType.GetMethod(
+            "ApplyBurn",
+            BindingFlags.Instance | BindingFlags.Public,
+            null,
+            new[] { typeof(float), typeof(float), typeof(GameObject) },
+            null);
+
+        Assert.That(applyBurn, Is.Not.Null,
+            "灼烧必须保存最初施加者，才能正确判断持续伤害的最后一击归属。");
+    }
+
+    [Test]
+    public void EnemyBase_RecordsOnlyEffectiveDamageAndClearsInstigatorOnPoolRent()
+    {
         GameObject enemyObject = new GameObject("DamageAttributionEnemy");
         GameObject firstInstigator = new GameObject("FirstInstigator");
         GameObject ignoredInstigator = new GameObject("IgnoredInstigator");
+
         try
         {
-            TestEnemy enemy = enemyObject.AddComponent<TestEnemy>();
-            object physical = Enum.Parse(damageType, "Physical");
-            object validDamage = constructor.Invoke(new[] { (object)10f, firstInstigator, physical });
-            object zeroDamage = constructor.Invoke(new[] { (object)0f, ignoredInstigator, physical });
+            enemyObject.SetActive(false);
+            Component enemy = enemyObject.AddComponent(ResolveType("FlyingRangedEnemy"));
+            Type enemyType = enemy.GetType();
+            InvokeNonPublic(enemyType, enemy, "Awake");
+            Type damageInfoType = ResolveType("DamageInfo");
+            MethodInfo takeDamage = FindPublicMethod(enemyType, "TakeDamage", damageInfoType);
 
-            takeDamage.Invoke(enemy, new[] { validDamage });
-            Assert.That(lastInstigator.GetValue(enemy), Is.SameAs(firstInstigator));
+            takeDamage.Invoke(enemy, new[] { CreateDamageInfo(damageInfoType, 10f, firstInstigator) });
+            takeDamage.Invoke(enemy, new[] { CreateDamageInfo(damageInfoType, 0f, ignoredInstigator) });
 
-            takeDamage.Invoke(enemy, new[] { zeroDamage });
-            Assert.That(lastInstigator.GetValue(enemy), Is.SameAs(firstInstigator),
-                "无效伤害不应覆盖最后一次有效伤害来源。");
+            Assert.That(ReadProperty<GameObject>(enemyType, enemy, "LastDamageInstigator"), Is.SameAs(firstInstigator));
 
-            enemy.OnPoolRent();
-            Assert.That(lastInstigator.GetValue(enemy), Is.Null, "对象池复用时必须清空上一条生命的伤害来源。");
+            enemyType.GetMethod("OnPoolRent", BindingFlags.Instance | BindingFlags.Public).Invoke(enemy, null);
+
+            Assert.That(ReadProperty<GameObject>(enemyType, enemy, "LastDamageInstigator"), Is.Null);
         }
         finally
         {
@@ -120,17 +132,71 @@ public class DamageAttributionTests
     }
 
     [Test]
-    public void EnemyStatusController_BurnReceivesOriginalInstigator()
+    public void PowerExperienceReward_OnlyRewardsPlayerLastHitAndDoesNotRewardTwice()
     {
-        MethodInfo applyBurn = typeof(EnemyStatusController).GetMethod(
-            "ApplyBurn",
-            BindingFlags.Instance | BindingFlags.Public,
-            null,
-            new[] { typeof(float), typeof(float), typeof(GameObject) },
-            null);
+        GameObject playerObject = new GameObject("RewardPlayer");
+        GameObject playerHitSource = new GameObject("PlayerHitSource");
+        GameObject playerKilledEnemy = new GameObject("PlayerKilledEnemy");
+        GameObject environmentKilledEnemy = new GameObject("EnvironmentKilledEnemy");
 
-        Assert.That(applyBurn, Is.Not.Null,
-            "灼烧必须保存最初施加者，才能正确判断持续伤害的最后一击归属。");
+        try
+        {
+            playerHitSource.transform.SetParent(playerObject.transform);
+            Component power = playerObject.AddComponent(ResolveType("Power"));
+            Type powerType = power.GetType();
+            Type enemyType = ResolveType("FlyingRangedEnemy");
+            Type rewardType = ResolveType("PowerExperienceReward");
+            Type damageInfoType = ResolveType("DamageInfo");
+
+            playerKilledEnemy.SetActive(false);
+            Component rewardedEnemy = playerKilledEnemy.AddComponent(enemyType);
+            InvokeNonPublic(enemyType, rewardedEnemy, "Awake");
+            Component rewardedExperience = playerKilledEnemy.AddComponent(rewardType);
+            InvokeNonPublic(rewardType, rewardedExperience, "Awake");
+            InvokeNonPublic(rewardType, rewardedExperience, "OnEnable");
+            MethodInfo takeDamage = FindPublicMethod(enemyType, "TakeDamage", damageInfoType);
+            takeDamage.Invoke(rewardedEnemy, new[] { CreateDamageInfo(damageInfoType, 100f, playerHitSource) });
+            takeDamage.Invoke(rewardedEnemy, new[] { CreateDamageInfo(damageInfoType, 100f, playerHitSource) });
+
+            Assert.That(ReadProperty<float>(powerType, power, "CurrentExperience"), Is.EqualTo(10f));
+
+            environmentKilledEnemy.SetActive(false);
+            Component unrewardedEnemy = environmentKilledEnemy.AddComponent(enemyType);
+            InvokeNonPublic(enemyType, unrewardedEnemy, "Awake");
+            Component unrewardedExperience = environmentKilledEnemy.AddComponent(rewardType);
+            InvokeNonPublic(rewardType, unrewardedExperience, "Awake");
+            InvokeNonPublic(rewardType, unrewardedExperience, "OnEnable");
+            takeDamage.Invoke(unrewardedEnemy, new[] { CreateDamageInfo(damageInfoType, 100f, null) });
+
+            Assert.That(ReadProperty<float>(powerType, power, "CurrentExperience"), Is.EqualTo(10f));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(environmentKilledEnemy);
+            UnityEngine.Object.DestroyImmediate(playerKilledEnemy);
+            UnityEngine.Object.DestroyImmediate(playerHitSource);
+            UnityEngine.Object.DestroyImmediate(playerObject);
+        }
+    }
+
+    private static object CreateDamageInfo(Type damageInfoType, float amount, GameObject instigator)
+    {
+        return damageInfoType.GetConstructor(new[] { typeof(float), typeof(GameObject) })
+            .Invoke(new object[] { amount, instigator });
+    }
+
+    private static T ReadProperty<T>(Type ownerType, object target, string propertyName)
+    {
+        PropertyInfo property = ownerType.GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public);
+        Assert.That(property, Is.Not.Null, $"{ownerType.Name}.{propertyName} 属性不存在。");
+        return (T)property.GetValue(target);
+    }
+
+    private static void InvokeNonPublic(Type ownerType, object target, string methodName)
+    {
+        MethodInfo method = ownerType.GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.That(method, Is.Not.Null, $"{ownerType.Name}.{methodName} 方法不存在。");
+        method.Invoke(target, null);
     }
 
     private static MethodInfo FindPublicMethod(Type ownerType, string methodName, Type parameterType)
@@ -159,7 +225,4 @@ public class DamageAttributionTests
         return null;
     }
 
-    private sealed class TestEnemy : EnemyBase
-    {
-    }
 }

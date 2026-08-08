@@ -36,6 +36,11 @@ public class EnemyStatusController : MonoBehaviour
 
     public void ApplyBurn(float duration, float damagePerSecond)
     {
+        ApplyBurn(duration, damagePerSecond, null);
+    }
+
+    public void ApplyBurn(float duration, float damagePerSecond, GameObject instigator)
+    {
         if (duration <= 0f || damagePerSecond <= 0f)
         {
             return;
@@ -45,7 +50,8 @@ public class EnemyStatusController : MonoBehaviour
             EnemyStatusType.Burn,
             duration,
             1f,
-            damagePerSecond));
+            damagePerSecond,
+            instigator));
         RecalculateStatusValues();
     }
 
@@ -135,18 +141,21 @@ public class EnemyStatusController : MonoBehaviour
             EnemyStatusType type,
             float duration,
             float speedMultiplier,
-            float damagePerSecond = 0f)
+            float damagePerSecond = 0f,
+            GameObject instigator = null)
         {
             Type = type;
             RemainingDuration = duration;
             SpeedMultiplier = speedMultiplier;
             DamagePerSecond = damagePerSecond;
+            Instigator = instigator;
         }
 
         public EnemyStatusType Type { get; }
         public float RemainingDuration { get; set; }
         public float SpeedMultiplier { get; }
         private float DamagePerSecond { get; }
+        private GameObject Instigator { get; }
 
         public void Tick(float deltaTime, IDamageable damageable)
         {
@@ -155,7 +164,7 @@ public class EnemyStatusController : MonoBehaviour
                 return;
             }
 
-            damageable.TakeDamage(DamagePerSecond * deltaTime);
+            damageable.TakeDamage(new DamageInfo(DamagePerSecond * deltaTime, Instigator));
         }
     }
 }

@@ -7,6 +7,7 @@ public enum GameState
     Playing,            // 游戏进行中状态，玩家可以控制角色、进行游戏活动。
     Paused,             // 暂停状态，游戏暂停，显示暂停菜单，玩家可以选择继续、重新开始或退出。
     Inventory,          // 背包状态，玩家可以查看和管理背包中的物品。
+    ChoosingUpgrade,    // 升级三选一状态，冻结战斗直到选择完成。
     GameOver            // 游戏结束状态，显示游戏结束界面，玩家可以选择重新开始或返回主菜单。
 }
 
@@ -72,6 +73,28 @@ public class GameManager : MonoBehaviour
     public void CloseInventory()
     {
         if (CurrentState != GameState.Inventory)
+        {
+            return;
+        }
+
+        Time.timeScale = 1f;
+        ChangeState(GameState.Playing);
+    }
+
+    public void BeginUpgradeSelection()
+    {
+        if (CurrentState != GameState.Playing)
+        {
+            return;
+        }
+
+        Time.timeScale = 0f;
+        ChangeState(GameState.ChoosingUpgrade);
+    }
+
+    public void CompleteUpgradeSelection()
+    {
+        if (CurrentState != GameState.ChoosingUpgrade)
         {
             return;
         }

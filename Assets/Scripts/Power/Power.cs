@@ -9,26 +9,19 @@ public sealed class Power : MonoBehaviour
     [Header("Experience")]
     [SerializeField, Min(1)] private int level = 1;
     [SerializeField, Min(0f)] private float currentExperience;
-    [SerializeField, Min(1f)] private float firstLevelExperience = 20f;
-    [SerializeField, Min(1f)] private float levelExperienceGrowth = 1.25f;
-    [SerializeField] private List<float> experienceRequiredByLevel = new List<float> { 20f, 35f, 55f, 80f };
 
     [Header("Upgrade Options")]
     [SerializeField, Min(1)] private int optionCount = 3;
     [SerializeField] private List<PowerUpgradeDefinition> upgradeDefinitions = CreateDefaultUpgradeDefinitions();
 
-    [Header("Pause")]
-    [SerializeField] private bool pauseWhenChoosingUpgrade = true;
-
     [Header("References")]
     [SerializeField] private PlayerController playerController;
     [SerializeField] private PlayerWeaponController weaponController;
+    [SerializeField] private GameManager gameManager;
 
     private readonly Dictionary<string, int> upgradeRanks = new Dictionary<string, int>();
     private readonly List<PowerUpgradeOption> currentOptions = new List<PowerUpgradeOption>();
     private int pendingUpgradeSelections;
-    private bool hasPausedGame;
-    private float savedTimeScale = 1f;
 
     public event Action<float, float> ExperienceChanged;
     public event Action<int> LevelChanged;
@@ -55,7 +48,7 @@ public sealed class Power : MonoBehaviour
 
     private void OnDisable()
     {
-        ResumeGameTimeIfNeeded();
+        CompleteUpgradeSelectionIfNeeded();
     }
 
     public void AddExperience(float amount)
@@ -100,7 +93,7 @@ public sealed class Power : MonoBehaviour
         }
         else
         {
-            ResumeGameTimeIfNeeded();
+            CompleteUpgradeSelectionIfNeeded();
         }
 
         return true;
@@ -138,7 +131,7 @@ public sealed class Power : MonoBehaviour
         if (availableOptions.Count == 0)
         {
             pendingUpgradeSelections = 0;
-            ResumeGameTimeIfNeeded();
+            CompleteUpgradeSelectionIfNeeded();
             return;
         }
 
@@ -149,7 +142,7 @@ public sealed class Power : MonoBehaviour
             currentOptions.Add(availableOptions[i]);
         }
 
-        PauseGameTimeIfNeeded();
+        BeginUpgradeSelection();
         UpgradeOptionsOffered?.Invoke(currentOptions);
     }
 
@@ -227,44 +220,31 @@ public sealed class Power : MonoBehaviour
 
     private float GetExperienceRequiredForLevel(int sourceLevel)
     {
-        int index = Mathf.Max(0, sourceLevel - 1);
-        if (experienceRequiredByLevel != null && index < experienceRequiredByLevel.Count)
-        {
-            return Mathf.Max(1f, experienceRequiredByLevel[index]);
-        }
-
-        float baseExperience = experienceRequiredByLevel != null && experienceRequiredByLevel.Count > 0
-            ? Mathf.Max(1f, experienceRequiredByLevel[experienceRequiredByLevel.Count - 1])
-            : firstLevelExperience;
-
-        int growthSteps = experienceRequiredByLevel != null && experienceRequiredByLevel.Count > 0
-            ? index - experienceRequiredByLevel.Count + 1
-            : index;
-
-        return Mathf.Max(1f, baseExperience * Mathf.Pow(levelExperienceGrowth, Mathf.Max(0, growthSteps)));
+        return 20f * Mathf.Max(1, sourceLevel);
     }
 
-    private void PauseGameTimeIfNeeded()
+    private void BeginUpgradeSelection()
     {
-        if (!pauseWhenChoosingUpgrade || hasPausedGame)
+        ResolveReferences();
+        if (gameManager != null)
         {
+            gameManager.BeginUpgradeSelection();
             return;
         }
 
-        savedTimeScale = Time.timeScale;
         Time.timeScale = 0f;
-        hasPausedGame = true;
     }
 
-    private void ResumeGameTimeIfNeeded()
+    private void CompleteUpgradeSelectionIfNeeded()
     {
-        if (!hasPausedGame)
+        ResolveReferences();
+        if (gameManager != null)
         {
+            gameManager.CompleteUpgradeSelection();
             return;
         }
 
-        Time.timeScale = savedTimeScale;
-        hasPausedGame = false;
+        Time.timeScale = 1f;
     }
 
     private void ResolveReferences()
@@ -278,25 +258,18 @@ public sealed class Power : MonoBehaviour
         {
             weaponController = GetComponent<PlayerWeaponController>();
         }
+
+        if (gameManager == null)
+        {
+            gameManager = FindAnyObjectByType<GameManager>();
+        }
     }
 
     private void SanitizeConfiguration()
     {
         level = Mathf.Max(1, level);
         currentExperience = Mathf.Max(0f, currentExperience);
-        firstLevelExperience = Mathf.Max(1f, firstLevelExperience);
-        levelExperienceGrowth = Mathf.Max(1f, levelExperienceGrowth);
         optionCount = Mathf.Max(1, optionCount);
-
-        if (experienceRequiredByLevel == null)
-        {
-            experienceRequiredByLevel = new List<float>();
-        }
-
-        for (int i = 0; i < experienceRequiredByLevel.Count; i++)
-        {
-            experienceRequiredByLevel[i] = Mathf.Max(1f, experienceRequiredByLevel[i]);
-        }
 
         if (upgradeDefinitions == null)
         {
@@ -332,54 +305,28 @@ public sealed class Power : MonoBehaviour
                 PowerUpgradeEffectType.MaxHealth,
                 new List<PowerUpgradeLevel>
                 {
-                    new PowerUpgradeLevel("血量I", "最大生命值 +20", 20f),
-                    new PowerUpgradeLevel("血量II", "最大生命值 +30", 30f),
-                    new PowerUpgradeLevel("血量III", "最大生命值 +50", 50f)
+                    new PowerUpgradeLevel("生命强化", "最大生命值 +20，并回复20生命", 20f)
                 }),
             new PowerUpgradeDefinition(
                 "damage",
                 PowerUpgradeEffectType.OutgoingDamageMultiplier,
                 new List<PowerUpgradeLevel>
                 {
-                    new PowerUpgradeLevel("伤害I", "伤害倍率 +10%", 0.10f),
-                    new PowerUpgradeLevel("伤害II", "伤害倍率 +15%", 0.15f),
-                    new PowerUpgradeLevel("伤害III", "伤害倍率 +20%", 0.20f)
-                }),
-            new PowerUpgradeDefinition(
-                "armor",
-                PowerUpgradeEffectType.Armor,
-                new List<PowerUpgradeLevel>
-                {
-                    new PowerUpgradeLevel("护甲I", "护甲 +10", 10f),
-                    new PowerUpgradeLevel("护甲II", "护甲 +15", 15f),
-                    new PowerUpgradeLevel("护甲III", "护甲 +20", 20f)
-                }),
-            new PowerUpgradeDefinition(
-                "magic_resist",
-                PowerUpgradeEffectType.MagicResist,
-                new List<PowerUpgradeLevel>
-                {
-                    new PowerUpgradeLevel("魔抗I", "魔抗 +10", 10f),
-                    new PowerUpgradeLevel("魔抗II", "魔抗 +15", 15f),
-                    new PowerUpgradeLevel("魔抗III", "魔抗 +20", 20f)
+                    new PowerUpgradeLevel("伤害强化", "最终伤害 +10%", 0.10f)
                 }),
             new PowerUpgradeDefinition(
                 "fire_rate",
                 PowerUpgradeEffectType.WeaponFireRateMultiplier,
                 new List<PowerUpgradeLevel>
                 {
-                    new PowerUpgradeLevel("攻速I", "武器攻速 +10%", 0.10f),
-                    new PowerUpgradeLevel("攻速II", "武器攻速 +15%", 0.15f),
-                    new PowerUpgradeLevel("攻速III", "武器攻速 +20%", 0.20f)
+                    new PowerUpgradeLevel("攻速强化", "武器攻速 +10%", 0.10f)
                 }),
             new PowerUpgradeDefinition(
                 "move_speed",
                 PowerUpgradeEffectType.MoveSpeedMultiplier,
                 new List<PowerUpgradeLevel>
                 {
-                    new PowerUpgradeLevel("移速I", "移动速度 +8%", 0.08f),
-                    new PowerUpgradeLevel("移速II", "移动速度 +10%", 0.10f),
-                    new PowerUpgradeLevel("移速III", "移动速度 +12%", 0.12f)
+                    new PowerUpgradeLevel("移速强化", "移动速度 +8%", 0.08f)
                 })
         };
     }
