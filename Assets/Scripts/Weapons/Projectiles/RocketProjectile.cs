@@ -59,7 +59,7 @@ public class RocketProjectile : Projectile
                 continue;
             }
 
-            damageable.TakeDamage(Damage);
+            damageable.TakeDamage(new DamageInfo(Damage, Instigator));
             damagedTargets.Add(damageable);
         }
     }

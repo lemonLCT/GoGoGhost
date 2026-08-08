@@ -36,7 +36,7 @@ public class Bullet : Projectile
             return;
         }
 
-        damageable.TakeDamage(Damage);
+        damageable.TakeDamage(new DamageInfo(Damage, Instigator));
         OnDamageableHit(hitCollider, hitPoint, damageable);
 
         remainingPierceHits--;

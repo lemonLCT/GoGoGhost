@@ -4,16 +4,13 @@ using UnityEngine;
 [RequireComponent(typeof(EnemyBase))]
 public sealed class PowerExperienceReward : MonoBehaviour
 {
-    [SerializeField, Min(0f)] private float experience = 5f;
-    [SerializeField] private Power targetPower;
-    [SerializeField] private bool findPowerOnAwake = true;
+    [SerializeField, Min(0f)] private float experience = 10f;
 
     private EnemyBase enemy;
 
     private void Awake()
     {
         enemy = GetComponent<EnemyBase>();
-        ResolveTargetPower();
     }
 
     private void OnEnable()
@@ -39,24 +36,16 @@ public sealed class PowerExperienceReward : MonoBehaviour
 
     private void HandleEnemyDied(EnemyBase deadEnemy)
     {
-        ResolveTargetPower();
+        GameObject instigator = deadEnemy.LastDamageInstigator;
+        Power targetPower = instigator != null ? instigator.GetComponentInParent<Power>() : null;
         if (targetPower != null)
         {
             targetPower.AddExperience(experience);
         }
     }
 
-    private void ResolveTargetPower()
+    public void SetExperience(float amount)
     {
-        if (targetPower != null || !findPowerOnAwake)
-        {
-            return;
-        }
-
-#if UNITY_2023_1_OR_NEWER
-        targetPower = FindAnyObjectByType<Power>();
-#else
-        targetPower = FindObjectOfType<Power>();
-#endif
+        experience = Mathf.Max(0f, amount);
     }
 }

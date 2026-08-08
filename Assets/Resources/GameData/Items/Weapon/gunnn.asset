@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c8426ee7d9616e4cb7ad51153332c92, type: 3}
+  m_Name: gunnn
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponInfo
+  itemID: dc6cdc6e-2841-4ea0-aa16-493e2042d02d
+  itemName: "\u963F\u4E09\u5927\u82CF\u6253"
+  itemType: 0
+  itemIcon: {fileID: 0}
+  description: 
+  maxStackSize: 1
+  canUse: 0
+  hasRuntimeData: 0
+  weaponKind: 0
+  projectileKind: 1
+  hudPrefab: {fileID: 0}
+  damage: 0
+  fireMode: 0
+  shotsPerSecond: 0
+  projectileCount: 0
+  projectileSpeed: 0
+  attackRange: 0
+  piercingCount: 0
+  hasInfinitePiercing: 0
+  knockback: 0
+  recoilImpulse: -1
+  hasInfiniteAmmo: 0
+  ammoCapacity: 30
+  ammoCost: 1
+  reloadDuration: -1
+  canShootWhileReloading: 0
+  cardSlotCount: 1
+  explosionRadius: 0

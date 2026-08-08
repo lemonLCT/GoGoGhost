@@ -26,13 +26,14 @@ public sealed class PowerUpgradePanel : MonoBehaviour
     private void Awake()
     {
         ResolvePower();
-
+        ResolveBindings();
         Hide();
     }
 
     private void OnEnable()
     {
         ResolvePower();
+        ResolveBindings();
         Subscribe();
 
         if (power != null && power.IsChoosingUpgrade)
@@ -41,7 +42,7 @@ public sealed class PowerUpgradePanel : MonoBehaviour
         }
     }
 
-    private void OnDestroy()
+    private void OnDisable()
     {
         Unsubscribe();
     }
@@ -117,6 +118,80 @@ public sealed class PowerUpgradePanel : MonoBehaviour
 #else
         power = FindObjectOfType<Power>();
 #endif
+    }
+
+    private void ResolveBindings()
+    {
+        Transform[] descendants = GetComponentsInChildren<Transform>(true);
+
+        if (panelRoot == null)
+        {
+            Transform panelTransform = FindChild(descendants, "PowerUpgradeRoot");
+            if (panelTransform != null)
+            {
+                panelRoot = panelTransform.gameObject;
+            }
+        }
+
+        if (optionBindings == null || optionBindings.Length != 3)
+        {
+            optionBindings = new OptionBinding[3];
+        }
+
+        for (int i = 0; i < optionBindings.Length; i++)
+        {
+            if (optionBindings[i] == null)
+            {
+                optionBindings[i] = new OptionBinding();
+            }
+
+            OptionBinding binding = optionBindings[i];
+            int optionNumber = i + 1;
+            if (binding.root == null)
+            {
+                Transform optionTransform = FindChild(descendants, $"PowerOption{optionNumber}");
+                if (optionTransform != null)
+                {
+                    binding.root = optionTransform.gameObject;
+                }
+            }
+
+            if (binding.button == null && binding.root != null)
+            {
+                binding.button = binding.root.GetComponent<Button>();
+            }
+
+            if (binding.titleText == null)
+            {
+                Transform titleTransform = FindChild(descendants, $"PowerOptionTitle{optionNumber}");
+                if (titleTransform != null)
+                {
+                    binding.titleText = titleTransform.GetComponent<TMP_Text>();
+                }
+            }
+
+            if (binding.descriptionText == null)
+            {
+                Transform descriptionTransform = FindChild(descendants, $"PowerOptionDescription{optionNumber}");
+                if (descriptionTransform != null)
+                {
+                    binding.descriptionText = descriptionTransform.GetComponent<TMP_Text>();
+                }
+            }
+        }
+    }
+
+    private static Transform FindChild(Transform[] descendants, string childName)
+    {
+        for (int i = 0; i < descendants.Length; i++)
+        {
+            if (descendants[i].name == childName)
+            {
+                return descendants[i];
+            }
+        }
+
+        return null;
     }
 
     private void Subscribe()

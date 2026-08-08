@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Serialization;
+using System;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour, IDamageable
@@ -15,7 +16,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     [SerializeField, Min(0f)] private float baseMagicResist = 30f;
     [SerializeField, Min(0f)] private float bonusMagicResist;
 
-    [Header("Power Multipliers")]
+    [Header("局内强化倍率")]
     [SerializeField, Min(0f)] private float outgoingDamageMultiplier = 1f;
     [SerializeField, Min(0f)] private float weaponFireRateMultiplier = 1f;
     [SerializeField, Min(0f)] private float moveSpeedMultiplier = 1f;
@@ -51,6 +52,9 @@ public class PlayerController : MonoBehaviour, IDamageable
     [Header("Debug")]
     [SerializeField] private float groundDebugInterval = 0.25f;
 
+    
+
+
     private CharacterController characterController;
     private Vector3 verticalVelocity;
     private Vector3 externalImpulseVelocity;
@@ -66,6 +70,10 @@ public class PlayerController : MonoBehaviour, IDamageable
     private float currentUpwardLiftSpeed;
     private Camera cachedMainCamera;
 
+
+    // 事件
+    public event Action<PlayerController> Died; // 人物血量归零
+
     public Vector3 CenterPosition => characterController != null ? characterController.bounds.center : transform.position;
     public bool IsAlive => currentHealth > 0f;
     public float CurrentHealth => currentHealth;
@@ -75,6 +83,9 @@ public class PlayerController : MonoBehaviour, IDamageable
     public float OutgoingDamageMultiplier => outgoingDamageMultiplier;
     public float WeaponFireRateMultiplier => weaponFireRateMultiplier;
     public float MoveSpeedMultiplier => moveSpeedMultiplier;
+
+    
+
 
     private void Awake()
     {
@@ -134,7 +145,12 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     public void TakeDamage(float damage)
     {
-        TakeDamage(damage, PowerDamageType.Physical);
+        TakeDamage(new DamageInfo(damage, null));
+    }
+
+    public void TakeDamage(DamageInfo damageInfo)
+    {
+        TakeDamage(damageInfo.Amount, PowerDamageType.Physical);
     }
 
     public void TakeDamage(float damage, PowerDamageType damageType)
@@ -146,6 +162,11 @@ public class PlayerController : MonoBehaviour, IDamageable
 
         float effectiveDamage = CalculateDamageAfterResistance(damage, damageType);
         currentHealth = Mathf.Max(0f, currentHealth - effectiveDamage);
+        // 造成伤害后判定死亡，则触发死亡事件
+        if (!IsAlive)
+        {
+            Died?.Invoke(this);
+        }
     }
 
     public bool RestoreHealth(float amount)

@@ -1008,7 +1008,7 @@ public class BasicMeleeEnemy : EnemyBase
             return false;
         }
 
-        damageable.TakeDamage(attackDamage);
+        damageable.TakeDamage(new DamageInfo(attackDamage, transform.root.gameObject));
         return true;
     }
 

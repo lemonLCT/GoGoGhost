@@ -1,0 +1,157 @@
+using System;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class PowerTestSceneContractTests
+{
+    private const string TestScenePath = "Assets/Scenes/TestScene.unity";
+
+    [Test]
+    public void TestScene_ConfiguresPlayerProgressionAndEnemyExperience()
+    {
+        Scene testScene = LoadTestScene(out bool openedByTest);
+
+        try
+        {
+            GameObject player = FindRoot(testScene, "Player");
+            GameObject enemySpawner = FindRoot(testScene, "EnemySpawner");
+
+            Assert.That(player, Is.Not.Null);
+            Assert.That(player.GetComponent(ResolveComponentType("Power")), Is.Not.Null);
+            Assert.That(enemySpawner, Is.Not.Null);
+
+            Component spawner = enemySpawner.GetComponent(ResolveComponentType("EnemySpawner"));
+            using SerializedObject serializedSpawner = new SerializedObject(spawner);
+            SerializedProperty experiencePerEnemy = serializedSpawner.FindProperty("experiencePerEnemy");
+            Assert.That(experiencePerEnemy, Is.Not.Null);
+            Assert.That(experiencePerEnemy.floatValue, Is.EqualTo(10f));
+        }
+        finally
+        {
+            CloseTestScene(testScene, openedByTest);
+        }
+    }
+
+    [Test]
+    public void TestScene_HasBoundProgressHudAndThreeChoiceView()
+    {
+        Scene testScene = LoadTestScene(out bool openedByTest);
+
+        try
+        {
+            GameObject canvas = FindRoot(testScene, "Canvas");
+            Assert.That(canvas, Is.Not.Null);
+
+            Transform progressHud = FindDescendant(canvas.transform, "PowerProgressHud");
+            Transform upgradeController = FindDescendant(canvas.transform, "PowerUpgradeController");
+            Transform upgradeRoot = FindDescendant(canvas.transform, "PowerUpgradeRoot");
+
+            Assert.That(progressHud, Is.Not.Null);
+            Assert.That(upgradeController, Is.Not.Null);
+            Assert.That(upgradeRoot, Is.Not.Null);
+            Assert.That(upgradeRoot.gameObject.activeSelf, Is.False);
+
+            Component hud = progressHud.GetComponent(ResolveComponentType("PowerProgressHud"));
+            Component panel = upgradeController.GetComponent(ResolveComponentType("PowerUpgradePanel"));
+            Assert.That(hud, Is.Not.Null);
+            Assert.That(panel, Is.Not.Null);
+
+            AssertBoundReferences(hud, "power", "levelText", "experienceSlider");
+            AssertBoundReferences(panel, "power", "panelRoot");
+
+            using SerializedObject serializedPanel = new SerializedObject(panel);
+            SerializedProperty bindings = serializedPanel.FindProperty("optionBindings");
+            Assert.That(bindings, Is.Not.Null);
+            Assert.That(bindings.arraySize, Is.EqualTo(3));
+            for (int i = 0; i < bindings.arraySize; i++)
+            {
+                SerializedProperty binding = bindings.GetArrayElementAtIndex(i);
+                Assert.That(binding.FindPropertyRelative("root").objectReferenceValue, Is.Not.Null);
+                Assert.That(binding.FindPropertyRelative("button").objectReferenceValue, Is.Not.Null);
+                Assert.That(binding.FindPropertyRelative("titleText").objectReferenceValue, Is.Not.Null);
+                Assert.That(binding.FindPropertyRelative("descriptionText").objectReferenceValue, Is.Not.Null);
+            }
+        }
+        finally
+        {
+            CloseTestScene(testScene, openedByTest);
+        }
+    }
+
+    private static void AssertBoundReferences(Component component, params string[] propertyNames)
+    {
+        using SerializedObject serializedObject = new SerializedObject(component);
+        for (int i = 0; i < propertyNames.Length; i++)
+        {
+            SerializedProperty property = serializedObject.FindProperty(propertyNames[i]);
+            Assert.That(property, Is.Not.Null, $"{propertyNames[i]} 字段不存在。");
+            Assert.That(property.objectReferenceValue, Is.Not.Null, $"{propertyNames[i]} 尚未绑定。");
+        }
+    }
+
+    private static Scene LoadTestScene(out bool openedByTest)
+    {
+        Scene testScene = SceneManager.GetSceneByPath(TestScenePath);
+        openedByTest = !testScene.isLoaded;
+        return openedByTest
+            ? EditorSceneManager.OpenScene(TestScenePath, OpenSceneMode.Additive)
+            : testScene;
+    }
+
+    private static GameObject FindRoot(Scene scene, string objectName)
+    {
+        GameObject[] roots = scene.GetRootGameObjects();
+        for (int i = 0; i < roots.Length; i++)
+        {
+            if (roots[i].name == objectName)
+            {
+                return roots[i];
+            }
+        }
+
+        return null;
+    }
+
+    private static Transform FindDescendant(Transform root, string objectName)
+    {
+        Transform[] descendants = root.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < descendants.Length; i++)
+        {
+            if (descendants[i].name == objectName)
+            {
+                return descendants[i];
+            }
+        }
+
+        return null;
+    }
+
+    private static Type ResolveComponentType(string typeName)
+    {
+        foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (assembly.GetName().Name != "Assembly-CSharp")
+            {
+                continue;
+            }
+
+            Type type = assembly.GetType(typeName);
+            Assert.That(type, Is.Not.Null, $"Assembly-CSharp 中缺少 {typeName}。");
+            return type;
+        }
+
+        Assert.Fail("Assembly-CSharp 未加载。");
+        return null;
+    }
+
+    private static void CloseTestScene(Scene scene, bool openedByTest)
+    {
+        if (openedByTest && scene.isLoaded)
+        {
+            EditorSceneManager.CloseScene(scene, true);
+        }
+    }
+}

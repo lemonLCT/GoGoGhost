@@ -18,24 +18,13 @@ public sealed class InventoryManager : MonoBehaviour
 
     public IReadOnlyList<InventorySlot> Slots => slots != null ? slots : Array.Empty<InventorySlot>();
     public int Capacity => capacity;
-    public int Count => slots != null ? slots.Count : 0;
+    public int Count => GetOccupiedSlotCount();
     public bool IsFull => Count >= capacity;
 
     private void OnValidate()
     {
         capacity = Mathf.Max(1, capacity);
-        if (slots == null)
-        {
-            return;
-        }
-
-        for (int i = slots.Count - 1; i >= 0; i--)
-        {
-            if (slots[i] == null || slots[i].IsEmpty)
-            {
-                slots.RemoveAt(i);
-            }
-        }
+        
     }
 
     public void Init(DataManager dataManager)
@@ -43,6 +32,91 @@ public sealed class InventoryManager : MonoBehaviour
         this.dataManager = dataManager;
         EnsureSlots();
     }
+
+    // 增加物品
+    public int AddItem(ItemsBase item, int quantity)
+    {
+        if (quantity <= 0)
+        {
+            return 0;
+        }
+
+        int remainingQuantity = quantity;
+
+        // 第一轮：优先补充已有的同类堆叠。
+        for (int i = 0; i < slots.Count && remainingQuantity > 0; i++)
+        {
+            InventorySlot slot = slots[i];
+
+            if (!slot.CanStack(item))
+            {
+                continue;
+            }
+
+            remainingQuantity = slot.AddQuantity(remainingQuantity);
+        }
+
+        // 第二轮：还有剩余时，再占用空槽。
+        for (int i = 0; i < slots.Count && remainingQuantity > 0; i++)
+        {
+            InventorySlot slot = slots[i];
+
+            if (!slot.IsEmpty)
+            {
+                continue;
+            }
+
+            int addedQuantity = item.HasRuntimeData
+                ? 1
+                : Mathf.Min(
+                    remainingQuantity,
+                    Mathf.Max(1, item.MaxStackSize));
+
+            slot.SetItem(item, addedQuantity);
+            remainingQuantity -= addedQuantity;
+        }
+
+        int storedQuantity = quantity - remainingQuantity;
+
+        if (storedQuantity > 0)
+        {
+            InventoryChanged?.Invoke();
+        }
+
+        return remainingQuantity;
+    }
+
+
+    // 使用第i格的物品,返回是否使用成功
+    public bool TryUseItem(int slotIndex, ItemUseContext context)
+    {
+        InventorySlot slot = slots[slotIndex];
+        if(slot.IsEmpty)
+        {
+            return false;
+        }
+        UsableItemInfo usableItem = slot.ItemInfo as UsableItemInfo;
+        if (usableItem == null || !usableItem.CanUse)
+        {
+            return false;
+        }
+
+        // 先执行效果。满血时治疗失败，因此不会消耗药品。并没有返回是因为什么失败
+        if (!usableItem.ApplyEffects(context))
+        {
+            return false;
+        }
+
+        if (usableItem.ConsumeOnUse)
+        {
+            slot.RemoveQuantity(1);
+            InventoryChanged?.Invoke();
+        }
+
+        return true;
+    }
+
+
     // 获得背包存储数据，用于存档。
     public InventorySave CaptureSaveData()
     {
@@ -92,13 +166,47 @@ public sealed class InventoryManager : MonoBehaviour
         }
         InventoryChanged?.Invoke();
     }
-
+    // 保证背包槽位列表的完整性和容量限制。只加载存档时引用一次
     private void EnsureSlots()
     {
         if (slots == null)
         {
-            slots = new List<InventorySlot>();
+            // 不存在则初始化槽位列表
+            slots = new List<InventorySlot>(capacity);
         }
+        // 保证有足的槽位数量，如果不足则添加空槽位
+        while(slots.Count < capacity)
+        {
+            // 不足则添加空槽位
+            slots.Add(new InventorySlot());
+        }
+        // 如果多余的槽位有东西怎么办，一同删了，需要限制超容量存储
+        if(slots.Count > capacity)
+        {
+            // 超过容量则移除多余槽位
+            slots.RemoveRange(capacity, slots.Count - capacity);
+        }
+        // 多重保险，空引用的话重新创建
+        for(int i=0;i<slots.Count;i++){
+            if(slots[i] == null){
+                slots[i] = new InventorySlot();
+            }
+        }
+
+    }
+    // 计算当前背包中已占用的槽位数量
+    private int GetOccupiedSlotCount()
+    {
+        if (slots == null) return 0;
+        int count = 0;
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (slots[i] != null && !slots[i].IsEmpty)
+            {
+                count++;
+            }
+        }
+        return count;
     }
 }
 

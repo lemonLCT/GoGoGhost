@@ -37,7 +37,7 @@ public sealed class PowerUpgradeDefinition
 
     public bool CanOfferNextLevel(int currentRank)
     {
-        return currentRank >= 0 && levels != null && currentRank < levels.Count;
+        return currentRank >= 0 && levels != null && levels.Count > 0;
     }
 
     public PowerUpgradeOption CreateOption(int currentRank)
@@ -47,7 +47,7 @@ public sealed class PowerUpgradeDefinition
             return null;
         }
 
-        PowerUpgradeLevel level = levels[currentRank];
+        PowerUpgradeLevel level = levels[0];
         return level != null ? new PowerUpgradeOption(this, level, currentRank) : null;
     }
 

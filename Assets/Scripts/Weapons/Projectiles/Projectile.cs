@@ -8,6 +8,7 @@ public abstract class Projectile : MonoBehaviour, IPoolable
     protected float Lifetime { get; private set; }
     protected LayerMask HitLayers { get; private set; }
     protected Transform OwnerRoot { get; private set; }
+    protected GameObject Instigator => OwnerRoot != null ? OwnerRoot.gameObject : null;
     protected bool HasInitialized { get; private set; }
 
     private float aliveTime;
@@ -104,7 +105,7 @@ public abstract class Projectile : MonoBehaviour, IPoolable
             return false;
         }
 
-        damageable.TakeDamage(Damage);
+        damageable.TakeDamage(new DamageInfo(Damage, Instigator));
         return true;
     }
 
