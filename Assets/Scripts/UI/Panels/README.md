@@ -1,8 +1,38 @@
 # Panels 目录导航
 
-- `BasePanel.cs`：UI 子面板基类。
-- `PlayerPanel/`：玩家血量、武器和弹药 HUD。
-- `PowerProgressHud.cs`：事件驱动的局内等级与经验 HUD。
-- `Pause/`：暂停界面与暂停输入协调。
-- `Inventory/`：背包面板与背包输入协调。
-- `GameOverPanel/`：胜败结算面板。
+本文档用于定位 `Assets/Scripts/UI/Panels/` 下每个面板脚本的职责。业务数据仍由玩家、背包、武器、Power 和全局管理模块持有，面板只负责显示与输入转发。
+
+## 基础设施
+
+- `BasePanel.cs`：受 `UIManager` 管理的面板基类，保存面板名称，并提供默认的打开、关闭和销毁行为。
+
+## PlayerPanel
+
+- `PlayerPanel/Panel.cs`：当前 `TestScene` 使用的玩家战斗 HUD，显示生命、武器图标、武器标识、弹药文本和弹药格。
+- `PlayerPanel/PlayerPresenter.cs`：把玩家生命和当前武器状态转换为 ViewModel，通过事件通知 `Panel` 刷新。
+- `PlayerPanel/PlayerHealthHudController.cs`：可独立使用的玩家生命 HUD 控制器，根据生命变化刷新 Slider 和文本。
+- `PlayerPanel/EnemyHealthBar.cs`：敌人血条视图，根据敌人生命状态更新填充与显示。
+- `PlayerPanel/PlayerPanel.cs`：旧版玩家 HUD 面板入口，保留给尚未迁移的 Prefab 或场景。
+- `PlayerPanel/ExpPanel/PowerProgressHud.cs`：独立经验面板控制器，订阅 `Power` 的等级与经验事件并刷新等级文本和归一化经验条。
+
+## Pause
+
+- `Pause/PauseMenuController.cs`：监听 Esc 和 `GameManager` 状态，在游玩与暂停之间切换，并请求 `UIManager` 打开或关闭暂停面板。
+- `Pause/PausePanel.cs`：暂停面板视图，将继续游戏按钮点击转交给 `GameManager.Resume()`。
+
+## Inventory
+
+- `Inventory/InventoryMenuController.cs`：监听 Tab、Esc 和游戏状态，切换背包状态并打开或关闭背包面板。
+- `Inventory/InventoryPanel.cs`：创建槽位视图、刷新背包列表和物品详情，并提交关闭或使用物品请求。
+- `Assets/Scripts/Inventory/InventorySlotView.cs`：单个槽位的显示与指针交互组件，由 `InventoryPanel` 创建和刷新。
+
+## GameOverPanel
+
+- `GameOverPanel/GameResultUIController.cs`：监听游戏结束事件，根据结果打开胜利或失败面板。
+- `GameOverPanel/GameResultPanel.cs`：结算面板视图，处理重新开始和返回主菜单按钮。
+- `GameOverPanel/杀死.cs`：空占位 MonoBehaviour，当前没有运行时职责；删除前需先确认场景与 Prefab 引用。
+
+## 局内升级 UI 的边界
+
+- 经验显示位于 `PlayerPanel/ExpPanel/PowerProgressHud.cs`，但作为独立的 `ExperiencePanel` 使用，不由 `Panel.cs` 管理。
+- 三选一控制器位于 `Assets/Scripts/Power/PowerUpgradePanel.cs`，直接订阅 `Power` 的候选项事件，不通过 `UIManager` 路由。

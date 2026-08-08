@@ -14,7 +14,7 @@
 - `Pooling/`：对象池接口、配置和管理器。
 - `Power/`：经验、升级选项、升级面板和属性加成。
 - `Save/`：存档 DTO 数据结构。
-- `UI/`：UI 面板基类、UI 管理器、玩家 HUD 面板和敌人血条。
+- `UI/`：UI 核心加载设施、主菜单、玩家 HUD、背包、暂停和胜负结算界面。
 - `Weapons/`：武器基类、枪械、近战、法杖、投射物和武器卡牌。
 
 ## Audio
@@ -32,7 +32,7 @@
 - `GameManager.cs`：游戏整体状态管理，维护游玩、暂停、背包、升级选择与结算状态。
 - `DataManager.cs`：静态数据查询入口，当前主要对外提供按 `itemID` 查询 `ItemsBase` 的能力。
 - `SaveManager.cs`：存档入口，持有 `DataManager` 与 `InventoryManager` 依赖；当前保存/读取逻辑仍处于注释预留状态。
-- `RunManager.cs`：单局流程管理预留入口，计划承载关卡生成、敌人生成、玩家状态等一局内逻辑。
+- `RunManager.cs`：单局胜负流程协调器，监听玩家死亡和敌人波次完成；升级选择期间暂存结果，恢复游玩后再结算。
 - `Assets/Editor/Tests/GameManagerStateTest.cs`：验证 GameManager 进入加载、游玩、暂停和恢复时的状态及时间缩放。
 
 ## GameData
@@ -59,13 +59,13 @@
 
 - `WeaponInfo.cs`：武器静态数据资产，记录武器种类、投射物类型、伤害、射击模式、弹药、卡槽、HUD Prefab 等配置。
 - `SkillInfo.cs`：技能静态数据资产，记录技能类型、伤害、冷却、持续时间、范围、消耗和最大等级。
+- `UsableItemInfo.cs`：可使用物品静态数据，组合多个 `ItemEffect` 并控制使用后是否消耗。
 - `PackageTableStorage.cs`：物品数据表资产，集中保存 `ItemsBase` 静态数据引用列表。
 
 ### GameData/Static/Effects
 
 - `ItemUseContext.cs`：物品使用上下文，携带使用者、目标与背包引用。
 - `ItemEffect.cs`：物品效果 ScriptableObject 基类，供药品和道具效果继承。
-- `UsableItemInfo.cs`：可使用物品静态数据，组合多个 `ItemEffect` 并控制使用后是否消耗。
 - `HealItemEffect.cs`：治疗效果，按数值恢复玩家生命。
 - `PlayerStatItemEffect.cs`：玩家属性效果，支持生命上限、防御、抗性、伤害、攻速、移速等加成类型。
 - `DamageTargetItemEffect.cs`：目标伤害效果，对目标 `IDamageable` 造成伤害。
@@ -74,6 +74,7 @@
 
 - `InventoryManager.cs`：运行时背包管理组件，维护容量、槽位列表、背包变化事件，并提供存档数据导入导出入口。
 - `InventorySlot.cs`：背包槽位数据，保存静态物品引用、数量和实例 ID。
+- `InventorySlotView.cs`：单个背包槽位视图，刷新图标、数量、选中状态和鼠标交互动画，并把点击的槽位索引回传给背包面板。
 - `Slot.cs`：通用槽位数据结构，当前作为轻量 slot 模型保留。
 - `ItemPickup.cs`：通用地面物品拾取组件，玩家进入触发范围后将物品加入背包，并保留未能装入的剩余数量。
 
@@ -124,34 +125,50 @@
 - `Assets/Editor/Tests/PowerUiTests.cs`：验证经验 HUD 与三选一面板使用事件驱动，不在 `Update` 中轮询。
 - `Assets/Editor/Tests/PowerTestSceneContractTests.cs`：验证 `TestScene` 的玩家 Power、敌人经验、经验 HUD 和三选一引用契约。
 - `Assets/Tests/PlayMode/PowerUpgradePlayModeTests.cs`：端到端验证 `TestScene` 击杀经验、升级暂停、三选一、属性生效和升级期间延后胜利结算。
-- `Power.cs`：玩家经验、等级、升级选项与属性加成管理。
-- `PowerDamageType.cs`：伤害类型枚举。
-- `PowerExperienceReward.cs`：经验奖励配置。
-- `PowerUpgradeDefinition.cs`：升级定义数据。
-- `PowerUpgradeEffectType.cs`：升级效果类型枚举。
-- `PowerUpgradeLevel.cs`：升级等级数据。
-- `PowerUpgradeOption.cs`：升级选项数据。
-- `PowerUpgradePanel.cs`：升级选项 UI 面板。
+- `Power.cs`：局内经验与等级核心，按当前等级计算升级阈值、保留溢出经验、生成三选一并把强化应用到玩家属性。
+- `PowerDamageType.cs`：物理、魔法和真实伤害类型枚举，供玩家受伤减伤逻辑区分伤害类别。
+- `PowerExperienceReward.cs`：敌人死亡经验奖励组件，根据最后伤害来源向对应玩家的 `Power` 发放经验。
+- `PowerUpgradeDefinition.cs`：一种强化的稳定 ID、效果类型和等级数据集合，并根据当前强化次数生成候选项。
+- `PowerUpgradeEffectType.cs`：最大生命、伤害、护甲、魔抗、攻速、移速和主动技能等强化效果类型枚举。
+- `PowerUpgradeLevel.cs`：单次强化显示名称、描述和增量数值。
+- `PowerUpgradeOption.cs`：某轮三选一中的运行时候选项，关联强化定义、数值和当前显示等级。
+- `PowerUpgradePanel.cs`：三选一界面控制器，订阅候选项事件、刷新三个按钮，并把玩家选择提交给 `Power`。
 
 ## UI
 
-- `UIConst.cs`：UI 面板名称常量。
-- `BasePanel.cs`：UI 子面板基础类，提供打开与关闭行为。
-- `UIManager.cs`：UI 面板单例管理器，负责加载、打开、关闭与缓存面板。
-- `PlayerPanel/PlayerPanel.cs`：旧版玩家 HUD 面板入口，保留供尚未迁移的 Prefab 或场景使用。
-- `PlayerPanel/Panel.cs`：当前 `TestScene` 使用的战斗 HUD，显示玩家生命、当前武器与弹药状态。
-- `PlayerPanel/PlayerPresenter.cs`：汇总玩家生命和武器状态，并通过 ViewModel 事件驱动 `Panel` 刷新。
-- `PlayerPanel/PlayerHealthHudController.cs`：玩家血条 HUD 控制器，读取 `PlayerController` 的当前生命与最大生命并刷新血条和文本。
-- `PlayerPanel/EnemyHealthBar.cs`：敌人血条 UI。
-- `Panels/PowerProgressHud.cs`：事件驱动刷新局内等级文本与归一化经验条。
-- `Assets/Editor/Tests/TestSencePanelReplacementTests.cs`：验证 `TestScene` 仅使用新 `Panel`，且生命与武器 UI 引用完整。
+### UI/Core
 
-当前真实脚本树里没有 HighFrequencyHudController 和 WeaponHudBinding；如果需要恢复武器 HUD 动态刷新，需要先确认这些脚本是否应重新加入。
-- `Pause/PausePanel.cs`：暂停面板视图，监听继续游戏按钮并请求 GameManager 恢复游戏。
+- `Core/UIConst.cs`：集中声明背包、玩家 HUD、暂停和胜负面板使用的唯一键。
+- `Core/UIManager.cs`：按面板键从 `Resources/Prefabs/Panel/` 加载、缓存、打开和关闭面板，并维护统一的 Canvas 根节点配置。
+
+### UI/MainMenu
+
+- `MainMenu/MainMenuController.cs`：主菜单入口控制器，负责开始按钮、鼠标状态、黑幕淡出和战斗场景加载。
+- `Assets/Editor/Tests/MainMenuSceneContractTests.cs`：验证主菜单、战斗场景和 Build Profile 场景契约。
+
+### UI/Panels
+
+- `Panels/BasePanel.cs`：受 `UIManager` 管理的面板基类，保存面板键并提供打开、关闭和销毁行为。
+- `Panels/PlayerPanel/PlayerPanel.cs`：旧版玩家 HUD 面板入口，保留供尚未迁移的 Prefab 或场景使用。
+- `Panels/PlayerPanel/Panel.cs`：当前 `TestScene` 使用的战斗 HUD，显示玩家生命、当前武器与弹药状态。
+- `Panels/PlayerPanel/PlayerPresenter.cs`：汇总玩家生命和武器状态，通过 ViewModel 事件驱动 `Panel` 刷新。
+- `Panels/PlayerPanel/PlayerHealthHudController.cs`：独立玩家血条控制器，根据玩家生命事件刷新血条和数值文本。
+- `Panels/PlayerPanel/EnemyHealthBar.cs`：敌人头顶血条视图，根据敌人生命状态刷新显示。
+- `Panels/PlayerPanel/ExpPanel/PowerProgressHud.cs`：独立经验 HUD，订阅 `Power` 的等级与经验事件，刷新 `Lv.N` 和归一化经验条。
+- `Panels/Pause/PauseMenuController.cs`：监听 Esc 和游戏状态，在游玩与暂停之间切换并打开或关闭暂停面板。
+- `Panels/Pause/PausePanel.cs`：暂停面板视图，将继续游戏按钮转交给 `GameManager.Resume()`。
+- `Panels/Inventory/InventoryMenuController.cs`：监听 Tab、Esc 和游戏状态，控制背包状态及背包面板的打开和关闭。
+- `Panels/Inventory/InventoryPanel.cs`：创建背包槽位视图、响应选择与物品变化、显示详情并提交使用物品请求。
+- `Panels/GameOverPanel/GameResultUIController.cs`：监听全局结算事件，并根据胜利或失败打开对应结果面板。
+- `Panels/GameOverPanel/GameResultPanel.cs`：胜负结果面板视图，处理重新开始和返回主菜单按钮。
+- `Panels/GameOverPanel/杀死.cs`：当前为空的占位 MonoBehaviour，没有运行时职责；确认无场景或 Prefab 引用后可另行删除。
+
+### UI 相关测试
+
+- `Assets/Editor/Tests/TestSencePanelReplacementTests.cs`：验证 `TestScene` 仅使用当前 `Panel`，且生命与武器 UI 引用完整。
 - `Assets/Editor/Tests/PausePanelPrefabTests.cs`：验证暂停面板 Prefab、脚本和继续按钮引用完整。
-
-- `MainMenu/MainMenuController.cs`：主菜单入口控制器，负责开始游戏、黑幕淡出和加载战斗场景。
-- `Assets/Editor/Tests/MainMenuSceneContractTests.cs`：验证主菜单、战斗场景和 Build Index 的结构与引用契约。
+- `Assets/Editor/Tests/PowerUiTests.cs`：验证经验 HUD 和三选一面板使用事件驱动刷新。
+- `Assets/Editor/Tests/PowerTestSceneContractTests.cs`：验证 `TestScene` 中玩家 Power、敌人经验奖励、经验 HUD 和三选一引用契约。
 
 ## Weapons
 
