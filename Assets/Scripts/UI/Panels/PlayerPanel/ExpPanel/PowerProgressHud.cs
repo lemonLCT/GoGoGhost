@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
-public sealed class PowerProgressHud : MonoBehaviour
+public sealed class PowerProgressHud : BasePanel
 {
     [Header("局内升级引用")]
     [SerializeField] private Power power;
@@ -122,6 +122,7 @@ public sealed class PowerProgressHud : MonoBehaviour
     }
 
     private void Unsubscribe()
+    
     {
         if (power == null)
         {

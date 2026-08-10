@@ -26,6 +26,12 @@
 - `Inventory/InventoryPanel.cs`：创建槽位视图、刷新背包列表和物品详情，并提交关闭或使用物品请求。
 - `Assets/Scripts/Inventory/InventorySlotView.cs`：单个槽位的显示与指针交互组件，由 `InventoryPanel` 创建和刷新。
 
+## PowerUpgrade
+
+- `PowerUpgrade/PowerUpgradeMenuController.cs`：监听 `GameManager` 的状态变化，在进入或离开 `ChoosingUpgrade` 时请求 `UIManager` 打开或关闭三选一面板。
+- `PowerUpgrade/PowerUpgradePanel.cs`：继承 `BasePanel` 的三选一视图，订阅 `Power` 候选项事件、刷新按钮，并以隐藏方式关闭以供连续升级复用。
+- `Assets/Resources/Prefabs/Panel/PowerUpgrade/PowerUpgradePanel.prefab`：由 `UIManager` 动态加载的全屏升级选择 Prefab，包含遮罩和三个选项绑定。
+
 ## GameOverPanel
 
 - `GameOverPanel/GameResultUIController.cs`：监听游戏结束事件，根据结果打开胜利或失败面板。
@@ -35,4 +41,4 @@
 ## 局内升级 UI 的边界
 
 - 经验显示位于 `PlayerPanel/ExpPanel/PowerProgressHud.cs`，但作为独立的 `ExperiencePanel` 使用，不由 `Panel.cs` 管理。
-- 三选一控制器位于 `Assets/Scripts/Power/PowerUpgradePanel.cs`，直接订阅 `Power` 的候选项事件，不通过 `UIManager` 路由。
+- 三选一面板属于模态 UI，通过 `UIConst.PowerUpgradePanel` 和 `UIManager` 路由管理；`Power` 只维护经验、候选项和强化结果。

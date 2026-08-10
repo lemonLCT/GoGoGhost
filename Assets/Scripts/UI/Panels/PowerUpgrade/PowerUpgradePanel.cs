@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
-public sealed class PowerUpgradePanel : MonoBehaviour
+public sealed class PowerUpgradePanel : BasePanel
 {
     [Serializable]
     public sealed class OptionBinding
@@ -45,6 +45,12 @@ public sealed class PowerUpgradePanel : MonoBehaviour
     private void OnDisable()
     {
         Unsubscribe();
+    }
+
+    public override void ClosePanel(string panelName)
+    {
+        Hide();
+        gameObject.SetActive(false);
     }
 
     private void Show(IReadOnlyList<PowerUpgradeOption> options)

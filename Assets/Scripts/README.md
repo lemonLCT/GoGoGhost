@@ -122,8 +122,8 @@
 
 - `Assets/Editor/Tests/DamageAttributionTests.cs`：验证伤害数据契约、最后伤害来源、对象池生命周期与灼烧归属。
 - `Assets/Editor/Tests/PowerLevelingTests.cs`：验证经验曲线、连续升级、无限强化目录和升级选择状态。
-- `Assets/Editor/Tests/PowerUiTests.cs`：验证经验 HUD 与三选一面板使用事件驱动，不在 `Update` 中轮询。
-- `Assets/Editor/Tests/PowerTestSceneContractTests.cs`：验证 `TestScene` 的玩家 Power、敌人经验、经验 HUD 和三选一引用契约。
+- `Assets/Editor/Tests/PowerUiTests.cs`：验证经验 HUD 使用事件驱动，以及三选一面板接入 `BasePanel`、`UIManager` 和状态控制器。
+- `Assets/Editor/Tests/PowerTestSceneContractTests.cs`：验证 `TestScene` 的玩家 Power、敌人经验、经验 HUD、升级面板 Prefab 和场景控制器契约。
 - `Assets/Tests/PlayMode/PowerUpgradePlayModeTests.cs`：端到端验证 `TestScene` 击杀经验、升级暂停、三选一、属性生效和升级期间延后胜利结算。
 - `Power.cs`：局内经验与等级核心，按当前等级计算升级阈值、保留溢出经验、生成三选一并把强化应用到玩家属性。
 - `PowerDamageType.cs`：物理、魔法和真实伤害类型枚举，供玩家受伤减伤逻辑区分伤害类别。
@@ -132,13 +132,12 @@
 - `PowerUpgradeEffectType.cs`：最大生命、伤害、护甲、魔抗、攻速、移速和主动技能等强化效果类型枚举。
 - `PowerUpgradeLevel.cs`：单次强化显示名称、描述和增量数值。
 - `PowerUpgradeOption.cs`：某轮三选一中的运行时候选项，关联强化定义、数值和当前显示等级。
-- `PowerUpgradePanel.cs`：三选一界面控制器，订阅候选项事件、刷新三个按钮，并把玩家选择提交给 `Power`。
 
 ## UI
 
 ### UI/Core
 
-- `Core/UIConst.cs`：集中声明背包、玩家 HUD、暂停和胜负面板使用的唯一键。
+- `Core/UIConst.cs`：集中声明背包、玩家 HUD、暂停、局内升级和胜负面板使用的唯一键。
 - `Core/UIManager.cs`：按面板键从 `Resources/Prefabs/Panel/` 加载、缓存、打开和关闭面板，并维护统一的 Canvas 根节点配置。
 
 ### UI/MainMenu
@@ -155,6 +154,8 @@
 - `Panels/PlayerPanel/PlayerHealthHudController.cs`：独立玩家血条控制器，根据玩家生命事件刷新血条和数值文本。
 - `Panels/PlayerPanel/EnemyHealthBar.cs`：敌人头顶血条视图，根据敌人生命状态刷新显示。
 - `Panels/PlayerPanel/ExpPanel/PowerProgressHud.cs`：独立经验 HUD，订阅 `Power` 的等级与经验事件，刷新 `Lv.N` 和归一化经验条。
+- `Panels/PowerUpgrade/PowerUpgradeMenuController.cs`：监听 `ChoosingUpgrade` 状态，并请求 `UIManager` 打开或关闭三选一面板。
+- `Panels/PowerUpgrade/PowerUpgradePanel.cs`：可缓存的 `BasePanel` 三选一视图，订阅候选项、刷新三个按钮并把选择提交给 `Power`。
 - `Panels/Pause/PauseMenuController.cs`：监听 Esc 和游戏状态，在游玩与暂停之间切换并打开或关闭暂停面板。
 - `Panels/Pause/PausePanel.cs`：暂停面板视图，将继续游戏按钮转交给 `GameManager.Resume()`。
 - `Panels/Inventory/InventoryMenuController.cs`：监听 Tab、Esc 和游戏状态，控制背包状态及背包面板的打开和关闭。
@@ -167,7 +168,7 @@
 
 - `Assets/Editor/Tests/TestSencePanelReplacementTests.cs`：验证 `TestScene` 仅使用当前 `Panel`，且生命与武器 UI 引用完整。
 - `Assets/Editor/Tests/PausePanelPrefabTests.cs`：验证暂停面板 Prefab、脚本和继续按钮引用完整。
-- `Assets/Editor/Tests/PowerUiTests.cs`：验证经验 HUD 和三选一面板使用事件驱动刷新。
+- `Assets/Editor/Tests/PowerUiTests.cs`：验证经验 HUD 的事件刷新，以及三选一面板的 UI 框架生命周期。
 - `Assets/Editor/Tests/PowerTestSceneContractTests.cs`：验证 `TestScene` 中玩家 Power、敌人经验奖励、经验 HUD 和三选一引用契约。
 
 ## Weapons

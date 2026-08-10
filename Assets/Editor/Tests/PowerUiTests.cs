@@ -1,6 +1,9 @@
 using System;
+using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class PowerUiTests
 {
@@ -28,6 +31,68 @@ public class PowerUiTests
         Assert.That(
             panelType.GetMethod("Update", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly),
             Is.Null);
+    }
+
+    [Test]
+    public void PowerUpgradePanel_IsManagedByBasePanel()
+    {
+        Type panelType = ResolveType("PowerUpgradePanel");
+        Type basePanelType = ResolveType("BasePanel");
+
+        Assert.That(basePanelType.IsAssignableFrom(panelType), Is.True);
+        Assert.That(
+            panelType.GetMethod("ClosePanel", BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly),
+            Is.Not.Null);
+    }
+
+    [Test]
+    public void PowerUpgradeMenuController_UsesGameStateEventsWithoutUpdatePolling()
+    {
+        Type controllerType = ResolveType("PowerUpgradeMenuController");
+
+        Assert.That(FindField(controllerType, "gameManager"), Is.Not.Null);
+        Assert.That(FindField(controllerType, "uiManager"), Is.Not.Null);
+        Assert.That(
+            controllerType.GetMethod("HandleGameStateChanged", BindingFlags.Instance | BindingFlags.NonPublic),
+            Is.Not.Null);
+        Assert.That(
+            controllerType.GetMethod("Update", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly),
+            Is.Null);
+    }
+
+    [Test]
+    public void UIManager_RegistersPowerUpgradePanelRoute()
+    {
+        Type uiManagerType = ResolveType("UIManager");
+        Type uiConstType = ResolveType("UIConst");
+        FieldInfo panelKeyField = uiConstType.GetField("PowerUpgradePanel", BindingFlags.Public | BindingFlags.Static);
+        Assert.That(panelKeyField, Is.Not.Null);
+
+        GameObject canvasObject = new GameObject(
+            "PowerUiTestsCanvas",
+            typeof(RectTransform),
+            typeof(Canvas),
+            typeof(CanvasScaler),
+            typeof(GraphicRaycaster));
+        GameObject managerObject = new GameObject("PowerUiTestsManager");
+
+        try
+        {
+            Component uiManager = managerObject.AddComponent(uiManagerType);
+            FindField(uiManagerType, "uiRoot").SetValue(uiManager, canvasObject.transform);
+            uiManagerType.GetMethod("Init", BindingFlags.Instance | BindingFlags.Public).Invoke(uiManager, null);
+
+            IDictionary panelPaths = (IDictionary)FindField(uiManagerType, "panelPathDict").GetValue(uiManager);
+            string panelKey = (string)panelKeyField.GetValue(null);
+
+            Assert.That(panelPaths.Contains(panelKey), Is.True);
+            Assert.That(panelPaths[panelKey], Is.EqualTo("PowerUpgrade/PowerUpgradePanel"));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(managerObject);
+            UnityEngine.Object.DestroyImmediate(canvasObject);
+        }
     }
 
     private static FieldInfo FindField(Type ownerType, string fieldName)

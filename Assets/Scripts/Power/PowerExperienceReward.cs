@@ -1,5 +1,8 @@
 using UnityEngine;
 
+
+
+// 当敌人死亡时，为玩家的技能提供经验值奖励
 [DisallowMultipleComponent]
 [RequireComponent(typeof(EnemyBase))]
 public sealed class PowerExperienceReward : MonoBehaviour

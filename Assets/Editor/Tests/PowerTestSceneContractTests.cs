@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 public class PowerTestSceneContractTests
 {
     private const string TestScenePath = "Assets/Scenes/TestScene.unity";
+    private const string UpgradePanelPrefabPath = "Assets/Resources/Prefabs/Panel/PowerUpgrade/PowerUpgradePanel.prefab";
 
     [Test]
     public void TestScene_ConfiguresPlayerProgressionAndEnemyExperience()
@@ -36,35 +37,47 @@ public class PowerTestSceneContractTests
     }
 
     [Test]
-    public void TestScene_HasBoundProgressHudAndThreeChoiceView()
+    public void TestScene_HasBoundProgressHudAndUiManagedThreeChoiceView()
     {
         Scene testScene = LoadTestScene(out bool openedByTest);
 
         try
         {
             GameObject canvas = FindRoot(testScene, "Canvas");
-            Assert.That(canvas, Is.Not.Null);
+            Assert.That(canvas, Is.Not.Null, "TestScene 缺少 Canvas。\n");
 
-            Transform progressHud = FindDescendant(canvas.transform, "PowerProgressHud");
-            Transform upgradeController = FindDescendant(canvas.transform, "PowerUpgradeController");
-            Transform upgradeRoot = FindDescendant(canvas.transform, "PowerUpgradeRoot");
-
-            Assert.That(progressHud, Is.Not.Null);
-            Assert.That(upgradeController, Is.Not.Null);
-            Assert.That(upgradeRoot, Is.Not.Null);
-            Assert.That(upgradeRoot.gameObject.activeSelf, Is.False);
-
-            Component hud = progressHud.GetComponent(ResolveComponentType("PowerProgressHud"));
-            Component panel = upgradeController.GetComponent(ResolveComponentType("PowerUpgradePanel"));
-            Assert.That(hud, Is.Not.Null);
-            Assert.That(panel, Is.Not.Null);
-
+            Component hud = canvas.GetComponentInChildren(
+                ResolveComponentType("PowerProgressHud"),
+                true);
+            Assert.That(hud, Is.Not.Null, "TestScene 缺少 PowerProgressHud 组件。\n");
             AssertBoundReferences(hud, "power", "levelText", "experienceSlider");
-            AssertBoundReferences(panel, "power", "panelRoot");
+
+            Assert.That(FindDescendant(canvas.transform, "PowerUpgradeController"), Is.Null);
+
+            GameObject runManager = FindRoot(testScene, "RunManager");
+            Assert.That(runManager, Is.Not.Null, "TestScene 缺少 RunManager。\n");
+            Assert.That(
+                runManager.GetComponent(ResolveComponentType("PowerUpgradeMenuController")),
+                Is.Not.Null,
+                "RunManager 缺少 PowerUpgradeMenuController。\n");
+
+            GameObject panelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(UpgradePanelPrefabPath);
+            Assert.That(panelPrefab, Is.Not.Null, $"缺少升级面板 Prefab：{UpgradePanelPrefabPath}\n");
+
+            Type panelType = ResolveComponentType("PowerUpgradePanel");
+            Type basePanelType = ResolveComponentType("BasePanel");
+            Component panel = panelPrefab.GetComponent(panelType);
+            Assert.That(panel, Is.Not.Null, "升级面板 Prefab 根对象缺少 PowerUpgradePanel。\n");
+            Assert.That(basePanelType.IsAssignableFrom(panelType), Is.True);
+            AssertBoundReferences(panel, "panelRoot");
 
             using SerializedObject serializedPanel = new SerializedObject(panel);
+            SerializedProperty findPowerOnAwake = serializedPanel.FindProperty("findPowerOnAwake");
+            Assert.That(findPowerOnAwake, Is.Not.Null, "PowerUpgradePanel 缺少 findPowerOnAwake 字段。\n");
+            Assert.That(findPowerOnAwake.boolValue, Is.True);
+
             SerializedProperty bindings = serializedPanel.FindProperty("optionBindings");
-            Assert.That(bindings, Is.Not.Null);
+            Assert.That(bindings, Is.Not.Null, "PowerUpgradePanel 缺少 optionBindings 字段。\n");
             Assert.That(bindings.arraySize, Is.EqualTo(3));
             for (int i = 0; i < bindings.arraySize; i++)
             {

@@ -29,6 +29,8 @@ public class PowerUpgradePlayModeTests
         Type damageInfoType = ResolveType("DamageInfo");
         Type gameManagerType = ResolveType("GameManager");
         Type spawnerType = ResolveType("EnemySpawner");
+        Type rewardType = ResolveType("PowerExperienceReward");
+        Type upgradePanelType = ResolveType("PowerUpgradePanel");
 
         GameObject player = GameObject.Find("Player");
         GameObject spawnerObject = GameObject.Find("EnemySpawner");
@@ -83,9 +85,10 @@ public class PowerUpgradePlayModeTests
         Assert.That(ReadProperty<object>(gameManagerType, gameManager, "CurrentState").ToString(), Is.EqualTo("ChoosingUpgrade"));
         Assert.That(Time.timeScale, Is.EqualTo(0f));
 
-        GameObject upgradeController = GameObject.Find("PowerUpgradeController");
-        Transform upgradeRoot = FindDescendant(upgradeController.transform, "PowerUpgradeRoot");
-        Transform firstOption = FindDescendant(upgradeController.transform, "PowerOption1");
+        GameObject upgradePanel = FindActiveObjectWithComponent(upgradePanelType);
+        Assert.That(upgradePanel, Is.Not.Null);
+        Transform upgradeRoot = FindDescendant(upgradePanel.transform, "PowerUpgradeRoot");
+        Transform firstOption = FindDescendant(upgradePanel.transform, "PowerOption1");
         Assert.That(upgradeRoot.gameObject.activeSelf, Is.True);
         Assert.That(firstOption, Is.Not.Null);
 
@@ -95,7 +98,7 @@ public class PowerUpgradePlayModeTests
         Assert.That(ReadProperty<bool>(powerType, power, "IsChoosingUpgrade"), Is.False);
         Assert.That(ReadProperty<object>(gameManagerType, gameManager, "CurrentState").ToString(), Is.EqualTo("Playing"));
         Assert.That(Time.timeScale, Is.EqualTo(1f));
-        Assert.That(upgradeRoot.gameObject.activeSelf, Is.False);
+        Assert.That(upgradePanel.activeSelf, Is.False);
 
         Component playerController = player.GetComponent(ResolveType("PlayerController"));
         bool anyUpgradeApplied =
@@ -116,19 +119,30 @@ public class PowerUpgradePlayModeTests
         }
 
         Assert.That(finalEnemy, Is.Not.Null);
+        Component finalReward = finalEnemy.GetComponent(rewardType);
+        Assert.That(finalReward, Is.Not.Null);
+        InvokePublic(rewardType, finalReward, "SetExperience", 70f);
         KillEnemy(finalEnemy, enemyType, damageInfoType, player);
         yield return null;
 
-        Assert.That(ReadProperty<int>(powerType, power, "Level"), Is.EqualTo(3));
+        Assert.That(ReadProperty<int>(powerType, power, "Level"), Is.EqualTo(4));
         Assert.That(ReadProperty<object>(gameManagerType, gameManager, "CurrentState").ToString(), Is.EqualTo("ChoosingUpgrade"));
+        Assert.That(upgradePanel.activeSelf, Is.True);
         Assert.That(upgradeRoot.gameObject.activeSelf, Is.True);
+
+        firstOption.GetComponent<Button>().onClick.Invoke();
+        yield return null;
+
+        Assert.That(ReadProperty<bool>(powerType, power, "IsChoosingUpgrade"), Is.True);
+        Assert.That(ReadProperty<object>(gameManagerType, gameManager, "CurrentState").ToString(), Is.EqualTo("ChoosingUpgrade"));
+        Assert.That(upgradePanel.activeSelf, Is.True);
 
         firstOption.GetComponent<Button>().onClick.Invoke();
         yield return null;
 
         Assert.That(ReadProperty<object>(gameManagerType, gameManager, "CurrentState").ToString(), Is.EqualTo("GameOver"));
         Assert.That(Time.timeScale, Is.EqualTo(0f));
-        Assert.That(upgradeRoot.gameObject.activeSelf, Is.False);
+        Assert.That(upgradePanel.activeSelf, Is.False);
     }
 
     private static void KillEnemy(Component enemy, Type enemyType, Type damageInfoType, GameObject player)
@@ -154,6 +168,20 @@ public class PowerUpgradePlayModeTests
             if (enemy != null && ReadProperty<bool>(enemyType, enemy, "IsAlive"))
             {
                 return enemy;
+            }
+        }
+
+        return null;
+    }
+
+    private static GameObject FindActiveObjectWithComponent(Type componentType)
+    {
+        GameObject[] gameObjects = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+        for (int i = 0; i < gameObjects.Length; i++)
+        {
+            if (gameObjects[i].GetComponent(componentType) != null)
+            {
+                return gameObjects[i];
             }
         }
 

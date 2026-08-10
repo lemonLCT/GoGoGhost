@@ -14,7 +14,7 @@
 
 ### Core
 
-- `Core/UIConst.cs`：集中声明 `UIManager` 使用的面板键。
+- `Core/UIConst.cs`：集中声明 `UIManager` 使用的面板键，包括局内升级三选一面板。
 - `Core/UIManager.cs`：面板加载、实例缓存、打开与关闭入口，同时负责创建或配置屏幕空间 Canvas。
 
 ### MainMenu
@@ -28,6 +28,8 @@
 2. 调用方使用 `UIConst` 中的键请求 `UIManager.OpenPanel()`。
 3. `UIManager` 按 `Resources/Prefabs/Panel/` 下的相对路径加载 Prefab，并挂到 `UIRoot`。
 4. Prefab 根对象必须挂载 `BasePanel` 或其派生类，否则无法进入面板缓存。
+
+局内升级由 `PowerUpgradeMenuController` 监听 `GameState.ChoosingUpgrade`，通过 `UIManager` 打开或关闭 `PowerUpgrade/PowerUpgradePanel.prefab`；连续升级期间复用同一面板实例并刷新下一组选项。
 
 新增受 `UIManager` 管理的面板时，需要同步完成以下事项：
 

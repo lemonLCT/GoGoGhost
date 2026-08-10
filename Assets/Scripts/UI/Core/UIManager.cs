@@ -140,6 +140,7 @@ public sealed class UIManager : MonoBehaviour
             { UIConst.InventoryPanel, "Inventory/InventoryPanel" },
             { UIConst.PlayerPanel, "Player/PlayerPanel" },
             { UIConst.PausePanel, "Pause/PausePanel" },
+            { UIConst.PowerUpgradePanel, "PowerUpgrade/PowerUpgradePanel" },
             { UIConst.DefeatPanel, "GameResult/DefeatPanel" },
             { UIConst.VictoryPanel, "GameResult/VictoryPanel" }
         };
