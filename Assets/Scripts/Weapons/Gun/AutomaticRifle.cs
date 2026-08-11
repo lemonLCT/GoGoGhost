@@ -20,7 +20,6 @@ public class AutomaticRifle : WeaponBase
     [SerializeField, FormerlySerializedAs("muzzle")] private Transform FirePos; // 子弹发射位置，未设置时使用武器自身 Transform。
     [SerializeField] private LayerMask hitLayers = Physics.DefaultRaycastLayers; // 瞄准射线和子弹命中的目标层。
     [SerializeField] private Camera aimCamera;                               // 用于屏幕中心瞄准的相机，未设置时使用 Camera.main。
-    [SerializeField, Min(1f)] private float aimRange = 100f;                 // 瞄准射线的最大检测距离。
 
     private WeaponCardSlots cardSlots;                                       // 当前武器挂载的卡槽组件，用于修改伤害、射速和弹丸数量。
 
@@ -70,15 +69,10 @@ public class AutomaticRifle : WeaponBase
         }
 
         Transform firePoint = FirePos != null ? FirePos : transform;
-        Vector3 targetPoint = GetAimTargetPoint(firePoint);
-        Vector3 fireDirection = targetPoint - firePoint.position;
-        if (fireDirection.sqrMagnitude <= 0.0001f)
-        {
-            fireDirection = firePoint.forward;
-        }
-
-        Vector3 normalizedFireDirection = fireDirection.normalized;
-        WeaponCardShotContext shotContext = new WeaponCardShotContext(normalizedFireDirection, bulletPrefab);
+        float effectiveBulletSpeed = GetConfiguredProjectileSpeed(bulletSpeed);
+        float maxAimDistance = effectiveBulletSpeed * bulletLifetime;
+        Vector3 baseFireDirection = GetCameraAimDirection(firePoint, aimCamera, hitLayers, maxAimDistance);
+        WeaponCardShotContext shotContext = new WeaponCardShotContext(baseFireDirection, bulletPrefab);
         if (cardSlots != null)
         {
             cardSlots.ModifyShotContext(shotContext);
@@ -87,9 +81,7 @@ public class AutomaticRifle : WeaponBase
         float baseDamage = GetConfiguredDamage(damage);
         float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(baseDamage) : baseDamage;
         float effectiveDamage = ApplyOwnerDamageMultiplier(cardModifiedDamage);
-        Vector3 firstBulletDirection = normalizedFireDirection;
-        Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
-        Vector3 recoilDirection = targetPoint - recoilOriginPosition;
+        Vector3 firstBulletDirection = baseFireDirection;
 
         for (int i = 0; i < shotContext.ProjectileCount; i++)
         {
@@ -102,16 +94,11 @@ public class AutomaticRifle : WeaponBase
             }
         }
 
-        NotifyRecoilImpulse(recoilDirection, firstBulletDirection, firePoint.forward);
+        NotifyRecoilImpulse(baseFireDirection, firstBulletDirection, firePoint.forward);
     }
 
     protected virtual void OnBulletSpawned(Bullet bullet)
     {
-    }
-
-    private Vector3 GetAimTargetPoint(Transform firePoint)
-    {
-        return GetCameraAimTargetPoint(firePoint, aimCamera, hitLayers, aimRange);
     }
 
     private void ApplyRifleFireStats()

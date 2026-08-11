@@ -16,5 +16,6 @@
 - `PlayerPowerSaveTests.cs`：验证生命、等级经验、强化稳定 ID、未知强化容错和重复恢复幂等性。
 - `WeaponCardSaveTests.cs`：验证武器与卡牌 JSON、稳定 ID 查询、卡槽顺序、弹药和运行时 Prefab 重建恢复。
 - `SettingsUiContractTests.cs`：验证设置面板、入口按钮、Prefab 引用与运行时设置消费接口。
+- `ThirdPersonAimCameraTests.cs`：验证相机中心瞄准方向、第三人称构图与安全碰撞，以及 Layer、Prefab 和 Scene_Demo 配置契约。
 
 测试程序集由 `GoGoGhost.EditorTests.asmdef` 定义，仅在 Unity Editor 中编译和运行。

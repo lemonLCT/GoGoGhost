@@ -13,7 +13,6 @@ public class GunWeapon : WeaponBase
     private const int DefaultAmmoPerShot = 1;
     private const float DefaultReloadDuration = 1f;
     private const float DefaultRecoilImpulse = 1f;
-    private const float DefaultAimRange = 100f;
     private const int DefaultProjectileCount = 1;
     private const int DefaultPiercingCount = 1;
     private const float DefaultExplosionRadius = 4f;
@@ -30,7 +29,6 @@ public class GunWeapon : WeaponBase
     [SerializeField] private Transform firePoint;                                    // 投射物发射位置，未设置时使用武器自身。
     [SerializeField] private LayerMask hitLayers = Physics.DefaultRaycastLayers;     // 瞄准射线和投射物命中的目标层。
     [SerializeField] private Camera aimCamera;                                       // 屏幕中心瞄准相机，未设置时使用 Camera.main。
-    [SerializeField, Min(1f)] private float aimRange = DefaultAimRange;              // 瞄准射线最大检测距离。
 
     private WeaponCardSlots cardSlots;
 
@@ -78,15 +76,10 @@ public class GunWeapon : WeaponBase
         }
 
         Transform origin = firePoint != null ? firePoint : transform;
-        Vector3 targetPoint = GetAimTargetPoint(origin);
-        Vector3 fireDirection = targetPoint - origin.position;
-        if (fireDirection.sqrMagnitude <= 0.0001f)
-        {
-            fireDirection = origin.forward;
-        }
-
-        Vector3 normalizedFireDirection = fireDirection.normalized;
-        WeaponCardShotContext shotContext = new WeaponCardShotContext(normalizedFireDirection, projectilePrefab as Bullet);
+        float effectiveProjectileSpeed = GetConfiguredProjectileSpeed(projectileSpeed);
+        float maxAimDistance = effectiveProjectileSpeed * projectileLifetime;
+        Vector3 baseFireDirection = GetCameraAimDirection(origin, aimCamera, hitLayers, maxAimDistance);
+        WeaponCardShotContext shotContext = new WeaponCardShotContext(baseFireDirection, projectilePrefab as Bullet);
         int baseProjectileCount = GetConfiguredProjectileCount(projectileCount);
         shotContext.SetHorizontalSpread(baseProjectileCount, baseProjectileCount > 1 ? horizontalSpreadAngle : 0f);
 
@@ -98,12 +91,9 @@ public class GunWeapon : WeaponBase
         float baseDamage = GetConfiguredDamage(damage);
         float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(baseDamage) : baseDamage;
         float effectiveDamage = ApplyOwnerDamageMultiplier(cardModifiedDamage);
-        float effectiveProjectileSpeed = GetConfiguredProjectileSpeed(projectileSpeed);
         int effectivePiercingCount = GetConfiguredPiercingCount(DefaultPiercingCount);
         float effectiveExplosionRadius = GetConfiguredExplosionRadius(explosionRadius);
-        Vector3 firstProjectileDirection = normalizedFireDirection;
-        Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
-        Vector3 recoilDirection = targetPoint - recoilOriginPosition;
+        Vector3 firstProjectileDirection = baseFireDirection;
 
         for (int i = 0; i < shotContext.ProjectileCount; i++)
         {
@@ -123,16 +113,11 @@ public class GunWeapon : WeaponBase
             }
         }
 
-        NotifyRecoilImpulse(recoilDirection, firstProjectileDirection, origin.forward);
+        NotifyRecoilImpulse(baseFireDirection, firstProjectileDirection, origin.forward);
     }
 
     protected virtual void OnProjectileSpawned(Projectile projectile)
     {
-    }
-
-    private Vector3 GetAimTargetPoint(Transform origin)
-    {
-        return GetCameraAimTargetPoint(origin, aimCamera, hitLayers, aimRange);
     }
 
     private void ApplyGunStats()

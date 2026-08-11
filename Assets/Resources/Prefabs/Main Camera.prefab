@@ -152,7 +152,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCameraFollow
   target: {fileID: 0}
   distance: 1
-  focusOffset: {x: 0, y: 0, z: 0}
+  focusOffset: {x: 0, y: 0.8, z: 0}
+  targetViewportPosition: {x: 0.42, y: 0.42}
   positionSmoothTime: 0.08
   rotationSmoothTime: 0.01
   useCurrentViewOnStart: 1
@@ -163,7 +164,7 @@ MonoBehaviour:
   maxPitch: 70
   collisionLayers:
     serializedVersion: 2
-    m_Bits: 51
+    m_Bits: 384
   useMapAndObstacleCollisionLayers: 1
   collisionRadius: 0.25
   collisionOffset: 0.1

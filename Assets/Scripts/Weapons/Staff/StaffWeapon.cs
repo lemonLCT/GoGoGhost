@@ -18,7 +18,6 @@ public sealed class StaffWeapon : WeaponBase
     [SerializeField] private Transform firePoint;
     [SerializeField] private LayerMask hitLayers = Physics.DefaultRaycastLayers;
     [SerializeField] private Camera aimCamera;
-    [SerializeField, Min(1f)] private float aimRange = 100f;
 
     [Header("Homing")]
     [SerializeField, Min(0f)] private float homingRadius = 18f;
@@ -74,15 +73,10 @@ public sealed class StaffWeapon : WeaponBase
         }
 
         Transform origin = firePoint != null ? firePoint : transform;
-        Vector3 targetPoint = GetAimTargetPoint(origin);
-        Vector3 fireDirection = targetPoint - origin.position;
-        if (fireDirection.sqrMagnitude <= 0.0001f)
-        {
-            fireDirection = origin.forward;
-        }
-
-        Vector3 normalizedFireDirection = fireDirection.normalized;
-        WeaponCardShotContext shotContext = new WeaponCardShotContext(normalizedFireDirection, projectilePrefab);
+        float effectiveProjectileSpeed = GetConfiguredProjectileSpeed(projectileSpeed);
+        float maxAimDistance = effectiveProjectileSpeed * projectileLifetime;
+        Vector3 baseFireDirection = GetCameraAimDirection(origin, aimCamera, hitLayers, maxAimDistance);
+        WeaponCardShotContext shotContext = new WeaponCardShotContext(baseFireDirection, projectilePrefab);
         if (cardSlots != null)
         {
             cardSlots.ModifyShotContext(shotContext);
@@ -91,9 +85,7 @@ public sealed class StaffWeapon : WeaponBase
         float baseDamage = GetConfiguredDamage(damage);
         float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(baseDamage) : baseDamage;
         float effectiveDamage = ApplyOwnerDamageMultiplier(cardModifiedDamage);
-        Vector3 firstProjectileDirection = normalizedFireDirection;
-        Vector3 recoilOriginPosition = GetRecoilOriginPosition(transform.root.position);
-        Vector3 recoilDirection = targetPoint - recoilOriginPosition;
+        Vector3 firstProjectileDirection = baseFireDirection;
 
         for (int i = 0; i < shotContext.ProjectileCount; i++)
         {
@@ -110,12 +102,7 @@ public sealed class StaffWeapon : WeaponBase
             }
         }
 
-        NotifyRecoilImpulse(recoilDirection, firstProjectileDirection, origin.forward);
-    }
-
-    private Vector3 GetAimTargetPoint(Transform origin)
-    {
-        return GetCameraAimTargetPoint(origin, aimCamera, hitLayers, aimRange);
+        NotifyRecoilImpulse(baseFireDirection, firstProjectileDirection, origin.forward);
     }
 
     private void ApplyStaffFireStats()

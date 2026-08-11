@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 8623109758260819049}
   - component: {fileID: 1883449191801191740}
   - component: {fileID: 5563316980405802691}
+  - component: {fileID: 2740712305276523391}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -221,6 +222,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponCardInventory
   storedCards: []
+--- !u!114 &2740712305276523391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2019774403168040046}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8075bdcad68043d79d160421fb0d7c52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCameraProximityFader
+  cameraTransform: {fileID: 0}
+  useMainCameraWhenMissing: 1
+  fadeStartDistance: 2
+  fadeEndDistance: 1.2
+  minAlpha: 0
+  fadeSpeed: 8
+  includeChildren: 1
+  includeInactiveRenderers: 0
+  extraRenderers: []
 --- !u!1 &3552258525190268530
 GameObject:
   m_ObjectHideFlags: 0
@@ -451,7 +473,6 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 51
   aimCamera: {fileID: 0}
-  aimRange: 100
 --- !u!54 &2626297279640607626
 Rigidbody:
   m_ObjectHideFlags: 0

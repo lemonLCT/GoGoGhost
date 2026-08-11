@@ -3139,6 +3139,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 381157688}
     - target: {fileID: 2675489679683184707, guid: fe8116ef858042f47b3be9d9c49671b3, type: 3}
+      propertyPath: distance
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 2675489679683184707, guid: fe8116ef858042f47b3be9d9c49671b3, type: 3}
       propertyPath: allowCursorUnlockWithEscape
       value: 0
       objectReference: {fileID: 0}

@@ -19,6 +19,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     [SerializeField, Min(0.01f)] private float shotsPerSecond = 4f;
 
     private float currentRecoilImpulse;
+    private RaycastHit[] cameraAimHitBuffer = new RaycastHit[32];
 
     private bool isFireHeld;
     private bool hasFiredSincePressed;
@@ -243,58 +244,76 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
             : fallbackAttackRange;
     }
 
-    protected Vector3 GetCameraAimTargetPoint(
+    protected Vector3 GetCameraAimDirection(
         Transform origin,
         Camera aimCamera,
         LayerMask hitLayers,
-        float fallbackAimRange)
+        float maxAimDistance)
     {
         Transform fireOrigin = origin != null ? origin : transform;
         Camera cameraReference = aimCamera != null ? aimCamera : Camera.main;
-        float effectiveAimRange = GetConfiguredAttackRange(fallbackAimRange);
 
         if (cameraReference == null)
         {
-            return fireOrigin.position + fireOrigin.forward * effectiveAimRange;
+            return fireOrigin.forward;
         }
 
         Ray aimRay = cameraReference.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (TryGetCameraAimHit(aimRay, effectiveAimRange, hitLayers, out RaycastHit hit))
+        if (TryGetCameraAimHit(aimRay, maxAimDistance, hitLayers, out RaycastHit hit))
         {
-            return hit.point;
+            Vector3 direction = hit.point - fireOrigin.position;
+            return direction.sqrMagnitude > 0.0001f ? direction.normalized : aimRay.direction;
         }
 
-        return aimRay.GetPoint(effectiveAimRange);
+        return aimRay.direction;
     }
 
     private bool TryGetCameraAimHit(
         Ray aimRay,
-        float effectiveAimRange,
+        float maxAimDistance,
         LayerMask hitLayers,
         out RaycastHit hit)
     {
-        RaycastHit[] hits = Physics.RaycastAll(
-            aimRay,
-            effectiveAimRange,
-            hitLayers,
-            QueryTriggerInteraction.Ignore);
+        int hitCount;
+        bool bufferWasFull;
+        do
+        {
+            hitCount = Physics.RaycastNonAlloc(
+                aimRay,
+                cameraAimHitBuffer,
+                maxAimDistance,
+                hitLayers,
+                QueryTriggerInteraction.Ignore);
 
-        System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
+            bufferWasFull = hitCount == cameraAimHitBuffer.Length;
+            if (bufferWasFull)
+            {
+                cameraAimHitBuffer = new RaycastHit[cameraAimHitBuffer.Length * 2];
+            }
+        }
+        while (bufferWasFull);
 
         Transform ownerRoot = transform.root;
-        foreach (RaycastHit candidate in hits)
+        float nearestDistance = float.PositiveInfinity;
+        bool hasHit = false;
+        hit = new RaycastHit();
+
+        for (int index = 0; index < hitCount; index++)
         {
-            if (candidate.collider != null && candidate.collider.transform.root == ownerRoot)
+            RaycastHit candidate = cameraAimHitBuffer[index];
+            if (candidate.collider == null
+                || candidate.collider.transform.root == ownerRoot
+                || candidate.distance >= nearestDistance)
             {
                 continue;
             }
 
             hit = candidate;
-            return true;
+            nearestDistance = candidate.distance;
+            hasHit = true;
         }
 
-        hit = new RaycastHit();
-        return false;
+        return hasHit;
     }
 
     protected float GetConfiguredRecoilImpulse(float fallbackRecoilImpulse)
