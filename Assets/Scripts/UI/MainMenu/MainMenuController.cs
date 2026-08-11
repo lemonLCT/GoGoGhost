@@ -69,7 +69,7 @@ public class MainMenuController : MonoBehaviour
             yield return null; // 等待下一帧
         }
         fadeCanvasGroup.alpha = 1f; // 确保最终透明度为1
-        SceneManager.LoadScene("TestScene"); // 加载游戏场景
+        SceneManager.LoadScene("Scene_Demo"); // 加载游戏场景
     }
 }
 
