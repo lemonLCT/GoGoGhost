@@ -29,7 +29,7 @@ MonoBehaviour:
   shotsPerSecond: 5
   projectileCount: 1
   projectileSpeed: 200
-  attackRange: 10
+  attackRange: 200
   piercingCount: 1
   hasInfinitePiercing: 0
   knockback: 5
