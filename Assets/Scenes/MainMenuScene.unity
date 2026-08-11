@@ -334,6 +334,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4225137072005342875, guid: 63e144c42cebbcf4ca769e5fb813afac, type: 3}
+      propertyPath: capacity
+      value: 40
+      objectReference: {fileID: 0}
     - target: {fileID: 5935597944277480284, guid: 63e144c42cebbcf4ca769e5fb813afac, type: 3}
       propertyPath: m_Name
       value: GameRootManager
