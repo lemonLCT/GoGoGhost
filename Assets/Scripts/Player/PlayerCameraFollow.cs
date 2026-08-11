@@ -34,6 +34,9 @@ public class PlayerCameraFollow : MonoBehaviour
     [SerializeField] private bool allowCursorUnlockWithEscape = true;
     [SerializeField] private bool relockCursorOnLeftClick = true;
 
+
+    private SettingsManager settingsManager;        // 全局设置管理器，用于获取鼠标灵敏度和Y轴反转设置
+
     private CharacterController targetCharacterController;
     private Collider targetCollider;
     private Transform cachedTarget;
@@ -54,6 +57,11 @@ public class PlayerCameraFollow : MonoBehaviour
     private bool hasWarnedParenting;
     private bool hasStarted;
     private bool useDesignedViewOnStart;
+    
+    // 全局设置变量
+    public float MouseSensitivity => mouseSensitivity;  // 获取鼠标灵敏度
+    public bool InvertY => invertY;                     // 获取Y轴反转设置
+
 
     public Transform Target
     {
@@ -87,6 +95,9 @@ public class PlayerCameraFollow : MonoBehaviour
 
     private void Start()
     {
+        //
+        Init(GameRoot.Instance.Settings);
+
         hasStarted = true;
         useDesignedViewOnStart = ShouldUseDesignedViewOnStart();
         NormalizeRuntimeSettings();
@@ -127,6 +138,39 @@ public class PlayerCameraFollow : MonoBehaviour
             transform.rotation = desiredRotation;
         }
     }
+    
+    /// <summary>
+    /// 当对象被销毁时，取消订阅设置更改事件
+    /// </summary>
+    private void OnDestroy()
+    {
+        if (settingsManager != null)
+        {
+            settingsManager.SettingsChanged -= HandleSettingsChanged;
+        }
+    }
+
+
+    /// <summary>
+    /// 全局设置更改人物操作灵敏度和Y轴反转设置
+    /// </summary>
+    public void Init(SettingsManager settingsManager)
+    {
+        this.settingsManager = settingsManager;
+        mouseSensitivity = settingsManager.MouseSensitivity;
+        invertY = settingsManager.InvertY;
+        settingsManager.SettingsChanged += HandleSettingsChanged;
+    }
+
+    private void HandleSettingsChanged(SettingsSaveData settings)
+    {
+        mouseSensitivity = settings.MouseSensitivity;
+        invertY = settings.InvertY;
+    }
+
+    
+    //---------------------------------------------------------------------
+
 
     private void CaptureCurrentViewFromTransform()
     {

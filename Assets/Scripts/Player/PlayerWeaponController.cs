@@ -1,11 +1,13 @@
 using UnityEngine;
 
 [DisallowMultipleComponent]
+[RequireComponent(typeof(WeaponCardInventory))]
 public class PlayerWeaponController : MonoBehaviour
 {
     [SerializeField] private WeaponBase currentWeapon;
     [SerializeField] private bool findWeaponInChildrenOnAwake = true;
     [SerializeField] private PlayerController playerController;
+    [SerializeField] private WeaponCardInventory weaponCardInventory;
 
     [Header("Weapon Pickup")]
     [SerializeField] private Transform weaponHoldPoint;
@@ -25,6 +27,11 @@ public class PlayerWeaponController : MonoBehaviour
         if (playerController == null)
         {
             playerController = GetComponent<PlayerController>();
+        }
+
+        if (weaponCardInventory == null)
+        {
+            weaponCardInventory = GetComponent<WeaponCardInventory>();
         }
 
         if (weaponHoldPoint == null)
@@ -167,6 +174,68 @@ public class PlayerWeaponController : MonoBehaviour
         return true;
     }
 
+    public WeaponSaveData CaptureSaveData()
+    {
+        string weaponId = currentWeapon != null && currentWeapon.WeaponInfo != null
+            ? currentWeapon.WeaponInfo.ItemID
+            : string.Empty;
+        int currentAmmo = currentWeapon != null ? currentWeapon.CurrentAmmoCount : 0;
+        WeaponCardSlots slots = currentWeapon != null
+            ? currentWeapon.GetComponent<WeaponCardSlots>()
+            : null;
+        System.Collections.Generic.List<WeaponCardSlotSave> equippedCards = slots != null
+            ? slots.CaptureSaveData()
+            : new System.Collections.Generic.List<WeaponCardSlotSave>();
+        System.Collections.Generic.List<string> storedCardIds = weaponCardInventory.CaptureSaveData();
+
+        return new WeaponSaveData(
+            weaponId,
+            currentAmmo,
+            equippedCards,
+            storedCardIds);
+    }
+
+    public void RestoreSaveData(WeaponSaveData saveData, DataManager dataManager)
+    {
+        weaponCardInventory.RestoreSaveData(saveData.StoredCardIds, dataManager.WeaponCards);
+
+        if (string.IsNullOrEmpty(saveData.WeaponId))
+        {
+            RemoveCurrentWeaponForRestore();
+            CurrentWeaponChanged?.Invoke(null);
+            return;
+        }
+
+        if (!dataManager.TryGetItem(saveData.WeaponId, out ItemsBase item)
+            || !(item is WeaponInfo weaponInfo)
+            || weaponInfo.RuntimePrefab == null)
+        {
+            Debug.LogWarning($"找不到可恢复的武器 ID：{saveData.WeaponId}，保留当前武器。", this);
+            return;
+        }
+
+        GameObject weaponObject = Instantiate(weaponInfo.RuntimePrefab);
+        WeaponBase restoredWeapon = weaponObject.GetComponentInChildren<WeaponBase>(true);
+        if (restoredWeapon == null)
+        {
+            DestroyWeaponObject(weaponObject);
+            Debug.LogWarning($"武器 {saveData.WeaponId} 的运行时 Prefab 缺少 WeaponBase。", weaponInfo);
+            return;
+        }
+
+        RemoveCurrentWeaponForRestore();
+        EquipWeapon(restoredWeapon);
+
+        WeaponCardSlots slots = restoredWeapon.GetComponent<WeaponCardSlots>();
+        if (slots != null)
+        {
+            slots.RestoreSaveData(saveData.EquippedCards, dataManager.WeaponCards);
+        }
+
+        restoredWeapon.RefreshRuntimeStats();
+        restoredWeapon.RestoreAmmo(saveData.CurrentAmmo);
+    }
+
     private WeaponPickup FindNearestPickup()
     {
         Collider[] candidates = Physics.OverlapSphere(
@@ -213,6 +282,35 @@ public class PlayerWeaponController : MonoBehaviour
         }
 
         return pickup;
+    }
+
+    private void RemoveCurrentWeaponForRestore()
+    {
+        if (currentWeapon == null)
+        {
+            return;
+        }
+
+        currentWeapon.StopFire();
+        UnsubscribeFromWeapon();
+        GameObject weaponObject = currentPickup != null
+            ? currentPickup.gameObject
+            : currentWeapon.gameObject;
+        currentWeapon = null;
+        currentPickup = null;
+        DestroyWeaponObject(weaponObject);
+    }
+
+    private static void DestroyWeaponObject(GameObject weaponObject)
+    {
+        if (Application.isPlaying)
+        {
+            Destroy(weaponObject);
+        }
+        else
+        {
+            DestroyImmediate(weaponObject);
+        }
     }
 
     private void SubscribeToWeapon(WeaponBase weapon)

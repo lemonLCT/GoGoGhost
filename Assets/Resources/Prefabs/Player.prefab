@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 5882655179045052328}
   - component: {fileID: 8623109758260819049}
   - component: {fileID: 1883449191801191740}
+  - component: {fileID: 5563316980405802691}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -199,6 +200,7 @@ MonoBehaviour:
   currentWeapon: {fileID: 2645090818278548289}
   findWeaponInChildrenOnAwake: 1
   playerController: {fileID: 0}
+  weaponCardInventory: {fileID: 5563316980405802691}
   weaponHoldPoint: {fileID: 6353001638879548656}
   pickupRadius: 2
   pickupLayers:
@@ -206,6 +208,19 @@ MonoBehaviour:
     m_Bits: 51
   pickupKey: 101
   dropKey: 114
+--- !u!114 &5563316980405802691
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2019774403168040046}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47961e70bca873c42b8fe3583adeae3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponCardInventory
+  storedCards: []
 --- !u!1 &3552258525190268530
 GameObject:
   m_ObjectHideFlags: 0

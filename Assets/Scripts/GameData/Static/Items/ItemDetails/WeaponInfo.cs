@@ -26,6 +26,7 @@ public class WeaponInfo : ItemsBase
     [SerializeField] private WeaponKind weaponKind = WeaponKind.Gun;                // 武器大类，决定应该挂载的通用武器脚本。
     [SerializeField] private WeaponProjectileKind projectileKind = WeaponProjectileKind.Bullet; // 投射物类型，用于区分普通子弹、火箭弹和魔法弹。
     [SerializeField] private GameObject hudPrefab;                                  // 当前武器显示在 HUD 中的预制体。
+    [SerializeField] private GameObject runtimePrefab;                              // 从存档恢复时实例化的完整武器预制体。
 
     [Header("攻击")]
     [SerializeField, Min(0f)] private float damage;                                 // 单次命中基础伤害。
@@ -67,6 +68,7 @@ public class WeaponInfo : ItemsBase
     public WeaponProjectileKind ProjectileKind => projectileKind;
     public Sprite Icon => ItemIcon;
     public GameObject HudPrefab => hudPrefab;
+    public GameObject RuntimePrefab => runtimePrefab;
     public float Damage => damage;
     public FireMode FireMode => fireMode;
     public float ShotsPerSecond => shotsPerSecond;

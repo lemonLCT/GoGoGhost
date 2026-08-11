@@ -5,14 +5,35 @@ using UnityEngine;
 public class DataManager : MonoBehaviour
 {
     [SerializeField] private ItemDatabase itemDatabase;     // 背包物品id映射
+    [SerializeField] private WeaponCardDatabase weaponCardDatabase;
+
+    public WeaponCardDatabase WeaponCards => weaponCardDatabase;
 
     public void Init()
     {
         itemDatabase.Init();
+        if (weaponCardDatabase != null)
+        {
+            weaponCardDatabase.Init();
+        }
     }
 
     public ItemsBase GetItem(string itemID)
     {
         return itemDatabase.GetItem(itemID);
+    }
+
+    public bool TryGetItem(string itemID, out ItemsBase item)
+    {
+        item = itemDatabase.GetItemOrDefault(itemID);
+        return item != null;
+    }
+
+    public bool TryGetWeaponCard(string cardId, out WeaponCard card)
+    {
+        card = weaponCardDatabase != null
+            ? weaponCardDatabase.GetCardOrDefault(cardId)
+            : null;
+        return card != null;
     }
 }

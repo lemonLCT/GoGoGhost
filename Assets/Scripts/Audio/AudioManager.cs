@@ -5,6 +5,8 @@ public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
 
+
+
     [Header("Music")]
     [SerializeField] private AudioClip[] musicTracks;
     [SerializeField] private AudioSource musicSource;
@@ -17,8 +19,10 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private bool useSingleton = true;
     [SerializeField] private bool dontDestroyOnLoad;
 
+    private SettingsManager settingsManager;
     public AudioClip[] MusicTracks => musicTracks;
     public AudioSource MusicSource => musicSource;
+
     public float Volume => volume;
 
     private void Awake()
@@ -30,6 +34,7 @@ public class AudioManager : MonoBehaviour
 
     private void Start()
     {
+        Init(GameRoot.Instance.Settings);
         if (!playOnStart)
         {
             return;
@@ -60,11 +65,31 @@ public class AudioManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (settingsManager != null)
+        {
+            settingsManager.SettingsChanged -= HandleSettingsChanged;
+        }
+        
         if (Instance == this)
         {
             Instance = null;
         }
     }
+
+    // 初始化音频管理器，设置音量并订阅系统设置更改事件
+    public void Init(SettingsManager settingsManager)
+    {
+        this.settingsManager = settingsManager;
+        ResolveMusicSource();
+        SetVolume(settingsManager.MusicVolume);
+        settingsManager.SettingsChanged += HandleSettingsChanged;
+    }
+
+    private void HandleSettingsChanged(SettingsSaveData settings)
+    {
+        SetVolume(settings.MusicVolume);
+    }
+    
 
     public void PlayMusic(int index)
     {

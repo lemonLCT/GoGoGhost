@@ -145,6 +145,55 @@ public sealed class WeaponCardSlots : MonoBehaviour
         CardsChanged?.Invoke();
     }
 
+    public List<WeaponCardSlotSave> CaptureSaveData()
+    {
+        List<WeaponCardSlotSave> saveData = new List<WeaponCardSlotSave>();
+        for (int i = 0; i < equippedCards.Count; i++)
+        {
+            WeaponCard card = equippedCards[i];
+            if (card != null)
+            {
+                saveData.Add(new WeaponCardSlotSave(i, card.Id));
+            }
+        }
+
+        return saveData;
+    }
+
+    public void RestoreSaveData(
+        List<WeaponCardSlotSave> saveData,
+        WeaponCardDatabase database)
+    {
+        EnsureSlotCapacity();
+        for (int i = 0; i < equippedCards.Count; i++)
+        {
+            equippedCards[i] = null;
+        }
+
+        for (int i = 0; i < saveData.Count; i++)
+        {
+            WeaponCardSlotSave cardSave = saveData[i];
+            if (!IsValidSlotIndex(cardSave.SlotIndex))
+            {
+                continue;
+            }
+
+            WeaponCard card = database.GetCardOrDefault(cardSave.CardId);
+            if (card == null)
+            {
+                Debug.LogWarning($"找不到武器卡牌 ID：{cardSave.CardId}，已跳过该卡牌。", this);
+                continue;
+            }
+
+            if (CanPlaceCardAt(cardSave.SlotIndex, card))
+            {
+                equippedCards[cardSave.SlotIndex] = card;
+            }
+        }
+
+        CardsChanged?.Invoke();
+    }
+
     public float ModifyDamage(float baseDamage)
     {
         float damage = baseDamage;

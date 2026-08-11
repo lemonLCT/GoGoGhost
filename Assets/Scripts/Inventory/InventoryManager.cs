@@ -16,6 +16,8 @@ public sealed class InventoryManager : MonoBehaviour
     [Header("物品槽位")]
     [SerializeField] private List<InventorySlot> slots; // 当前背包持有的物品槽位列表。
 
+    private InventorySave defaultInventory;
+
     public IReadOnlyList<InventorySlot> Slots => slots != null ? slots : Array.Empty<InventorySlot>();
     public int Capacity => capacity;
     public int Count => GetOccupiedSlotCount();
@@ -31,6 +33,7 @@ public sealed class InventoryManager : MonoBehaviour
     {
         this.dataManager = dataManager;
         EnsureSlots();
+        defaultInventory = CaptureSaveData();
     }
 
     // 增加物品
@@ -122,49 +125,59 @@ public sealed class InventoryManager : MonoBehaviour
     {
         EnsureSlots();
         
-        InventorySave slotData = new InventorySave
-        {
-            capacity = capacity
-        };
+        List<InventorySlotSave> slotSaves = new List<InventorySlotSave>();
         for (int i = 0;i< slots.Count;i++){
             InventorySlot slot = slots[i];
             if(slot == null || slot.IsEmpty){
                 continue;
             }
-            InventorySlotSave tmpSlotData = new InventorySlotSave();
-            tmpSlotData.slotIndex = i;
-            tmpSlotData.itemId = slot.ItemInfo.ItemID;
-            tmpSlotData.quantity = slot.Quantity;
-            
-            slotData.slots.Add(tmpSlotData);
+
+            slotSaves.Add(new InventorySlotSave(
+                i,
+                slot.ItemInfo.ItemID,
+                slot.Quantity,
+                slot.InstanceID));
         }
-        return slotData;
+        return new InventorySave(capacity, slotSaves);
     }
     // 从存档数据还原背包状态。
     public void RestoreSaveData(InventorySave data)
     {
-        EnsureSlots();
-        slots.Clear();                      // 先清空原有背包数据。
+        capacity = Mathf.Max(1, data.Capacity);
+        slots = new List<InventorySlot>(capacity);
         for(int i =0;i<capacity;i++){
-            slots.Add(new InventorySlot());   // 初始化空槽位。
+            slots.Add(new InventorySlot());
         }
 
-        foreach(InventorySlotSave slotData in data.slots)
+        IReadOnlyList<InventorySlotSave> savedSlots = data.Slots;
+        for (int i = 0; i < savedSlots.Count; i++)
         {
-            ItemsBase itemInfo = dataManager.GetItem(slotData.itemId);
-            if(itemInfo == null)
+            InventorySlotSave slotData = savedSlots[i];
+            if (slotData.SlotIndex < 0
+                || slotData.SlotIndex >= capacity
+                || slotData.Quantity <= 0
+                || string.IsNullOrEmpty(slotData.ItemId))
             {
-                Debug.LogWarning($"无法还原背包槽位{slotData.slotIndex}，物品ID {slotData.itemId} 不存在于数据表中。");
+                Debug.LogWarning($"跳过无效背包记录，槽位：{slotData.SlotIndex}，物品 ID：{slotData.ItemId}。");
                 continue;
             }
-            InventorySlot tmpSlot = new InventorySlot();
-            tmpSlot.SetItem( itemInfo,
-                slotData.quantity,
-                slotData.instanceId
-                );
-            slots[slotData.slotIndex] = tmpSlot;
+
+            if (!dataManager.TryGetItem(slotData.ItemId, out ItemsBase itemInfo))
+            {
+                Debug.LogWarning($"无法还原背包槽位 {slotData.SlotIndex}，物品 ID {slotData.ItemId} 不存在。");
+                continue;
+            }
+
+            InventorySlot restoredSlot = new InventorySlot();
+            restoredSlot.SetItem(itemInfo, slotData.Quantity, slotData.InstanceId);
+            slots[slotData.SlotIndex] = restoredSlot;
         }
         InventoryChanged?.Invoke();
+    }
+
+    public void ResetToDefaultInventory()
+    {
+        RestoreSaveData(defaultInventory);
     }
     // 保证背包槽位列表的完整性和容量限制。只加载存档时引用一次
     private void EnsureSlots()
@@ -208,6 +221,7 @@ public sealed class InventoryManager : MonoBehaviour
         }
         return count;
     }
+
 }
 
 // [Serializable]

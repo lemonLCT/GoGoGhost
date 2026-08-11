@@ -1,27 +1,53 @@
 using System;
-using UnityEngine;  
 using System.Collections.Generic;
-[System.Serializable]
-public class InventorySave
+using UnityEngine;
+
+[Serializable]
+public sealed class InventorySave
 {
-    public int capacity;
-    public List<InventorySlotSave> slots = new List<InventorySlotSave>();
+    [SerializeField, Min(1)] private int capacity = 20;
+    [SerializeField] private List<InventorySlotSave> slots = new List<InventorySlotSave>();
+
+    public int Capacity => capacity;
+    public IReadOnlyList<InventorySlotSave> Slots => slots;
+
+    public InventorySave()
+    {
+    }
+
+    public InventorySave(int capacity, List<InventorySlotSave> slots)
+    {
+        this.capacity = capacity;
+        this.slots = slots;
+    }
 }
 
-[System.Serializable]
-public class InventorySlotSave
+[Serializable]
+public sealed class InventorySlotSave
 {
-    public int slotIndex;
+    [SerializeField] private int slotIndex;
+    [SerializeField] private string itemId;
+    [SerializeField] private int quantity;
+    [SerializeField] private string instanceId;
 
-    // 静态配置 id，例如 weapon_auto_rifle_001
-    public string itemId;
+    public int SlotIndex => slotIndex;
+    public string ItemId => itemId;
+    public int Quantity => quantity;
+    public string InstanceId => instanceId;
 
-    // 数量，药品一般用这个
-    public int quantity;
+    public InventorySlotSave()
+    {
+    }
 
-    // 实例 id，武器、铭文这种有独立强化数据的物品需要
-    public string instanceId;
-
-    // 动态数据
-    // public ItemRuntimeSaveData runtimeData;
+    public InventorySlotSave(
+        int slotIndex,
+        string itemId,
+        int quantity,
+        string instanceId)
+    {
+        this.slotIndex = slotIndex;
+        this.itemId = itemId;
+        this.quantity = quantity;
+        this.instanceId = instanceId;
+    }
 }

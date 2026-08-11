@@ -73,6 +73,74 @@ public sealed class Power : MonoBehaviour
         return upgradeRanks.TryGetValue(upgradeKey, out int rank) ? rank : 0;
     }
 
+    public PowerSaveData CaptureSaveData()
+    {
+        List<PowerUpgradeRankSave> ranks = new List<PowerUpgradeRankSave>();
+        for (int i = 0; i < upgradeDefinitions.Count; i++)
+        {
+            PowerUpgradeDefinition definition = upgradeDefinitions[i];
+            if (definition == null)
+            {
+                continue;
+            }
+
+            int rank = GetUpgradeRank(definition.Key);
+            if (rank > 0)
+            {
+                ranks.Add(new PowerUpgradeRankSave(definition.Key, rank));
+            }
+        }
+
+        return new PowerSaveData(level, currentExperience, ranks);
+    }
+
+    public void ResetRunProgress()
+    {
+        ResolveReferences();
+        playerController.ResetRunStats();
+        level = 1;
+        currentExperience = 0f;
+        pendingUpgradeSelections = 0;
+        currentOptions.Clear();
+        upgradeRanks.Clear();
+        LevelChanged?.Invoke(level);
+        ExperienceChanged?.Invoke(currentExperience, ExperienceToNextLevel);
+    }
+
+    public void RestoreSaveData(PowerSaveData data)
+    {
+        ResetRunProgress();
+        level = Mathf.Max(1, data.Level);
+        currentExperience = Mathf.Max(0f, data.CurrentExperience);
+
+        IReadOnlyList<PowerUpgradeRankSave> savedRanks = data.UpgradeRanks;
+        for (int i = 0; i < savedRanks.Count; i++)
+        {
+            PowerUpgradeRankSave savedRank = savedRanks[i];
+            PowerUpgradeDefinition definition = FindUpgradeDefinition(savedRank.UpgradeId);
+            if (definition == null)
+            {
+                Debug.LogWarning($"无法恢复强化 ID：{savedRank.UpgradeId}。", this);
+                continue;
+            }
+
+            int rank = Mathf.Max(0, savedRank.Rank);
+            for (int rankIndex = 0; rankIndex < rank; rankIndex++)
+            {
+                PowerUpgradeOption option = definition.CreateOption(rankIndex);
+                if (option != null)
+                {
+                    ApplyUpgrade(option);
+                }
+            }
+
+            upgradeRanks[definition.Key] = rank;
+        }
+
+        LevelChanged?.Invoke(level);
+        ExperienceChanged?.Invoke(currentExperience, ExperienceToNextLevel);
+    }
+    // 选择一个升级选项
     public bool SelectUpgrade(int optionIndex)
     {
         if (optionIndex < 0 || optionIndex >= currentOptions.Count)
@@ -216,6 +284,20 @@ public sealed class Power : MonoBehaviour
         {
             weaponController.CurrentWeapon.RefreshRuntimeStats();
         }
+    }
+
+    private PowerUpgradeDefinition FindUpgradeDefinition(string upgradeId)
+    {
+        for (int i = 0; i < upgradeDefinitions.Count; i++)
+        {
+            PowerUpgradeDefinition definition = upgradeDefinitions[i];
+            if (definition != null && definition.Key == upgradeId)
+            {
+                return definition;
+            }
+        }
+
+        return null;
     }
 
     private float GetExperienceRequiredForLevel(int sourceLevel)

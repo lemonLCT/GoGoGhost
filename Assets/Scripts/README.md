@@ -19,7 +19,7 @@
 
 ## Audio
 
-- `AudioManager.cs`：全局音频管理入口，负责播放背景音乐与音效。
+- `AudioManager.cs`：全局音频管理入口，负责播放背景音乐并响应已应用的音乐音量设置。
 
 ## Combat
 
@@ -30,9 +30,10 @@
 
 - `GameRoot.cs`：全局 manager 根入口，统一持有并按顺序初始化 `GameManager`、`DataManager`、`InventoryManager`、`UIManager`、`SaveManager`。
 - `GameManager.cs`：游戏整体状态管理，维护游玩、暂停、背包、升级选择与结算状态。
-- `DataManager.cs`：静态数据查询入口，当前主要对外提供按 `itemID` 查询 `ItemsBase` 的能力。
-- `SaveManager.cs`：存档入口，持有 `DataManager` 与 `InventoryManager` 依赖；当前保存/读取逻辑仍处于注释预留状态。
-- `RunManager.cs`：单局胜负流程协调器，监听玩家死亡和敌人波次完成；升级选择期间暂存结果，恢复游玩后再结算。
+- `DataManager.cs`：静态数据查询入口，对外提供物品 ID 与武器卡牌稳定 ID 查询能力。
+- `SaveManager.cs`：本地存档入口，负责设置 JSON 的保存、默认值读取和备份恢复。
+- `SettingsManager.cs`：维护当前全局设置，应用设置后写盘并广播设置变化事件。
+- `RunManager.cs`：单局流程协调器，按背包、强化、玩家、武器顺序恢复检查点，显式推进波次并在结算时清档。
 - `Assets/Editor/Tests/GameManagerStateTest.cs`：验证 GameManager 进入加载、游玩、暂停和恢复时的状态及时间缩放。
 
 ## GameData
@@ -57,7 +58,7 @@
 
 ### GameData/Static/Items/ItemDetails
 
-- `WeaponInfo.cs`：武器静态数据资产，记录武器种类、投射物类型、伤害、射击模式、弹药、卡槽、HUD Prefab 等配置。
+- `WeaponInfo.cs`：武器静态数据资产，记录武器 ID、数值、卡槽、HUD Prefab 和存档恢复使用的运行时 Prefab。
 - `SkillInfo.cs`：技能静态数据资产，记录技能类型、伤害、冷却、持续时间、范围、消耗和最大等级。
 - `UsableItemInfo.cs`：可使用物品静态数据，组合多个 `ItemEffect` 并控制使用后是否消耗。
 - `PackageTableStorage.cs`：物品数据表资产，集中保存 `ItemsBase` 静态数据引用列表。
@@ -72,7 +73,7 @@
 
 ## Inventory
 
-- `InventoryManager.cs`：运行时背包管理组件，维护容量、槽位列表、背包变化事件，并提供存档数据导入导出入口。
+- `InventoryManager.cs`：运行时背包管理组件，维护容量和槽位，捕获默认背包，并提供带容错的存档采集、恢复与新局重置。
 - `InventorySlot.cs`：背包槽位数据，保存静态物品引用、数量和实例 ID。
 - `InventorySlotView.cs`：单个背包槽位视图，刷新图标、数量、选中状态和鼠标交互动画，并把点击的槽位索引回传给背包面板。
 - `Slot.cs`：通用槽位数据结构，当前作为轻量 slot 模型保留。
@@ -80,14 +81,22 @@
 
 ## Save
 
-- `SaveData.cs`：游戏存档总数据结构。
+- `SaveData.cs`：单个槽位的版本、槽位编号、创建更新时间和活动局数据。
+- `RunSaveData.cs`：当前局检查点数据，聚合下一波、背包、玩家、强化、武器弹药和卡牌快照。
+- `Player/PlayerSaveData.cs`：玩家存档 DTO，保存检查点生命值。
+- `Player/PowerSaveData.cs`：强化存档 DTO，保存等级、经验以及稳定强化 ID 和层数。
+- `Weapon/WeaponSaveData.cs`：武器存档 DTO，保存武器 ID、弹药、已装备卡槽索引和未装备卡牌 ID。
+- `SaveSlotSummary.cs`：主菜单使用的槽位状态与摘要数据。
 - `Inventory/InventorySave.cs`：背包存档 DTO，包含容量、槽位索引、静态物品 ID、数量和实例 ID。
+
+- `LocalSaveStore.cs`：本地 JSON 文件存储器，负责主文件、临时文件、备份读取和删除。
+- `SettingsSaveData.cs`：全局设置存档 DTO，保存音乐音量、鼠标灵敏度和反转 Y。
 
 ## Enemies
 
 - `EnemyBase.cs`：敌人基类，处理生命、受击、死亡和对象池生命周期。
 - `BasicMeleeEnemy.cs`：旧版近战敌人实现，整文件位于 `DISABLED_OLD_BASIC_MELEE_ENEMY` 条件编译下，默认不参与编译。
-- `EnemySpawner.cs`：使用对象池按固定波数生成敌人，并在最后一波全部清空后广播完成事件。
+- `EnemySpawner.cs`：由 `RunManager` 显式启动单波，使用对象池生成敌人并广播单波与全局完成事件。
 - `EnemyAttackSlotManager.cs`：敌人围绕目标的攻击站位或攻击槽位协调。
 - `EnemyStatusController.cs`：敌人状态效果控制。
 - `EnemyStatusType.cs`：敌人状态效果类型枚举。
@@ -105,9 +114,9 @@
 
 ## Player
 
-- `PlayerController.cs`：玩家移动、生命、受伤、恢复生命、输入和升级相关核心逻辑。
-- `PlayerWeaponController.cs`：玩家当前武器、拾取、丢弃、开火输入与武器事件订阅。
-- `PlayerCameraFollow.cs`：玩家相机跟随。
+- `PlayerController.cs`：玩家移动与生命核心，提供局内属性重置、生命采集和恢复接口。
+- `PlayerWeaponController.cs`：玩家武器持有、拾取、丢弃与开火，并负责从运行时 Prefab 恢复武器、弹药和卡牌。
+- `PlayerCameraFollow.cs`：玩家相机跟随，并响应已应用的鼠标灵敏度与反转 Y 设置。
 - `PlayerCameraProximityFader.cs`：相机接近遮挡物时的淡出处理。
 - `GameplayInputController.cs`：监听游戏状态，统一管理玩家移动、武器、相机与鼠标输入。
 
@@ -125,7 +134,7 @@
 - `Assets/Editor/Tests/PowerUiTests.cs`：验证经验 HUD 使用事件驱动，以及三选一面板接入 `BasePanel`、`UIManager` 和状态控制器。
 - `Assets/Editor/Tests/PowerTestSceneContractTests.cs`：验证 `TestScene` 的玩家 Power、敌人经验、经验 HUD、升级面板 Prefab 和场景控制器契约。
 - `Assets/Tests/PlayMode/PowerUpgradePlayModeTests.cs`：端到端验证 `TestScene` 击杀经验、升级暂停、三选一、属性生效和升级期间延后胜利结算。
-- `Power.cs`：局内经验与等级核心，按当前等级计算升级阈值、保留溢出经验、生成三选一并把强化应用到玩家属性。
+- `Power.cs`：局内经验与强化核心，提供强化快照、按稳定 ID 重放和幂等恢复。
 - `PowerDamageType.cs`：物理、魔法和真实伤害类型枚举，供玩家受伤减伤逻辑区分伤害类别。
 - `PowerExperienceReward.cs`：敌人死亡经验奖励组件，根据最后伤害来源向对应玩家的 `Power` 发放经验。
 - `PowerUpgradeDefinition.cs`：一种强化的稳定 ID、效果类型和等级数据集合，并根据当前强化次数生成候选项。
@@ -142,7 +151,7 @@
 
 ### UI/MainMenu
 
-- `MainMenu/MainMenuController.cs`：主菜单入口控制器，负责开始按钮、鼠标状态、黑幕淡出和战斗场景加载。
+- `MainMenu/MainMenuController.cs`：主菜单入口控制器，负责开始、设置入口、鼠标状态、黑幕淡出和战斗场景加载。
 - `Assets/Editor/Tests/MainMenuSceneContractTests.cs`：验证主菜单、战斗场景和 Build Profile 场景契约。
 
 ### UI/Panels
@@ -157,7 +166,10 @@
 - `Panels/PowerUpgrade/PowerUpgradeMenuController.cs`：监听 `ChoosingUpgrade` 状态，并请求 `UIManager` 打开或关闭三选一面板。
 - `Panels/PowerUpgrade/PowerUpgradePanel.cs`：可缓存的 `BasePanel` 三选一视图，订阅候选项、刷新三个按钮并把选择提交给 `Power`。
 - `Panels/Pause/PauseMenuController.cs`：监听 Esc 和游戏状态，在游玩与暂停之间切换并打开或关闭暂停面板。
-- `Panels/Pause/PausePanel.cs`：暂停面板视图，将继续游戏按钮转交给 `GameManager.Resume()`。
+- `Panels/Pause/PausePanel.cs`：暂停面板视图，处理继续游戏和打开设置面板。
+- `Panels/Settings/SettingsPanel.cs`：全局设置面板，展示当前值，并在应用按钮点击后统一保存和广播设置。
+- `Panels/SaveSlot/SaveSlotPanel.cs`：主菜单选档面板，刷新三槽摘要并处理选择、删除确认和关闭。
+- `Panels/SaveSlot/SaveSlotEntry.cs`：单个存档槽位视图，显示状态、更新时间、下一波和玩家等级。
 - `Panels/Inventory/InventoryMenuController.cs`：监听 Tab、Esc 和游戏状态，控制背包状态及背包面板的打开和关闭。
 - `Panels/Inventory/InventoryPanel.cs`：创建背包槽位视图、响应选择与物品变化、显示详情并提交使用物品请求。
 - `Panels/GameOverPanel/GameResultUIController.cs`：监听全局结算事件，并根据胜利或失败打开对应结果面板。
@@ -174,14 +186,14 @@
 ## Weapons
 
 - `IWeapon.cs`：武器接口。
-- `WeaponBase.cs`：武器基类，处理充能、弹药、开火节奏、卡槽容量、运行时属性刷新和通用武器行为。
+- `WeaponBase.cs`：武器基类，处理充能、弹药、开火节奏、卡槽容量、运行时属性刷新和检查点弹药恢复。
 - `FireMode.cs`：武器开火模式枚举。
 
 ### Weapons/Gun
 
 - `GunWeapon.cs`：通用枪械武器实现，通过 `WeaponInfo` 区分不同枪械数值。
 - `AutoMaticRifle.cs`：自动步枪实现；文件名为 `AutoMaticRifle.cs`，类名为 `AutomaticRifle`。
-- `WeaponCardSlots.cs`：武器卡槽组件，按 `WeaponInfo` 调整容量，并管理卡牌装备、替换、清空和对子弹上下文的修改。
+- `WeaponCardSlots.cs`：武器卡槽组件，管理卡牌装备及效果，并按槽位索引采集和恢复稳定卡牌 ID。
 - `WeaponPickup.cs`：武器拾取组件。
 
 ### Weapons/Melee
@@ -204,11 +216,7 @@
 
 ### Weapons/card
 
-- `WeaponCard.cs`：武器卡牌 ScriptableObject 基类。
-- `WeaponCardType.cs`：武器卡牌类型枚举：`None`、`Power`、`Urgency`、`Split`、`Burning`、`Freezing`。
-- `WeaponCardShotContext.cs`：卡牌修改射击行为时使用的上下文。
-- `WeaponCardPickup.cs`：武器卡牌拾取逻辑。
-- `WeaponCardInventory.cs`：武器卡牌背包。
+- 目录内卡牌基类、数据库、背包、拾取与射击上下文见 `Weapons/card/README.md`。
 
 ### Weapons/card/Cards
 

@@ -219,6 +219,31 @@ public class PlayerController : MonoBehaviour, IDamageable
         moveSpeedMultiplier = Mathf.Max(0f, moveSpeedMultiplier + additiveMultiplier);
     }
 
+    public PlayerSaveData CaptureSaveData()
+    {
+        return new PlayerSaveData(currentHealth);
+    }
+
+    public void RestoreSaveData(PlayerSaveData data)
+    {
+        currentHealth = Mathf.Clamp(data.CurrentHealth, 0f, MaxHealth);
+    }
+
+    public void ResetRunStats()
+    {
+        bonusMaxHealth = 0f;
+        bonusArmor = 0f;
+        bonusMagicResist = 0f;
+        outgoingDamageMultiplier = 1f;
+        weaponFireRateMultiplier = 1f;
+        moveSpeedMultiplier = 1f;
+        currentHealth = baseMaxHealth;
+        verticalVelocity = Vector3.zero;
+        externalImpulseVelocity = Vector3.zero;
+        targetUpwardLiftSpeed = 0f;
+        currentUpwardLiftSpeed = 0f;
+    }
+
     private void Move()
     {
         float horizontal = Input.GetAxisRaw("Horizontal");

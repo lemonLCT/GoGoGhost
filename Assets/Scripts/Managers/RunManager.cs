@@ -5,40 +5,87 @@ public class RunManager : MonoBehaviour
 {
     [Header("单局引用")]
     [SerializeField] private PlayerController playerController;
+    [SerializeField] private PlayerWeaponController playerWeaponController;
     [SerializeField] private EnemySpawner enemySpawner;
+    [SerializeField] private Power power;
 
     private GameManager gameManager;
+    private SaveManager saveManager;
+    private InventoryManager inventoryManager;
     private bool isRunEnded;
     private bool hasPendingResult;
     private GameResult pendingResult;
+    private int pendingNextWave;
 
     private void Awake()
     {
         gameManager = GameRoot.Instance.Game;
+        saveManager = GameRoot.Instance.Save;
+        inventoryManager = GameRoot.Instance.Inventory;
+
+        if (power == null)
+        {
+            power = playerController.GetComponent<Power>();
+        }
+
+        if (playerWeaponController == null)
+        {
+            playerWeaponController = playerController.GetComponent<PlayerWeaponController>();
+        }
     }
 
     private void OnEnable()
     {
         playerController.Died += HandlePlayerDied;
-        enemySpawner.AllWavesCompleted += HandleAllWavesCompleted;
+        enemySpawner.WaveCompleted += HandleWaveCompleted;
         gameManager.OnGameStateChanged += HandleGameStateChanged;
     }
 
     private void OnDisable()
     {
         playerController.Died -= HandlePlayerDied;
-        enemySpawner.AllWavesCompleted -= HandleAllWavesCompleted;
+        enemySpawner.WaveCompleted -= HandleWaveCompleted;
         gameManager.OnGameStateChanged -= HandleGameStateChanged;
     }
     private void Start()
     {
-        GameRoot.Instance.Game.StartPlaying();
+        bool restored = saveManager.TryLoadActiveRun(out RunSaveData runData);
+        int startingWave = restored ? runData.NextWave : 1;
+
+        if (restored)
+        {
+            inventoryManager.RestoreSaveData(runData.Inventory);
+            power.RestoreSaveData(runData.Power);
+            playerController.RestoreSaveData(runData.Player);
+            playerWeaponController.RestoreSaveData(runData.Weapon, GameRoot.Instance.Data);
+        }
+        else
+        {
+            inventoryManager.ResetToDefaultInventory();
+            power.ResetRunProgress();
+            saveManager.SaveCheckpoint(CreateCheckpoint(startingWave, GetPlayerLevel()));
+        }
+
+        gameManager.StartPlaying();
+
+        if (restored)
+        {
+            saveManager.SaveCheckpoint(CreateCheckpoint(startingWave, runData.PlayerLevel));
+        }
+
+        enemySpawner.BeginRun(startingWave);
     }
 
-    // 处理所有波次的敌人都被消灭后的事件，触发游戏胜利逻辑。
-    private void HandleAllWavesCompleted()
+    private void HandleWaveCompleted(int completedWave)
     {
-        FinishRun(GameResult.Victory);
+        if (completedWave >= enemySpawner.TotalWaves)
+        {
+            FinishRun(GameResult.Victory);
+            return;
+        }
+
+        pendingNextWave = completedWave + 1;
+        SaveCheckpointAndBeginNextWave();
     }
 
     // 处理玩家死亡事件，结束当前游戏并触发游戏结束事件。
@@ -66,19 +113,55 @@ public class RunManager : MonoBehaviour
 
     private void HandleGameStateChanged(GameState state)
     {
-        if (state != GameState.Playing || !hasPendingResult || isRunEnded)
+        if (state != GameState.Playing || isRunEnded)
         {
             return;
         }
 
-        GameResult result = pendingResult;
-        hasPendingResult = false;
-        CompleteRun(result);
+        if (hasPendingResult)
+        {
+            GameResult result = pendingResult;
+            hasPendingResult = false;
+            CompleteRun(result);
+            return;
+        }
+
+        SaveCheckpointAndBeginNextWave();
     }
 
     private void CompleteRun(GameResult result)
     {
         isRunEnded = true;
+        saveManager.ClearActiveRun();
         gameManager.EndGame(result);
+    }
+
+    private void SaveCheckpointAndBeginNextWave()
+    {
+        if (pendingNextWave <= 0 || gameManager.CurrentState != GameState.Playing)
+        {
+            return;
+        }
+
+        int nextWave = pendingNextWave;
+        pendingNextWave = 0;
+        saveManager.SaveCheckpoint(CreateCheckpoint(nextWave, GetPlayerLevel()));
+        enemySpawner.BeginNextWave();
+    }
+
+    private RunSaveData CreateCheckpoint(int nextWave, int playerLevel)
+    {
+        return new RunSaveData(
+            nextWave,
+            playerLevel,
+            inventoryManager.CaptureSaveData(),
+            playerController.CaptureSaveData(),
+            power.CaptureSaveData(),
+            playerWeaponController.CaptureSaveData());
+    }
+
+    private int GetPlayerLevel()
+    {
+        return power != null ? power.Level : 1;
     }
 }

@@ -58,4 +58,33 @@ public sealed class WeaponCardInventory : MonoBehaviour
         CardsChanged?.Invoke();
         return true;
     }
+
+    public List<string> CaptureSaveData()
+    {
+        List<string> cardIds = new List<string>(storedCards.Count);
+        for (int i = 0; i < storedCards.Count; i++)
+        {
+            cardIds.Add(storedCards[i].Id);
+        }
+
+        return cardIds;
+    }
+
+    public void RestoreSaveData(List<string> cardIds, WeaponCardDatabase database)
+    {
+        storedCards.Clear();
+        for (int i = 0; i < cardIds.Count; i++)
+        {
+            WeaponCard card = database.GetCardOrDefault(cardIds[i]);
+            if (card == null)
+            {
+                Debug.LogWarning($"找不到武器卡牌 ID：{cardIds[i]}，已跳过该卡牌。", this);
+                continue;
+            }
+
+            storedCards.Add(card);
+        }
+
+        CardsChanged?.Invoke();
+    }
 }

@@ -1,19 +1,39 @@
-using UnityEngine;
 using System;
+using UnityEngine;
 
-[System.Serializable]
-public class SaveData
+[Serializable]
+public sealed class SaveData
 {
-    // public int version = 1;
-    public string saveTime;
-    // public string currentSceneName;
-    // 具体保存的数据的类目
+    public const int CurrentVersion = 1;
 
-    // public PlayerSaveData player;
-    [SerializeField] private InventorySave inventory;
+    [SerializeField] private int version = CurrentVersion;
+    [SerializeField] private int slotNumber;
+    [SerializeField] private string createdAtUtc;
+    [SerializeField] private string updatedAtUtc;
+    [SerializeField] private bool hasActiveRun;
+    [SerializeField] private RunSaveData activeRun;
 
-    public InventorySave Inventory => inventory;
-    // public EquipmentSaveData equipment;
-    // public WorldSaveData world;
-    // public QuestSaveData quest;
+    public int Version => version;
+    public int SlotNumber => slotNumber;
+    public string CreatedAtUtc => createdAtUtc;
+    public string UpdatedAtUtc => updatedAtUtc;
+    public RunSaveData ActiveRun => hasActiveRun ? activeRun : null;
+
+    public SaveData()
+    {
+    }
+
+    public SaveData(
+        int slotNumber,
+        string createdAtUtc,
+        string updatedAtUtc,
+        RunSaveData activeRun)
+    {
+        version = CurrentVersion;
+        this.slotNumber = slotNumber;
+        this.createdAtUtc = createdAtUtc;
+        this.updatedAtUtc = updatedAtUtc;
+        hasActiveRun = activeRun != null;
+        this.activeRun = activeRun;
+    }
 }

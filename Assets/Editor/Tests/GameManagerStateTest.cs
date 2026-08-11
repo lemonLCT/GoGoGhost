@@ -1,11 +1,13 @@
 using UnityEngine;
 using System;
+using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 public class GameManagerStateTests : MonoBehaviour
 {
     
     private GameObject gameManagerObject;
+    private string saveTestDirectory;
 
 
     [TearDown]
@@ -15,6 +17,10 @@ public class GameManagerStateTests : MonoBehaviour
         if(gameManagerObject != null)
         {
             DestroyImmediate(gameManagerObject);
+        }
+        if (!string.IsNullOrEmpty(saveTestDirectory) && Directory.Exists(saveTestDirectory))
+        {
+            Directory.Delete(saveTestDirectory, true);
         }
         Time.timeScale = 1f; // 确保在测试结束后恢复时间缩放
     }
@@ -645,6 +651,8 @@ public class GameManagerStateTests : MonoBehaviour
         gameManagerField.SetValue(
             runManager,
             gameManager);
+
+        ConfigureSaveManager(runManagerType, runManager, gameManagerObject.transform);
 
         MethodInfo onEnable =
             runManagerType.GetMethod(
@@ -1296,6 +1304,8 @@ public class GameManagerStateTests : MonoBehaviour
             runManager,
             gameManager);
 
+        ConfigureSaveManager(runManagerType, runManager, gameManagerObject.transform);
+
         MethodInfo onEnable =
             runManagerType.GetMethod(
                 "OnEnable",
@@ -1306,9 +1316,9 @@ public class GameManagerStateTests : MonoBehaviour
                 "OnDisable",
                 BindingFlags.Instance | BindingFlags.NonPublic);
 
-        MethodInfo completeAllWaves =
-            enemySpawnerType.GetMethod(
-                "CompleteAllWaves",
+        MethodInfo handleWaveCompleted =
+            runManagerType.GetMethod(
+                "HandleWaveCompleted",
                 BindingFlags.Instance | BindingFlags.NonPublic);
 
         MethodInfo startPlaying =
@@ -1316,7 +1326,7 @@ public class GameManagerStateTests : MonoBehaviour
 
         Assert.That(onEnable, Is.Not.Null);
         Assert.That(onDisable, Is.Not.Null);
-        Assert.That(completeAllWaves, Is.Not.Null);
+        Assert.That(handleWaveCompleted, Is.Not.Null);
         Assert.That(startPlaying, Is.Not.Null);
 
         EventInfo gameEndedEvent =
@@ -1345,9 +1355,9 @@ public class GameManagerStateTests : MonoBehaviour
         onEnable.Invoke(runManager, null);
         startPlaying.Invoke(gameManager, null);
 
-        completeAllWaves.Invoke(
-            enemySpawner,
-            null);
+        handleWaveCompleted.Invoke(
+            runManager,
+            new object[] { int.MaxValue });
 
         PropertyInfo currentState =
             gameManagerType.GetProperty("CurrentState");
@@ -1364,9 +1374,9 @@ public class GameManagerStateTests : MonoBehaviour
         Assert.That(Time.timeScale, Is.EqualTo(0f));
 
         // 波次再次完成也不能重复结算。
-        completeAllWaves.Invoke(
-            enemySpawner,
-            null);
+        handleWaveCompleted.Invoke(
+            runManager,
+            new object[] { int.MaxValue });
 
         MethodInfo takeDamage =
             playerControllerType.GetMethod(
@@ -1389,6 +1399,41 @@ public class GameManagerStateTests : MonoBehaviour
         gameEndedEvent.RemoveEventHandler(
             gameManager,
             resultHandler);
+    }
+
+    private void ConfigureSaveManager(
+        Type runManagerType,
+        Component runManager,
+        Transform parent)
+    {
+        Type saveManagerType = ResolveComponentType("SaveManager");
+        GameObject saveObject = new GameObject("SaveManager");
+        saveObject.transform.SetParent(parent);
+        Component saveManager = saveObject.AddComponent(saveManagerType);
+
+        saveTestDirectory = Path.Combine(
+            Application.temporaryCachePath,
+            "GameManagerStateTests",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(saveTestDirectory);
+
+        MethodInfo init = saveManagerType.GetMethod(
+            "Init",
+            BindingFlags.Instance | BindingFlags.Public,
+            null,
+            new[]
+            {
+                ResolveComponentType("DataManager"),
+                ResolveComponentType("InventoryManager"),
+                typeof(string)
+            },
+            null);
+        init.Invoke(saveManager, new object[] { null, null, saveTestDirectory });
+
+        FieldInfo saveManagerField = runManagerType.GetField(
+            "saveManager",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        saveManagerField.SetValue(runManager, saveManager);
     }
 
     [Test]

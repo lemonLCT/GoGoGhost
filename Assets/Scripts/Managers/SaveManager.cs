@@ -1,61 +1,258 @@
 using System;
+using System.Globalization;
 using UnityEngine;
-using System.IO;
 
 public class SaveManager : MonoBehaviour
 {
+    private enum SlotLoadResult
+    {
+        Empty,
+        Primary,
+        Backup,
+        Corrupted
+    }
+
+    private const string SettingsFileName = "settings.json";
+    private const int SlotCount = 3;
+
     [Header("存档依赖")]
-    [SerializeField] private DataManager dataManager; // 静态数据管理器，用于加载存档时还原物品引用。
-    [SerializeField] private InventoryManager inventoryManager; // 背包管理器，提供背包存档数据导入导出。
+    [SerializeField] private DataManager dataManager;       // 数据映射管理器
+    [SerializeField] private InventoryManager inventoryManager;     // 背包管理器
 
-    [Header("本地存档")]
-    [SerializeField] private string saveKey = "GameSaveData"; // PlayerPrefs 中保存整包游戏存档的键名。
+    private LocalSaveStore saveStore;                       // 本地存档存储器，用于存储和读取游戏存档
+    private int selectedSlot = 1;
 
-    public bool HasSave => PlayerPrefs.HasKey(saveKey);
+    public int SelectedSlot => selectedSlot;
 
-    public void Init(DataManager dataManager, InventoryManager inventoryManager)
+    public void Init(
+        DataManager dataManager,
+        InventoryManager inventoryManager)
+    {
+        Init(
+            dataManager,
+            inventoryManager,
+            Application.persistentDataPath);
+        Debug.Log($"存档目录：{Application.persistentDataPath}");
+    }
+    // 这个init是测试用的，用Application.persistentDataPath做暂时保存
+    public void Init(
+        DataManager dataManager,
+        InventoryManager inventoryManager,
+        string saveDirectoryPath)
     {
         this.dataManager = dataManager;
         this.inventoryManager = inventoryManager;
+        saveStore = new LocalSaveStore(saveDirectoryPath);
+    }
+
+    public SaveSlotSummary[] GetSlotSummaries()
+    {
+        SaveSlotSummary[] summaries = new SaveSlotSummary[SlotCount];
+
+        for (int i = 0; i < SlotCount; i++)
+        {
+            summaries[i] = CreateSlotSummary(i + 1);
+        }
+
+        return summaries;
+    }
+
+    public void SelectSlot(int slotNumber)
+    {
+        selectedSlot = slotNumber;
+    }
+
+    public bool TryLoadActiveRun(out RunSaveData runData)
+    {
+        SlotLoadResult result = ReadSlot(selectedSlot, out SaveData saveData);
+        if ((result == SlotLoadResult.Primary || result == SlotLoadResult.Backup)
+            && saveData.ActiveRun != null)
+        {
+            runData = saveData.ActiveRun;
+            return true;
+        }
+
+        runData = null;
+        return false;
+    }
+
+    public void SaveCheckpoint(RunSaveData runData)
+    {
+        WriteSelectedSlot(runData);
+    }
+
+    public void ClearActiveRun()
+    {
+        WriteSelectedSlot(null);
+    }
+
+    public void DeleteSlot(int slotNumber)
+    {
+        saveStore.Delete(GetSlotFileName(slotNumber));
+    }
+
+
+    // 系统设置数据，加载
+    public SettingsSaveData LoadSettings()
+    {
+        if (saveStore.TryReadPrimary(SettingsFileName, out string primaryJson)
+            && TryDeserializeSettings(primaryJson, out SettingsSaveData settings))
+        {
+            return settings;
+        }
+        // 如果主文件读取失败，尝试读取备份文件
+        if (saveStore.TryReadBackup(SettingsFileName, out string backupJson)
+            && TryDeserializeSettings(backupJson, out settings))
+        {
+            return settings;
+        }
+
+        return new SettingsSaveData();
+    }
+
+    public void SaveSettings(SettingsSaveData settings)
+    {
+        string json = JsonUtility.ToJson(settings);
+        saveStore.Write(SettingsFileName, json);
     }
 
     public void SaveGame()
     {
-        
-        // GameSaveData saveData = new GameSaveData(inventoryManager.ToSaveData());
-        // string saveJson = JsonUtility.ToJson(saveData);
-        // PlayerPrefs.SetString(saveKey, saveJson);
-        // PlayerPrefs.Save();
     }
 
     public void LoadGame()
     {
-        
-        // if (!PlayerPrefs.HasKey(saveKey))
-        // {
-        //     inventoryManager.LoadFromSaveData(null, dataManager);
-        //     return;
-        // }
+    }
+    
+    // 尝试反序列化系统设置数据
+    private static bool TryDeserializeSettings(
+        string json,
+        out SettingsSaveData settings)
+    {
+        try
+        {
+            settings = JsonUtility.FromJson<SettingsSaveData>(json);
+            return settings != null;
+        }
+        catch (ArgumentException)
+        {
+            settings = null;
+            return false;
+        }
+    }
 
-        // string saveJson = PlayerPrefs.GetString(saveKey);
-        // GameSaveData saveData = JsonUtility.FromJson<GameSaveData>(saveJson);
-        // inventoryManager.LoadFromSaveData(saveData.Inventory, dataManager);
+    private SaveSlotSummary CreateSlotSummary(int slotNumber)
+    {
+        SlotLoadResult result = ReadSlot(slotNumber, out SaveData saveData);
+        if (result == SlotLoadResult.Empty)
+        {
+            return new SaveSlotSummary(
+                slotNumber,
+                SaveSlotState.Empty,
+                string.Empty,
+                0,
+                0);
+        }
+
+        if (result == SlotLoadResult.Corrupted)
+        {
+            return new SaveSlotSummary(
+                slotNumber,
+                SaveSlotState.Corrupted,
+                string.Empty,
+                0,
+                0);
+        }
+
+        if (saveData.ActiveRun == null)
+        {
+            return new SaveSlotSummary(
+                slotNumber,
+                SaveSlotState.NoActiveRun,
+                saveData.UpdatedAtUtc,
+                0,
+                0);
+        }
+
+        return new SaveSlotSummary(
+            slotNumber,
+            SaveSlotState.ActiveRun,
+            saveData.UpdatedAtUtc,
+            saveData.ActiveRun.NextWave,
+            saveData.ActiveRun.PlayerLevel);
+    }
+
+    private void WriteSelectedSlot(RunSaveData runData)
+    {
+        string fileName = GetSlotFileName(selectedSlot);
+        SlotLoadResult result = ReadSlot(selectedSlot, out SaveData existingData);
+        if (result == SlotLoadResult.Corrupted)
+        {
+            throw new InvalidOperationException("损坏的存档槽位必须先删除。");
+        }
+
+        string now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        string createdAtUtc = result == SlotLoadResult.Empty
+            ? now
+            : existingData.CreatedAtUtc;
+
+        if (result == SlotLoadResult.Backup)
+        {
+            saveStore.Write(fileName, JsonUtility.ToJson(existingData));
+        }
+
+        SaveData saveData = new SaveData(
+            selectedSlot,
+            createdAtUtc,
+            now,
+            runData);
+        saveStore.Write(fileName, JsonUtility.ToJson(saveData));
+    }
+
+    private SlotLoadResult ReadSlot(int slotNumber, out SaveData saveData)
+    {
+        string fileName = GetSlotFileName(slotNumber);
+        bool primaryExists = saveStore.TryReadPrimary(fileName, out string primaryJson);
+        if (primaryExists && TryDeserializeSlot(primaryJson, slotNumber, out saveData))
+        {
+            return SlotLoadResult.Primary;
+        }
+
+        bool backupExists = saveStore.TryReadBackup(fileName, out string backupJson);
+        if (backupExists && TryDeserializeSlot(backupJson, slotNumber, out saveData))
+        {
+            return SlotLoadResult.Backup;
+        }
+
+        saveData = null;
+        return primaryExists || backupExists
+            ? SlotLoadResult.Corrupted
+            : SlotLoadResult.Empty;
+    }
+
+    private static bool TryDeserializeSlot(
+        string json,
+        int expectedSlotNumber,
+        out SaveData saveData)
+    {
+        try
+        {
+            saveData = JsonUtility.FromJson<SaveData>(json);
+            return saveData != null
+                && saveData.Version == SaveData.CurrentVersion
+                && saveData.SlotNumber == expectedSlotNumber
+                && !string.IsNullOrEmpty(saveData.CreatedAtUtc)
+                && !string.IsNullOrEmpty(saveData.UpdatedAtUtc);
+        }
+        catch (ArgumentException)
+        {
+            saveData = null;
+            return false;
+        }
+    }
+
+    private static string GetSlotFileName(int slotNumber)
+    {
+        return $"slot_{slotNumber}.json";
     }
 }
-
-// [Serializable]
-// public sealed class GameSaveData
-// {
-//     [SerializeField] private InventorySaveData inventory; // 背包存档数据。
-
-//     public InventorySaveData Inventory => inventory;
-
-//     public GameSaveData()
-//     {
-//     }
-
-//     public GameSaveData(InventorySaveData inventory)
-//     {
-//         this.inventory = inventory;
-//     }
-// }

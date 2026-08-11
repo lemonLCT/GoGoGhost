@@ -22,23 +22,47 @@ public class EnemySpawner : MonoBehaviour
 
     private readonly List<EnemyBase> currentWaveEnemies = new List<EnemyBase>();
     private Coroutine spawnRoutine;
+    private int currentWave;
 
-    // 事件：当所有波次的敌人都被消灭后触发，通知其他系统可以进行下一步操作。
+    public event System.Action<int> WaveCompleted;
     public event System.Action AllWavesCompleted;
-    private bool allWavesCompletedRaised;       // 保证事件每局只广播一次
+    private bool allWavesCompletedRaised;
 
-    private void Start()
+    public int CurrentWave => currentWave;
+    public int TotalWaves => totalWaves;
+
+    public void BeginRun(int startingWave)
     {
-        allWavesCompletedRaised = false;    // 重置事件触发标志，确保每局游戏只触发一次 AllWavesCompleted 事件。
+        if (spawnRoutine != null)
+        {
+            StopCoroutine(spawnRoutine);
+        }
 
+        currentWave = Mathf.Clamp(startingWave, 1, totalWaves);
+        allWavesCompletedRaised = false;
+        PrewarmPool();
+        spawnRoutine = StartCoroutine(SpawnWaveRoutine(false));
+    }
+
+    public void BeginNextWave()
+    {
+        if (spawnRoutine != null || currentWave >= totalWaves)
+        {
+            return;
+        }
+
+        currentWave++;
+        spawnRoutine = StartCoroutine(SpawnWaveRoutine(true));
+    }
+
+    private void PrewarmPool()
+    {
         if (enemyPrefab != null)
         {
             Transform spawnPoint = GetRandomSpawnPoint();
             Vector3 prewarmPosition = GetNavMeshSpawnPosition(spawnPoint);
             ObjectPoolManager.Instance.Prewarm(enemyPrefab.gameObject, enemiesPerWave, prewarmPosition, spawnPoint.rotation);
         }
-
-        spawnRoutine = StartCoroutine(SpawnWavesRoutine());
     }
 
     private void OnDisable()
@@ -62,38 +86,31 @@ public class EnemySpawner : MonoBehaviour
         experiencePerEnemy = Mathf.Max(0f, experiencePerEnemy);
     }
 
-    private IEnumerator SpawnWavesRoutine()
+    private IEnumerator SpawnWaveRoutine(bool waitForDelay)
     {
         if (enemyPrefab == null)
         {
             Debug.LogWarning($"{name} cannot spawn enemies because enemyPrefab is not assigned.", this);
+            spawnRoutine = null;
             yield break;
         }
 
-        // while (true)
-        // {
-        //     SpawnWave();
-
-        //     yield return new WaitUntil(IsCurrentWaveFinished);
-
-        //     if (nextWaveDelay > 0f)
-        //     {
-        //         yield return new WaitForSeconds(nextWaveDelay);
-        //     }
-        // }
-        // 改为按总波数生成敌人，并在完成所有波次后触发 AllWavesCompleted 事件。
-        for (int wave = 1; wave <= totalWaves; wave++)
+        if (waitForDelay && nextWaveDelay > 0f)
         {
-            SpawnWave();
-
-            yield return new WaitUntil(IsCurrentWaveFinished);
-
-            if (wave < totalWaves && nextWaveDelay > 0f)
-            {
-                yield return new WaitForSeconds(nextWaveDelay);
-            }
+            yield return new WaitForSeconds(nextWaveDelay);
         }
-        CompleteAllWaves();
+
+        SpawnWave();
+        yield return new WaitUntil(IsCurrentWaveFinished);
+
+        int completedWave = currentWave;
+        spawnRoutine = null;
+        WaveCompleted?.Invoke(completedWave);
+
+        if (completedWave >= totalWaves)
+        {
+            CompleteAllWaves();
+        }
     }
     private void CompleteAllWaves()
     {

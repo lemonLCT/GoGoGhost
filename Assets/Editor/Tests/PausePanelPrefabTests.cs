@@ -54,6 +54,23 @@ public class PausePanelPrefabTests
             continueButton,
             Is.Not.Null,
             "PausePanel 的 Continue Button 引用尚未绑定。");
+
+        FieldInfo settingsButtonField = pausePanelType.GetField(
+            "settingsButton",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
+        Assert.That(
+            settingsButtonField,
+            Is.Not.Null,
+            "PausePanel 中缺少 settingsButton 字段。");
+
+        Button settingsButton =
+            settingsButtonField.GetValue(pausePanel) as Button;
+
+        Assert.That(
+            settingsButton,
+            Is.Not.Null,
+            "PausePanel 的 Settings Button 引用尚未绑定。");
     }
 
     private static Type ResolveComponentType(string typeName)

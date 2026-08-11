@@ -47,18 +47,24 @@ public class ItemDatabase : ScriptableObject
 
     public ItemsBase GetItem(string id)
     {
-        if (itemDict == null)
-        {
-            BuildDictionary();
-        }
-
-        if (itemDict.TryGetValue(id, out ItemsBase item))
+        ItemsBase item = GetItemOrDefault(id);
+        if (item != null)
         {
             return item;
         }
 
         Debug.LogError($"ItemDatabase 找不到物品 ID：{id}");
         return null;
+    }
+
+    public ItemsBase GetItemOrDefault(string id)
+    {
+        if (itemDict == null)
+        {
+            BuildDictionary();
+        }
+
+        return itemDict.TryGetValue(id, out ItemsBase item) ? item : null;
     }
 
     public T GetItem<T>(string id) where T : ItemsBase

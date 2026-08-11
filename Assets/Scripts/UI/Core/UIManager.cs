@@ -69,11 +69,16 @@ public sealed class UIManager : MonoBehaviour
     public BasePanel OpenPanel(string panelName)
     {
 
-        if (panelDict.TryGetValue(panelName, out BasePanel cachedPanel) && cachedPanel != null)
+        if (panelDict.TryGetValue(panelName, out BasePanel cachedPanel))
         {
-            Debug.Log($"{panelName} 界面已打开", this);
-            cachedPanel.OpenPanel(panelName);
-            return cachedPanel;
+            if (cachedPanel != null)
+            {
+                Debug.Log($"{panelName} 界面已打开", this);
+                cachedPanel.OpenPanel(panelName);
+                return cachedPanel;
+            }
+
+            panelDict.Remove(panelName);
         }
 
         if (!panelPathDict.TryGetValue(panelName, out string path))
@@ -142,7 +147,9 @@ public sealed class UIManager : MonoBehaviour
             { UIConst.PausePanel, "Pause/PausePanel" },
             { UIConst.PowerUpgradePanel, "PowerUpgrade/PowerUpgradePanel" },
             { UIConst.DefeatPanel, "GameResult/DefeatPanel" },
-            { UIConst.VictoryPanel, "GameResult/VictoryPanel" }
+            { UIConst.VictoryPanel, "GameResult/VictoryPanel" },
+            { UIConst.SettingsPanel, "Settings/SettingsPanel" },
+            { UIConst.SaveSlotPanel, "SaveSlot/SaveSlotPanel" }
         };
         ConfigureCanvasRoot(UIRoot);
         Debug.Log("UIManager initialized.");

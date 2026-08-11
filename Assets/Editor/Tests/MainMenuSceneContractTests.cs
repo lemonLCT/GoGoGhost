@@ -54,11 +54,11 @@ public class MainMenuSceneContractTests
                 Is.Not.Null);
 
             Assert.That(
-                canvas.transform.Find("Content/GameTitle"),
+                canvas.transform.Find("Content/StartButton"),
                 Is.Not.Null);
 
             Assert.That(
-                canvas.transform.Find("Content/StartButton"),
+                canvas.transform.Find("Content/SettingsButton"),
                 Is.Not.Null);
 
             Transform fadeOverlay =
@@ -81,6 +81,10 @@ public class MainMenuSceneContractTests
             AssertObjectReference(
                 serializedController,
                 "startButton");
+
+            AssertObjectReference(
+                serializedController,
+                "settingsButton");
 
             AssertObjectReference(
                 serializedController,

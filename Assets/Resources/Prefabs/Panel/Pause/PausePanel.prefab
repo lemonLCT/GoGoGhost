@@ -420,7 +420,7 @@ GameObject:
   - component: {fileID: 7489118954076987472}
   - component: {fileID: 2448320222009543841}
   m_Layer: 5
-  m_Name: BackToMainMenu
+  m_Name: SaveAndReturnButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1172,7 +1172,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u4E3B\u83DC\u5355"
+  m_text: "\u4FDD\u5B58\u5E76\u8FD4\u56DE"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 981a994bc79842e47bda74eb30f5d40d, type: 2}
   m_sharedMaterial: {fileID: 8062083336252922085, guid: 981a994bc79842e47bda74eb30f5d40d, type: 2}
@@ -1417,6 +1417,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PausePanel
   isRemove: 0
   continueButton: {fileID: 4911279483506223468}
+  settingsButton: {fileID: 8348917373461566604}
+  saveAndReturnButton: {fileID: 2448320222009543841}
 --- !u!1 &5749132883108608956
 GameObject:
   m_ObjectHideFlags: 0

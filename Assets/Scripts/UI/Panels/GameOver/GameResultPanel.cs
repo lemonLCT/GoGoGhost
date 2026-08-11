@@ -34,8 +34,10 @@ public class  GameResultPanel: BasePanel
         CloseCurrentPanel();
 
         GameRoot.Instance.Game.BeginLoading();
-
+        // 重新加载场景
         SceneManager.LoadScene(GameplaySceneName);
+        // 背包重新加载
+        
     }
 
     private void OnMainMenuButtonClicked()

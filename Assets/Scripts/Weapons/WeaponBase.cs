@@ -90,6 +90,18 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         OnAmmoChanged(AmmoPercent);
     }
 
+    public void RestoreAmmo(int ammo)
+    {
+        StopFire();
+        IsReloading = false;
+        reloadCompleteTime = 0f;
+        hasConfiguredAmmoStats = true;
+        currentAmmo = HasInfiniteAmmo
+            ? maxAmmo
+            : Mathf.Clamp(ammo, 0, maxAmmo);
+        OnAmmoChanged(AmmoPercent);
+    }
+
     protected void SetWeaponInfo(WeaponInfo info)
     {
         weaponInfo = info;
