@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class SettingsPanel : BasePanel
@@ -14,6 +16,8 @@ public class SettingsPanel : BasePanel
 
     private SettingsManager settingsManager;
 
+    public event Action Closed;
+
     private void OnEnable()
     {
         applyButton.onClick.AddListener(HandleApplyButtonClicked);
@@ -24,6 +28,15 @@ public class SettingsPanel : BasePanel
     {
         applyButton.onClick.RemoveListener(HandleApplyButtonClicked);
         cancelButton.onClick.RemoveListener(HandleCancelButtonClicked);
+    }
+
+    private void Update()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            CloseSettingsPanel();
+        }
     }
 
     public override void OpenPanel(string panelName)
@@ -43,11 +56,17 @@ public class SettingsPanel : BasePanel
             mouseSensitivitySlider.value,
             invertYToggle.isOn);
 
-        GameRoot.Instance.UI.ClosePanel(UIConst.SettingsPanel);
+        CloseSettingsPanel();
     }
 
     private void HandleCancelButtonClicked()
     {
+        CloseSettingsPanel();
+    }
+
+    private void CloseSettingsPanel()
+    {
         GameRoot.Instance.UI.ClosePanel(UIConst.SettingsPanel);
+        Closed?.Invoke();
     }
 }

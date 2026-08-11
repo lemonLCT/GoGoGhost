@@ -9,6 +9,8 @@ public class PausePanel : BasePanel
     [SerializeField] private Button settingsButton;
     [SerializeField] private Button saveAndReturnButton;
 
+    private SettingsPanel settingsPanel;
+
     private void OnEnable()
     {
         continueButton.onClick.AddListener(OnContinueButtonClicked);
@@ -22,6 +24,12 @@ public class PausePanel : BasePanel
         continueButton.onClick.RemoveListener(OnContinueButtonClicked);
         settingsButton.onClick.RemoveListener(OnSettingsButtonClicked);
         saveAndReturnButton.onClick.RemoveListener(OnSaveAndReturnButtonClicked);
+
+        if (settingsPanel != null)
+        {
+            settingsPanel.Closed -= HandleSettingsPanelClosed;
+            settingsPanel = null;
+        }
     }
     private void OnContinueButtonClicked()
     {
@@ -31,7 +39,23 @@ public class PausePanel : BasePanel
     // 处理设置按钮点击事件
     private void OnSettingsButtonClicked()
     {
-        GameRoot.Instance.UI.OpenPanel(UIConst.SettingsPanel);
+        SetInteractionEnabled(false);
+        settingsPanel = (SettingsPanel)GameRoot.Instance.UI.OpenPanel(UIConst.SettingsPanel);
+        settingsPanel.Closed += HandleSettingsPanelClosed;
+    }
+
+    private void HandleSettingsPanelClosed()
+    {
+        settingsPanel.Closed -= HandleSettingsPanelClosed;
+        settingsPanel = null;
+        SetInteractionEnabled(true);
+    }
+
+    private void SetInteractionEnabled(bool isEnabled)
+    {
+        continueButton.interactable = isEnabled;
+        settingsButton.interactable = isEnabled;
+        saveAndReturnButton.interactable = isEnabled;
     }
 
     private void OnSaveAndReturnButtonClicked()

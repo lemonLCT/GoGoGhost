@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
@@ -88,6 +89,125 @@ public sealed class SettingsUiContractTests
 
         Assert.That(settingsPanelKey, Is.Not.Null, "UIConst.SettingsPanel 尚未声明。");
         Assert.That(settingsPanelKey.GetRawConstantValue(), Is.EqualTo("SettingsPanel"));
+    }
+
+    [Test]
+    public void SettingsPanel_DeclaresModalCloseContract()
+    {
+        Type panelType = RequireType("SettingsPanel");
+
+        EventInfo closedEvent = panelType.GetEvent(
+            "Closed",
+            BindingFlags.Instance | BindingFlags.Public);
+        MethodInfo update = panelType.GetMethod(
+            "Update",
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+        MethodInfo closeSettingsPanel = panelType.GetMethod(
+            "CloseSettingsPanel",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
+        Assert.That(closedEvent, Is.Not.Null, "SettingsPanel 必须在关闭时通知来源面板。");
+        Assert.That(closedEvent.EventHandlerType, Is.EqualTo(typeof(Action)));
+        Assert.That(update, Is.Not.Null, "SettingsPanel 必须自行处理 Esc。");
+        Assert.That(closeSettingsPanel, Is.Not.Null, "应用、取消和 Esc 必须共用同一关闭入口。");
+    }
+
+    [Test]
+    public void ModalInputBoundary_TracksCloseFrameAndBlocksPauseToggle()
+    {
+        Type uiManagerType = RequireType("UIManager");
+        Type pauseMenuControllerType = RequireType("PauseMenuController");
+        Type playerPanelType = RequireType("PlayerPanel");
+
+        MethodInfo isPanelOpen = uiManagerType.GetMethod(
+            "IsPanelOpen",
+            BindingFlags.Instance | BindingFlags.Public);
+        MethodInfo wasPanelClosedThisFrame = uiManagerType.GetMethod(
+            "WasPanelClosedThisFrame",
+            BindingFlags.Instance | BindingFlags.Public);
+        MethodInfo isSettingsInputCaptured = pauseMenuControllerType.GetMethod(
+            "IsSettingsInputCaptured",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
+        Assert.That(isPanelOpen, Is.Not.Null, "UIManager 必须能判断设置面板是否正在显示。");
+        Assert.That(wasPanelClosedThisFrame, Is.Not.Null, "UIManager 必须记录面板关闭帧，避免 Esc 穿透。");
+        Assert.That(isSettingsInputCaptured, Is.Not.Null, "PauseMenuController 必须让设置面板优先处理 Esc。");
+
+        GameObject canvasObject = new GameObject(
+            "SettingsUiTest_Canvas",
+            typeof(RectTransform),
+            typeof(Canvas),
+            typeof(CanvasScaler),
+            typeof(GraphicRaycaster));
+        GameObject managerObject = new GameObject("SettingsUiTest_UIManager");
+        Component uiManager = managerObject.AddComponent(uiManagerType);
+        FieldInfo uiRootField = uiManagerType.GetField(
+            "uiRoot",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        uiRootField.SetValue(uiManager, canvasObject.transform);
+        uiManagerType.GetMethod("Init", BindingFlags.Instance | BindingFlags.Public)
+            .Invoke(uiManager, null);
+
+        GameObject settingsObject = new GameObject("SettingsUiTest_SettingsPanelProxy");
+        Component settingsPanelProxy = settingsObject.AddComponent(playerPanelType);
+        IDictionary panels = (IDictionary)uiManagerType.GetField(
+                "panelDict",
+                BindingFlags.Instance | BindingFlags.NonPublic)
+            .GetValue(uiManager);
+        panels.Add("SettingsPanel", settingsPanelProxy);
+
+        GameObject controllerObject = new GameObject("SettingsUiTest_PauseMenuController");
+        controllerObject.SetActive(false);
+        Component pauseMenuController = controllerObject.AddComponent(pauseMenuControllerType);
+        pauseMenuControllerType.GetField(
+                "uiManager",
+                BindingFlags.Instance | BindingFlags.NonPublic)
+            .SetValue(pauseMenuController, uiManager);
+
+        Assert.That(isPanelOpen.Invoke(uiManager, new object[] { "SettingsPanel" }), Is.True);
+        Assert.That(wasPanelClosedThisFrame.Invoke(uiManager, new object[] { "SettingsPanel" }), Is.False);
+        Assert.That(isSettingsInputCaptured.Invoke(pauseMenuController, null), Is.True);
+
+        bool closeSucceeded = (bool)uiManagerType.GetMethod(
+                "ClosePanel",
+                BindingFlags.Instance | BindingFlags.Public)
+            .Invoke(uiManager, new object[] { "SettingsPanel" });
+
+        Assert.That(closeSucceeded, Is.True);
+        Assert.That(isPanelOpen.Invoke(uiManager, new object[] { "SettingsPanel" }), Is.False);
+        Assert.That(wasPanelClosedThisFrame.Invoke(uiManager, new object[] { "SettingsPanel" }), Is.True);
+        Assert.That(isSettingsInputCaptured.Invoke(pauseMenuController, null), Is.True);
+    }
+
+    [Test]
+    public void PausePanel_CanDisableAndRestoreUnderlyingActions()
+    {
+        Type pausePanelType = RequireType("PausePanel");
+        GameObject prefab = Resources.Load<GameObject>("Prefabs/Panel/Pause/PausePanel");
+        Assert.That(prefab, Is.Not.Null);
+
+        GameObject instance = UnityEngine.Object.Instantiate(prefab);
+        instance.name = "SettingsUiTest_PausePanel";
+        Component pausePanel = instance.GetComponent(pausePanelType);
+        MethodInfo setInteractionEnabled = pausePanelType.GetMethod(
+            "SetInteractionEnabled",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+
+        Assert.That(setInteractionEnabled, Is.Not.Null, "设置面板打开时必须锁定暂停页的全部操作。");
+
+        Button continueButton = ReadPrivateField<Button>(pausePanel, "continueButton");
+        Button settingsButton = ReadPrivateField<Button>(pausePanel, "settingsButton");
+        Button saveAndReturnButton = ReadPrivateField<Button>(pausePanel, "saveAndReturnButton");
+
+        setInteractionEnabled.Invoke(pausePanel, new object[] { false });
+        Assert.That(continueButton.interactable, Is.False);
+        Assert.That(settingsButton.interactable, Is.False);
+        Assert.That(saveAndReturnButton.interactable, Is.False);
+
+        setInteractionEnabled.Invoke(pausePanel, new object[] { true });
+        Assert.That(continueButton.interactable, Is.True);
+        Assert.That(settingsButton.interactable, Is.True);
+        Assert.That(saveAndReturnButton.interactable, Is.True);
     }
 
     [Test]
@@ -215,6 +335,17 @@ public sealed class SettingsUiContractTests
             BindingFlags.Instance | BindingFlags.Public);
         Assert.That(property, Is.Not.Null);
         return (T)property.GetValue(component);
+    }
+
+    private static T ReadPrivateField<T>(Component component, string fieldName) where T : class
+    {
+        FieldInfo field = component.GetType().GetField(
+            fieldName,
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.That(field, Is.Not.Null);
+        T value = field.GetValue(component) as T;
+        Assert.That(value, Is.Not.Null, $"{fieldName} 尚未在 Inspector 中绑定。");
+        return value;
     }
 
     private static void AssertPublicInit(Type consumerType, Type settingsManagerType)

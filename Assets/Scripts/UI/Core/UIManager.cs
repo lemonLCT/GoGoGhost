@@ -12,6 +12,7 @@ public sealed class UIManager : MonoBehaviour
     private Dictionary<string, string> panelPathDict;
     private Dictionary<string, GameObject> prefabDict;
     private Dictionary<string, BasePanel> panelDict;
+    private Dictionary<string, int> panelClosedFrameDict;
     // private bool initialized;
 
     // public static UIManager Instance
@@ -115,6 +116,19 @@ public sealed class UIManager : MonoBehaviour
         return panel;
     }
 
+    public bool IsPanelOpen(string panelName)
+    {
+        return panelDict.TryGetValue(panelName, out BasePanel panel)
+            && panel != null
+            && panel.gameObject.activeInHierarchy;
+    }
+
+    public bool WasPanelClosedThisFrame(string panelName)
+    {
+        return panelClosedFrameDict.TryGetValue(panelName, out int closedFrame)
+            && closedFrame == Time.frameCount;
+    }
+
     public bool ClosePanel(string panelName)
     {
 
@@ -126,6 +140,7 @@ public sealed class UIManager : MonoBehaviour
         }
 
         panel.ClosePanel(panelName);
+        panelClosedFrameDict[panelName] = Time.frameCount;
 
         if (panel.IsRemove)
         {
@@ -139,6 +154,7 @@ public sealed class UIManager : MonoBehaviour
     {
         prefabDict = new Dictionary<string, GameObject>();
         panelDict = new Dictionary<string, BasePanel>();
+        panelClosedFrameDict = new Dictionary<string, int>();
 
         panelPathDict = new Dictionary<string, string>()
         {

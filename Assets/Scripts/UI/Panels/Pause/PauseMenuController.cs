@@ -37,7 +37,20 @@ public class PauseMenuController : MonoBehaviour
         {
             return;
         }
+
+        if (IsSettingsInputCaptured())
+        {
+            return;
+        }
+
         TogglePause();
+    }
+
+    private bool IsSettingsInputCaptured()
+    {
+        // 设置面板关闭的同一帧仍由它持有 Esc，避免暂停控制器继续恢复游戏。
+        return uiManager.IsPanelOpen(UIConst.SettingsPanel)
+            || uiManager.WasPanelClosedThisFrame(UIConst.SettingsPanel);
     }
 
     // 暂不处理处于什么状态。暂停逻辑：只要按ecs就会改变暂停状态
