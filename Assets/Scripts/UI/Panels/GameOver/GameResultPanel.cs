@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 public class  GameResultPanel: BasePanel
 {
-    private const string GameplaySceneName = "TestScene";
+    private const string GameplaySceneName = "Scene_Demo";
     private const string MainMenuSceneName = "MainMenuScene";
 
     [Header("按钮引用")]

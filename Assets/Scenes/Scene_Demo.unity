@@ -615873,12 +615873,12 @@ MonoBehaviour:
   - {fileID: 936520448}
   - {fileID: 185701784}
   enemiesPerWave: 10
-  nextWaveDelay: 20
+  nextWaveDelay: 10
   spawnScatterRadius: 2
   navMeshSampleDistance: 20
   navMeshSampleAttempts: 12
-  totalWaves: 3
-  experiencePerEnemy: 20
+  totalWaves: 2
+  experiencePerEnemy: 5
 --- !u!4 &1314197687
 Transform:
   m_ObjectHideFlags: 0
