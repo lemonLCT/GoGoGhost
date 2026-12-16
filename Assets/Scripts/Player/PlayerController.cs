@@ -1,15 +1,29 @@
 using UnityEngine;
+using UnityEngine.Serialization;
+using System;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour, IDamageable
 {
     [Header("Health")]
-    [SerializeField, Min(1f)] private float maxHealth = 100f;
+    [SerializeField, FormerlySerializedAs("maxHealth"), Min(1f)] private float baseMaxHealth = 100f;
+    [SerializeField, Min(0f)] private float bonusMaxHealth;
     [SerializeField, Min(0f)] private float currentHealth = 100f;
 
+    [Header("Defense")]
+    [SerializeField, Min(0f)] private float baseArmor = 30f;
+    [SerializeField, Min(0f)] private float bonusArmor;
+    [SerializeField, Min(0f)] private float baseMagicResist = 30f;
+    [SerializeField, Min(0f)] private float bonusMagicResist;
+
+    [Header("局内强化倍率")]
+    [SerializeField, Min(0f)] private float outgoingDamageMultiplier = 1f;
+    [SerializeField, Min(0f)] private float weaponFireRateMultiplier = 1f;
+    [SerializeField, Min(0f)] private float moveSpeedMultiplier = 1f;
+
     [Header("Movement")]
-    [SerializeField] private float moveSpeed = 5f;
-    [SerializeField] private float sprintSpeed = 8f;
+    [SerializeField, FormerlySerializedAs("moveSpeed"), Min(0f)] private float baseMoveSpeed = 5f;
+    [SerializeField, FormerlySerializedAs("sprintSpeed"), Min(0f)] private float baseSprintSpeed = 8f;
     [SerializeField] private Transform cameraTransform;
 
     [Header("Jump And Gravity")]
@@ -38,6 +52,9 @@ public class PlayerController : MonoBehaviour, IDamageable
     [Header("Debug")]
     [SerializeField] private float groundDebugInterval = 0.25f;
 
+    
+
+
     private CharacterController characterController;
     private Vector3 verticalVelocity;
     private Vector3 externalImpulseVelocity;
@@ -51,23 +68,46 @@ public class PlayerController : MonoBehaviour, IDamageable
     private float currentGravityMultiplier = 1f;
     private float targetUpwardLiftSpeed;
     private float currentUpwardLiftSpeed;
+    private Camera cachedMainCamera;
+
+
+    // 事件
+    public event Action<PlayerController> Died; // 人物血量归零
 
     public Vector3 CenterPosition => characterController != null ? characterController.bounds.center : transform.position;
     public bool IsAlive => currentHealth > 0f;
     public float CurrentHealth => currentHealth;
-    public float MaxHealth => maxHealth;
+    public float MaxHealth => baseMaxHealth + bonusMaxHealth;
+    public float Armor => baseArmor + bonusArmor;
+    public float MagicResist => baseMagicResist + bonusMagicResist;
+    public float OutgoingDamageMultiplier => outgoingDamageMultiplier;
+    public float WeaponFireRateMultiplier => weaponFireRateMultiplier;
+    public float MoveSpeedMultiplier => moveSpeedMultiplier;
+
+    
+
 
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
-        currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);
+        currentHealth = Mathf.Clamp(currentHealth, 0f, MaxHealth);
         isGrounded = characterController.isGrounded;
     }
 
     private void OnValidate()
     {
-        maxHealth = Mathf.Max(1f, maxHealth);
-        currentHealth = Mathf.Clamp(currentHealth, 0f, maxHealth);
+        baseMaxHealth = Mathf.Max(1f, baseMaxHealth);
+        bonusMaxHealth = Mathf.Max(0f, bonusMaxHealth);
+        currentHealth = Mathf.Clamp(currentHealth, 0f, MaxHealth);
+        baseArmor = Mathf.Max(0f, baseArmor);
+        bonusArmor = Mathf.Max(0f, bonusArmor);
+        baseMagicResist = Mathf.Max(0f, baseMagicResist);
+        bonusMagicResist = Mathf.Max(0f, bonusMagicResist);
+        outgoingDamageMultiplier = Mathf.Max(0f, outgoingDamageMultiplier);
+        weaponFireRateMultiplier = Mathf.Max(0f, weaponFireRateMultiplier);
+        moveSpeedMultiplier = Mathf.Max(0f, moveSpeedMultiplier);
+        baseMoveSpeed = Mathf.Max(0f, baseMoveSpeed);
+        baseSprintSpeed = Mathf.Max(0f, baseSprintSpeed);
         upwardImpulseGravityMultiplier = Mathf.Clamp01(upwardImpulseGravityMultiplier);
         upwardImpulseGravityRecoverySpeed = Mathf.Max(0f, upwardImpulseGravityRecoverySpeed);
         upwardImpulseThreshold = Mathf.Max(0f, upwardImpulseThreshold);
@@ -100,40 +140,108 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     public void AddExternalImpulse(Vector3 impulse)
     {
-        // Horizontal external impulse is temporarily disabled.
-        Vector3 directImpulse = Vector3.zero;
-
-        if (impulse.y <= upwardImpulseThreshold)
-        {
-            directImpulse.y = impulse.y;
-        }
-
-        externalImpulseVelocity += directImpulse;
-
-        if (impulse.y > upwardImpulseThreshold)
-        {
-            float addedLiftSpeed = impulse.y * upwardLiftImpulseToSpeed;
-            targetUpwardLiftSpeed = Mathf.Min(maxUpwardLiftSpeed, targetUpwardLiftSpeed + addedLiftSpeed);
-            currentGravityMultiplier = upwardImpulseGravityMultiplier;
-
-            if (verticalVelocity.y < 0f)
-            {
-                verticalVelocity.y = 0f;
-            }
-
-            isGrounded = false;
-            raycastGrounded = false;
-        }
+        externalImpulseVelocity += impulse;
     }
 
     public void TakeDamage(float damage)
+    {
+        TakeDamage(new DamageInfo(damage, null));
+    }
+
+    public void TakeDamage(DamageInfo damageInfo)
+    {
+        TakeDamage(damageInfo.Amount, PowerDamageType.Physical);
+    }
+
+    public void TakeDamage(float damage, PowerDamageType damageType)
     {
         if (!IsAlive || damage <= 0f)
         {
             return;
         }
 
-        currentHealth = Mathf.Max(0f, currentHealth - damage);
+        float effectiveDamage = CalculateDamageAfterResistance(damage, damageType);
+        currentHealth = Mathf.Max(0f, currentHealth - effectiveDamage);
+        // 造成伤害后判定死亡，则触发死亡事件
+        if (!IsAlive)
+        {
+            Died?.Invoke(this);
+        }
+    }
+
+    public bool RestoreHealth(float amount)
+    {
+        if (!IsAlive || amount <= 0f || currentHealth >= MaxHealth)
+        {
+            return false;
+        }
+
+        currentHealth = Mathf.Min(MaxHealth, currentHealth + amount);
+        return true;
+    }
+
+    public void AddMaxHealth(float amount, bool healAddedHealth)
+    {
+        if (amount <= 0f)
+        {
+            return;
+        }
+
+        bonusMaxHealth += amount;
+        if (healAddedHealth)
+        {
+            currentHealth = Mathf.Min(MaxHealth, currentHealth + amount);
+        }
+    }
+
+    public void AddOutgoingDamageMultiplier(float additiveMultiplier)
+    {
+        outgoingDamageMultiplier = Mathf.Max(0f, outgoingDamageMultiplier + additiveMultiplier);
+    }
+
+    public void AddArmor(float amount)
+    {
+        bonusArmor = Mathf.Max(0f, bonusArmor + amount);
+    }
+
+    public void AddMagicResist(float amount)
+    {
+        bonusMagicResist = Mathf.Max(0f, bonusMagicResist + amount);
+    }
+
+    public void AddWeaponFireRateMultiplier(float additiveMultiplier)
+    {
+        weaponFireRateMultiplier = Mathf.Max(0f, weaponFireRateMultiplier + additiveMultiplier);
+    }
+
+    public void AddMoveSpeedMultiplier(float additiveMultiplier)
+    {
+        moveSpeedMultiplier = Mathf.Max(0f, moveSpeedMultiplier + additiveMultiplier);
+    }
+
+    public PlayerSaveData CaptureSaveData()
+    {
+        return new PlayerSaveData(currentHealth);
+    }
+
+    public void RestoreSaveData(PlayerSaveData data)
+    {
+        currentHealth = Mathf.Clamp(data.CurrentHealth, 0f, MaxHealth);
+    }
+
+    public void ResetRunStats()
+    {
+        bonusMaxHealth = 0f;
+        bonusArmor = 0f;
+        bonusMagicResist = 0f;
+        outgoingDamageMultiplier = 1f;
+        weaponFireRateMultiplier = 1f;
+        moveSpeedMultiplier = 1f;
+        currentHealth = baseMaxHealth;
+        verticalVelocity = Vector3.zero;
+        externalImpulseVelocity = Vector3.zero;
+        targetUpwardLiftSpeed = 0f;
+        currentUpwardLiftSpeed = 0f;
     }
 
     private void Move()
@@ -148,7 +256,7 @@ public class PlayerController : MonoBehaviour, IDamageable
         }
 
         bool isSprinting = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-        float currentSpeed = isSprinting ? sprintSpeed : moveSpeed;
+        float currentSpeed = (isSprinting ? baseSprintSpeed : baseMoveSpeed) * moveSpeedMultiplier;
         Transform movementReference = GetMovementReference();
         Vector3 cameraForward = movementReference.forward;
         Vector3 cameraRight = movementReference.right;
@@ -175,6 +283,28 @@ public class PlayerController : MonoBehaviour, IDamageable
         DecayExternalImpulse();
 
         DebugGroundState(collisionFlags);
+    }
+
+    private float CalculateDamageAfterResistance(float damage, PowerDamageType damageType)
+    {
+        switch (damageType)
+        {
+            case PowerDamageType.Physical:
+                return damage * GetResistanceDamageMultiplier(Armor);
+            case PowerDamageType.Magic:
+                return damage * GetResistanceDamageMultiplier(MagicResist);
+            case PowerDamageType.True:
+                return damage;
+            default:
+                return damage;
+        }
+    }
+
+    private static float GetResistanceDamageMultiplier(float resistance)
+    {
+        return resistance >= 0f
+            ? 100f / (100f + resistance)
+            : 2f - 100f / (100f - resistance);
     }
 
     private void DecayExternalImpulse()
@@ -216,13 +346,23 @@ public class PlayerController : MonoBehaviour, IDamageable
             return cameraTransform;
         }
 
-        Camera mainCamera = Camera.main;
+        Camera mainCamera = GetMainCamera();
         if (mainCamera != null)
         {
             return mainCamera.transform;
         }
 
         return transform;
+    }
+
+    private Camera GetMainCamera()
+    {
+        if (cachedMainCamera == null || !cachedMainCamera.isActiveAndEnabled)
+        {
+            cachedMainCamera = Camera.main;
+        }
+
+        return cachedMainCamera;
     }
 
     private void FaceCameraDirectionOnPlane()

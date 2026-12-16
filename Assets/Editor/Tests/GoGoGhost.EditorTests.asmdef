@@ -1,0 +1,9 @@
+{
+  "name": "GoGoGhost.EditorTests",
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

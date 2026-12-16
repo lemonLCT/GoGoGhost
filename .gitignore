@@ -16,6 +16,9 @@
 /[Uu]ser[Ss]ettings/
 *.log
 
+# test sence ignore
+TestSence.*
+TestSence/
 
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be commited to version control.
 *.blend1
@@ -137,10 +140,7 @@ InitTestScene*.unity*
 /[Aa]ssets/[Ss]ceneDependencyCache*
 
 # AI
-# Cursor
-.cursor/
-.cursorignore
-.cursorrules
+
 
 # Windsurf
 .windsurf/
@@ -157,22 +157,22 @@ InitTestScene*.unity*
 .aider.tags.cache.v3/
 
 # Claude Code / Claude assistant
-.claude/
-CLAUDE.md
-.claude.json
+# .claude/
+# CLAUDE.md
+# .claude.json
 
 # Claude Code 
-/[Aa]ssets/**/README.md
-/[Aa]ssets/**/README.md.meta
+# /[Aa]ssets/**/README.md
+# /[Aa]ssets/**/README.md.meta
 
 # Gemini CLI / assistant context
-GEMINI.md
-.gemini/
+# GEMINI.md
+# .gemini/
 
 # OpenAI / ChatGPT / Codex local files
-.openai/
-.codex/
-AGENTS.md
+# .openai/
+# .codex/
+# AGENTS.md
 
 # Codeium / Tabnine / other AI assistant caches
 .codeium/

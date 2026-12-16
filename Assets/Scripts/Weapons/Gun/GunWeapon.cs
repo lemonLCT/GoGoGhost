@@ -1,0 +1,254 @@
+using UnityEngine;
+
+[RequireComponent(typeof(WeaponCardSlots))]
+public class GunWeapon : WeaponBase
+{
+    private const string HandGunWeaponInfoResourcePath = "GameData/Items/Weapon/HandGun";
+    private const string AutomaticRifleWeaponInfoResourcePath = "GameData/Items/Weapon/AutomaticRifle";
+    private const float DefaultDamage = 30f;
+    private const float DefaultProjectileSpeed = 40f;
+    private const float DefaultProjectileLifetime = 3f;
+    private const float DefaultShotsPerSecond = 4f;
+    private const int DefaultAmmoCapacity = 12;
+    private const int DefaultAmmoPerShot = 1;
+    private const float DefaultReloadDuration = 1f;
+    private const float DefaultRecoilImpulse = 1f;
+    private const int DefaultProjectileCount = 1;
+    private const int DefaultPiercingCount = 1;
+    private const float DefaultExplosionRadius = 4f;
+
+    [Header("枪械")]
+    [SerializeField, Min(0f)] private float damage = DefaultDamage;                  // 单个投射物的基础伤害。
+    [SerializeField, Min(0.01f)] private float projectileSpeed = DefaultProjectileSpeed; // 投射物飞行速度。
+    [SerializeField, Min(0.01f)] private float projectileLifetime = DefaultProjectileLifetime; // 投射物自动回收前的存活时间。
+    [SerializeField, Min(1)] private int projectileCount = DefaultProjectileCount;   // 单次开火发射的投射物数量。
+    [SerializeField, Min(0f)] private float horizontalSpreadAngle = 8f;              // 多投射物时相邻投射物的水平夹角。
+    [SerializeField, Min(0f)] private float recoilImpulse = DefaultRecoilImpulse;    // 开火时施加给玩家的后坐力冲量。
+    [SerializeField, Min(0f)] private float explosionRadius = DefaultExplosionRadius; // 火箭弹范围伤害半径。
+    [SerializeField] private Projectile projectilePrefab;                            // 子弹或火箭弹预制体。
+    [SerializeField] private Transform firePoint;                                    // 投射物发射位置，未设置时使用武器自身。
+    [SerializeField] private LayerMask hitLayers = Physics.DefaultRaycastLayers;     // 瞄准射线和投射物命中的目标层。
+    [SerializeField] private Camera aimCamera;                                       // 屏幕中心瞄准相机，未设置时使用 Camera.main。
+
+    private WeaponCardSlots cardSlots;
+
+    protected override void Awake()
+    {
+        AssignDefaultWeaponInfo();
+        ResolveCardSlots();
+        ApplyGunStats();
+        base.Awake();
+    }
+
+    private void OnEnable()
+    {
+        ResolveCardSlots();
+        cardSlots.CardsChanged += HandleCardsChanged;
+    }
+
+    private void OnDisable()
+    {
+        if (cardSlots != null)
+        {
+            cardSlots.CardsChanged -= HandleCardsChanged;
+        }
+    }
+
+    private void Reset()
+    {
+        AssignDefaultWeaponInfo();
+        ResolveCardSlots();
+        ApplyGunStats();
+    }
+
+    private void OnValidate()
+    {
+        AssignDefaultWeaponInfo();
+        ApplyGunStats();
+    }
+
+    protected override void FireShot()
+    {
+        if (projectilePrefab == null)
+        {
+            Debug.LogWarning($"{name} cannot fire because no projectile prefab is assigned.", this);
+            return;
+        }
+
+        Transform origin = firePoint != null ? firePoint : transform;
+        float effectiveProjectileSpeed = GetConfiguredProjectileSpeed(projectileSpeed);
+        float maxAimDistance = effectiveProjectileSpeed * projectileLifetime;
+        Vector3 baseFireDirection = GetCameraAimDirection(origin, aimCamera, hitLayers, maxAimDistance);
+        WeaponCardShotContext shotContext = new WeaponCardShotContext(baseFireDirection, projectilePrefab as Bullet);
+        int baseProjectileCount = GetConfiguredProjectileCount(projectileCount);
+        shotContext.SetHorizontalSpread(baseProjectileCount, baseProjectileCount > 1 ? horizontalSpreadAngle : 0f);
+
+        if (cardSlots != null)
+        {
+            cardSlots.ModifyShotContext(shotContext);
+        }
+
+        float baseDamage = GetConfiguredDamage(damage);
+        float cardModifiedDamage = cardSlots != null ? cardSlots.ModifyDamage(baseDamage) : baseDamage;
+        float effectiveDamage = ApplyOwnerDamageMultiplier(cardModifiedDamage);
+        int effectivePiercingCount = GetConfiguredPiercingCount(DefaultPiercingCount);
+        float effectiveExplosionRadius = GetConfiguredExplosionRadius(explosionRadius);
+        Vector3 firstProjectileDirection = baseFireDirection;
+
+        for (int i = 0; i < shotContext.ProjectileCount; i++)
+        {
+            Vector3 projectileDirection = shotContext.GetProjectileDirection(i);
+            Projectile spawnedProjectile = SpawnProjectile(
+                ResolveProjectilePrefab(shotContext),
+                origin.position,
+                projectileDirection,
+                effectiveDamage,
+                effectiveProjectileSpeed,
+                effectivePiercingCount,
+                effectiveExplosionRadius);
+
+            if (i == 0 && spawnedProjectile != null)
+            {
+                firstProjectileDirection = spawnedProjectile.transform.forward;
+            }
+        }
+
+        NotifyRecoilImpulse(baseFireDirection, firstProjectileDirection, origin.forward);
+    }
+
+    protected virtual void OnProjectileSpawned(Projectile projectile)
+    {
+    }
+
+    private void ApplyGunStats()
+    {
+        ResolveCardSlots();
+        ConfigureCardSlots(cardSlots);
+
+        float baseShotsPerSecond = GetConfiguredShotsPerSecond(DefaultShotsPerSecond);
+        float cardModifiedShotsPerSecond = cardSlots != null
+            ? cardSlots.ModifyShotsPerSecond(baseShotsPerSecond)
+            : baseShotsPerSecond;
+        float effectiveShotsPerSecond = ApplyOwnerFireRateMultiplier(cardModifiedShotsPerSecond);
+
+        SetFireMode(FireMode.FullAuto);
+        ConfigureFireStats(
+            DefaultAmmoCapacity,
+            DefaultAmmoCapacity,
+            DefaultAmmoPerShot,
+            DefaultReloadDuration,
+            effectiveShotsPerSecond);
+        ConfigureRecoil(GetConfiguredRecoilImpulse(recoilImpulse));
+    }
+
+    private void ResolveCardSlots()
+    {
+        if (cardSlots != null)
+        {
+            return;
+        }
+
+        cardSlots = GetComponent<WeaponCardSlots>();
+        if (cardSlots == null)
+        {
+            cardSlots = gameObject.AddComponent<WeaponCardSlots>();
+        }
+    }
+
+    private void HandleCardsChanged()
+    {
+        ApplyGunStats();
+    }
+
+    private void AssignDefaultWeaponInfo()
+    {
+        if (WeaponInfo != null)
+        {
+            return;
+        }
+
+        LoadWeaponInfoFromResources(ResolveDefaultWeaponInfoResourcePath());
+    }
+
+    private string ResolveDefaultWeaponInfoResourcePath()
+    {
+        string normalizedName = name.Replace(" ", string.Empty).ToLowerInvariant();
+        if (normalizedName.Contains("rifle") || normalizedName.Contains("automatic"))
+        {
+            return AutomaticRifleWeaponInfoResourcePath;
+        }
+
+        return HandGunWeaponInfoResourcePath;
+    }
+
+    private Projectile ResolveProjectilePrefab(WeaponCardShotContext shotContext)
+    {
+        return shotContext != null && shotContext.BulletPrefab != null
+            ? shotContext.BulletPrefab
+            : projectilePrefab;
+    }
+
+    private Projectile SpawnProjectile(
+        Projectile prefab,
+        Vector3 position,
+        Vector3 direction,
+        float projectileDamage,
+        float effectiveProjectileSpeed,
+        int effectivePiercingCount,
+        float effectiveExplosionRadius)
+    {
+        if (prefab == null)
+        {
+            return null;
+        }
+
+        Quaternion projectileRotation = Quaternion.LookRotation(direction, Vector3.up);
+        RocketProjectile rocketPrefab = prefab as RocketProjectile;
+        if (rocketPrefab != null)
+        {
+            RocketProjectile rocket = ObjectPoolManager.Instance.Get(rocketPrefab, position, projectileRotation);
+            if (rocket == null)
+            {
+                return null;
+            }
+
+            rocket.Initialize(
+                projectileDamage,
+                effectiveExplosionRadius,
+                effectiveProjectileSpeed,
+                projectileLifetime,
+                hitLayers,
+                transform.root);
+            OnProjectileSpawned(rocket);
+            return rocket;
+        }
+
+        Bullet bulletPrefab = prefab as Bullet;
+        if (bulletPrefab == null)
+        {
+            Debug.LogWarning($"{name} cannot fire because projectile prefab must inherit Bullet or RocketProjectile.", this);
+            return null;
+        }
+
+        Bullet bullet = ObjectPoolManager.Instance.Get(bulletPrefab, position, projectileRotation);
+        if (bullet == null)
+        {
+            return null;
+        }
+
+        bullet.Initialize(
+            projectileDamage,
+            effectiveProjectileSpeed,
+            projectileLifetime,
+            hitLayers,
+            transform.root,
+            effectivePiercingCount);
+        OnProjectileSpawned(bullet);
+        return bullet;
+    }
+
+    protected override void OnRuntimeStatsChanged()
+    {
+        ApplyGunStats();
+    }
+}

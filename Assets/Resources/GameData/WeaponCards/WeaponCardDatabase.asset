@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 486b910e50c144441bfb18a0fde25603, type: 3}
+  m_Name: WeaponCardDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponCardDatabase
+  allCards:
+  - {fileID: 11400000, guid: 927fd22000a71254a87060ab19694141, type: 2}
+  - {fileID: 11400000, guid: 5fdffb59d6bde7d46a3397c9fe0bfe3a, type: 2}
+  - {fileID: 11400000, guid: 2a59a95359ca64344b69cf99f43a913b, type: 2}

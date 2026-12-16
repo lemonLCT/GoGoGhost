@@ -6,16 +6,24 @@ public class EnemyStatusController : MonoBehaviour
 {
     private readonly List<EnemyStatusEffect> activeEffects = new List<EnemyStatusEffect>();
 
+    private IDamageable damageable;
+
     public bool IsStunned { get; private set; }
     public bool CanAct => !IsStunned;
     public float SpeedMultiplier { get; private set; } = 1f;
     public bool HasAnyStatus => activeEffects.Count > 0;
+
+    private void Awake()
+    {
+        damageable = GetComponent<IDamageable>();
+    }
 
     private void Update()
     {
         float deltaTime = Time.deltaTime;
         for (int i = activeEffects.Count - 1; i >= 0; i--)
         {
+            activeEffects[i].Tick(deltaTime, damageable);
             activeEffects[i].RemainingDuration -= deltaTime;
             if (activeEffects[i].RemainingDuration <= 0f)
             {
@@ -23,6 +31,27 @@ public class EnemyStatusController : MonoBehaviour
             }
         }
 
+        RecalculateStatusValues();
+    }
+
+    public void ApplyBurn(float duration, float damagePerSecond)
+    {
+        ApplyBurn(duration, damagePerSecond, null);
+    }
+
+    public void ApplyBurn(float duration, float damagePerSecond, GameObject instigator)
+    {
+        if (duration <= 0f || damagePerSecond <= 0f)
+        {
+            return;
+        }
+
+        activeEffects.Add(new EnemyStatusEffect(
+            EnemyStatusType.Burn,
+            duration,
+            1f,
+            damagePerSecond,
+            instigator));
         RecalculateStatusValues();
     }
 
@@ -108,15 +137,34 @@ public class EnemyStatusController : MonoBehaviour
 
     private sealed class EnemyStatusEffect
     {
-        public EnemyStatusEffect(EnemyStatusType type, float duration, float speedMultiplier)
+        public EnemyStatusEffect(
+            EnemyStatusType type,
+            float duration,
+            float speedMultiplier,
+            float damagePerSecond = 0f,
+            GameObject instigator = null)
         {
             Type = type;
             RemainingDuration = duration;
             SpeedMultiplier = speedMultiplier;
+            DamagePerSecond = damagePerSecond;
+            Instigator = instigator;
         }
 
         public EnemyStatusType Type { get; }
         public float RemainingDuration { get; set; }
         public float SpeedMultiplier { get; }
+        private float DamagePerSecond { get; }
+        private GameObject Instigator { get; }
+
+        public void Tick(float deltaTime, IDamageable damageable)
+        {
+            if (Type != EnemyStatusType.Burn || damageable == null || !damageable.IsAlive)
+            {
+                return;
+            }
+
+            damageable.TakeDamage(new DamageInfo(DamagePerSecond * deltaTime, Instigator));
+        }
     }
 }

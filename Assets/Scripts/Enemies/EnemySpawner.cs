@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
+
 public class EnemySpawner : MonoBehaviour
 {
     [Header("Spawn")]
@@ -14,12 +15,54 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField, Min(0.1f)] private float navMeshSampleDistance = 20f;
     [SerializeField, Min(1)] private int navMeshSampleAttempts = 12;
 
+    [SerializeField, Min(1)] private int totalWaves = 3;    // 总波数，默认设置为 3 波敌人。
+
+    [Header("局内升级")]
+    [SerializeField, Min(0f)] private float experiencePerEnemy;
+
     private readonly List<EnemyBase> currentWaveEnemies = new List<EnemyBase>();
     private Coroutine spawnRoutine;
+    private int currentWave;
 
-    private void Start()
+    public event System.Action<int> WaveCompleted;
+    public event System.Action AllWavesCompleted;
+    private bool allWavesCompletedRaised;
+
+    public int CurrentWave => currentWave;
+    public int TotalWaves => totalWaves;
+
+    public void BeginRun(int startingWave)
     {
-        spawnRoutine = StartCoroutine(SpawnWavesRoutine());
+        if (spawnRoutine != null)
+        {
+            StopCoroutine(spawnRoutine);
+        }
+
+        currentWave = Mathf.Clamp(startingWave, 1, totalWaves);
+        allWavesCompletedRaised = false;
+        PrewarmPool();
+        spawnRoutine = StartCoroutine(SpawnWaveRoutine(false));
+    }
+
+    public void BeginNextWave()
+    {
+        if (spawnRoutine != null || currentWave >= totalWaves)
+        {
+            return;
+        }
+
+        currentWave++;
+        spawnRoutine = StartCoroutine(SpawnWaveRoutine(true));
+    }
+
+    private void PrewarmPool()
+    {
+        if (enemyPrefab != null)
+        {
+            Transform spawnPoint = GetRandomSpawnPoint();
+            Vector3 prewarmPosition = GetNavMeshSpawnPosition(spawnPoint);
+            ObjectPoolManager.Instance.Prewarm(enemyPrefab.gameObject, enemiesPerWave, prewarmPosition, spawnPoint.rotation);
+        }
     }
 
     private void OnDisable()
@@ -38,27 +81,46 @@ public class EnemySpawner : MonoBehaviour
         spawnScatterRadius = Mathf.Max(0f, spawnScatterRadius);
         navMeshSampleDistance = Mathf.Max(0.1f, navMeshSampleDistance);
         navMeshSampleAttempts = Mathf.Max(1, navMeshSampleAttempts);
+
+        totalWaves = Mathf.Max(1, totalWaves);
+        experiencePerEnemy = Mathf.Max(0f, experiencePerEnemy);
     }
 
-    private IEnumerator SpawnWavesRoutine()
+    private IEnumerator SpawnWaveRoutine(bool waitForDelay)
     {
         if (enemyPrefab == null)
         {
             Debug.LogWarning($"{name} cannot spawn enemies because enemyPrefab is not assigned.", this);
+            spawnRoutine = null;
             yield break;
         }
 
-        while (true)
+        if (waitForDelay && nextWaveDelay > 0f)
         {
-            SpawnWave();
-
-            yield return new WaitUntil(IsCurrentWaveFinished);
-
-            if (nextWaveDelay > 0f)
-            {
-                yield return new WaitForSeconds(nextWaveDelay);
-            }
+            yield return new WaitForSeconds(nextWaveDelay);
         }
+
+        SpawnWave();
+        yield return new WaitUntil(IsCurrentWaveFinished);
+
+        int completedWave = currentWave;
+        spawnRoutine = null;
+        WaveCompleted?.Invoke(completedWave);
+
+        if (completedWave >= totalWaves)
+        {
+            CompleteAllWaves();
+        }
+    }
+    private void CompleteAllWaves()
+    {
+        if (allWavesCompletedRaised)
+        {
+            return;
+        }
+
+        allWavesCompletedRaised = true;
+        AllWavesCompleted?.Invoke();
     }
 
     private void SpawnWave()
@@ -69,8 +131,14 @@ public class EnemySpawner : MonoBehaviour
         {
             Transform spawnPoint = GetRandomSpawnPoint();
             Vector3 spawnPosition = GetNavMeshSpawnPosition(spawnPoint);
-            EnemyBase enemy = Instantiate(enemyPrefab, spawnPosition, spawnPoint.rotation);
+            EnemyBase enemy = ObjectPoolManager.Instance.Get(enemyPrefab, spawnPosition, spawnPoint.rotation);
+            if (enemy == null)
+            {
+                continue;
+            }
+
             WarpEnemyAgentToSpawnPosition(enemy, spawnPosition);
+            ConfigureExperienceReward(enemy);
             currentWaveEnemies.Add(enemy);
         }
     }
@@ -115,7 +183,26 @@ public class EnemySpawner : MonoBehaviour
             return;
         }
 
-        agent.Warp(spawnPosition);
+        if (agent.Warp(spawnPosition))
+        {
+            agent.isStopped = false;
+        }
+    }
+
+    private void ConfigureExperienceReward(EnemyBase enemy)
+    {
+        if (experiencePerEnemy <= 0f)
+        {
+            return;
+        }
+
+        PowerExperienceReward reward = enemy.GetComponent<PowerExperienceReward>();
+        if (reward == null)
+        {
+            reward = enemy.gameObject.AddComponent<PowerExperienceReward>();
+        }
+
+        reward.SetExperience(experiencePerEnemy);
     }
 
     private bool IsCurrentWaveFinished()

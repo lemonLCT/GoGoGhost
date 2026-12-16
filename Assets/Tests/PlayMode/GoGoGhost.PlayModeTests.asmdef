@@ -1,0 +1,6 @@
+{
+  "name": "GoGoGhost.PlayModeTests",
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
