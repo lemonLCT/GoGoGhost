@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 性能分析"
+  short_description: "在独立试玩中对照待机和开火，测量帧耗时、内存、渲染与击杀"
+  default_prompt: "使用 $gogoghost-performance 在 Scene_Demo 定向开火并验证玩家击杀，对比待机与开火的 P95 帧时间、GC 和绘制次数。"

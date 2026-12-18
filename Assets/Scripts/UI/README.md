@@ -14,8 +14,8 @@
 
 ### Core
 
-- `Core/UIConst.cs`：集中声明 `UIManager` 使用的面板键，包括局内升级三选一面板。
-- `Core/UIManager.cs`：面板加载、实例缓存、打开与关闭入口，同时负责创建或配置屏幕空间 Canvas。
+- `Core/UIConst.cs` 声明内置面板键。`Core/GeneratedPanelRegistry.cs` 在首次生成弹窗后提供额外的常量和路径。
+- `Core/UIManager.cs` 通过 `CreatePanelPaths()` 汇总路径，负责加载、实例缓存、打开、关闭和屏幕空间 Canvas 配置。
 
 ### MainMenu
 
@@ -31,10 +31,10 @@
 
 局内升级由 `PowerUpgradeMenuController` 监听 `GameState.ChoosingUpgrade`，通过 `UIManager` 打开或关闭 `PowerUpgrade/PowerUpgradePanel.prefab`；连续升级期间复用同一面板实例并刷新下一组选项。
 
-新增受 `UIManager` 管理的面板时，需要同步完成以下事项：
+对话框或双栏对比面板可用 [UI 生成工具](../../../.codex/skills/gogoghost-ui-create/SKILL.md) 自动绑定和注册。自定义面板按以下步骤接入。
 
 1. 在 `UIConst.cs` 增加唯一面板键。
-2. 在 `UIManager.Init()` 的 `panelPathDict` 中登记相对路径，路径不包含 `Resources/Prefabs/Panel/` 前缀和 `.prefab` 后缀。
+2. 在 `UIManager.CreatePanelPaths()` 中登记相对路径，路径不包含 `Resources/Prefabs/Panel/` 前缀和 `.prefab` 后缀。
 3. 通过 Unity Editor 创建或调整 `Assets/Resources/Prefabs/Panel/` 下的 Prefab，并挂载对应的 `BasePanel` 派生组件。
 4. 在本 README 的文件导航中补充新脚本职责。
 
@@ -42,7 +42,7 @@
 
 - MonoBehaviour 文件名必须与类名一致；私有 Inspector 字段使用 `[SerializeField] private`，不要使用公开字段暴露引用。
 - UI 组件引用优先在 Inspector 中绑定。若保留按子节点名称查找的回退逻辑，Prefab 节点名必须与代码约定一致。
-- 当前玩家 HUD 的回退名称包括 `WeaponIcon`、`WeaponUidText`、`CurrentShot`、`AllShot`、`HealthSlider`、`HealthText`，弹药格名称使用 `AmmoPip_` 前缀。
+- 当前玩家 HUD 的回退名称包括 `WeaponIcon`、`WeaponUidText`、`CurrentShot`、`AllShot`、`HealthSlider`、`HealthText`、`KillNums`（TMP 文本节点），弹药格名称使用 `AmmoPip_` 前缀。
 - 在 `Awake()` 中缓存组件引用；禁止在 `Update()`、`LateUpdate()` 等热路径调用 `GetComponent`、`Find`、`FindObjectOfType`，也不要在热路径创建引用类型对象。
 - 事件在 `OnEnable()` 中订阅，并在 `OnDisable()` 中对称取消订阅，避免面板重复打开后产生重复回调。
 - 高频显示优先由事件驱动；确实需要逐帧刷新时，只更新发生变化的值，避免字符串重复分配和无效 UI 重建。

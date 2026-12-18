@@ -10,6 +10,9 @@ public class MainMenuSceneContractTests
     private const string MainMenuScenePath =
         "Assets/Scenes/MainMenuScene.unity";
 
+    private const string DemoScenePath =
+        "Assets/Scenes/Scene_Demo.unity";
+
     private const string TestScenePath =
         "Assets/Scenes/TestScene.unity";
 
@@ -194,22 +197,52 @@ public class MainMenuSceneContractTests
     }
 
     [Test]
-    public void BuildSettings_HasMainMenuThenTestScene()
+    public void TestScene_HasNoMissingScripts()
     {
-        EditorBuildSettingsScene[] scenes =
-            EditorBuildSettings.scenes;
+        Scene scene = LoadScene(
+            TestScenePath,
+            out bool openedByTest);
 
-        Assert.That(scenes.Length, Is.EqualTo(2));
+        try
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (Transform node in root.GetComponentsInChildren<Transform>(true))
+                {
+                    int missing = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(node.gameObject);
+                    if (missing > 0)
+                    {
+                        string path = AnimationUtility.CalculateTransformPath(node, null);
+                        Assert.Fail($"TestScene 中的 {path} 有 {missing} 个缺失脚本。");
+                    }
+                }
+            }
+        }
+        finally
+        {
+            CloseScene(scene, openedByTest);
+        }
+    }
 
-        Assert.That(scenes[0].enabled, Is.True);
-        Assert.That(
-            scenes[0].path,
-            Is.EqualTo(MainMenuScenePath));
+    [Test]
+    public void BuildSettings_HasMainMenuThenSceneDemoThenTestScene()
+    {
+        EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
+        string[] expectedPaths = { MainMenuScenePath, DemoScenePath, TestScenePath };
 
-        Assert.That(scenes[1].enabled, Is.True);
-        Assert.That(
-            scenes[1].path,
-            Is.EqualTo(TestScenePath));
+        Assert.That(scenes.Length, Is.EqualTo(expectedPaths.Length));
+
+        for (int i = 0; i < expectedPaths.Length; i++)
+        {
+            Assert.That(
+                scenes[i].path,
+                Is.EqualTo(expectedPaths[i]),
+                $"构建索引 {i} 的场景不符合预期。");
+            Assert.That(
+                scenes[i].enabled,
+                Is.True,
+                $"构建场景 {expectedPaths[i]} 未启用。");
+        }
     }
 
     private static Scene LoadScene(

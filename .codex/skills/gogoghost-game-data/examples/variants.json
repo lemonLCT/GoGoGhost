@@ -1,0 +1,32 @@
+{
+  "changes": [
+    {
+      "type": "PowerCard",
+      "id": "power_preview",
+      "cloneFrom": "power",
+      "set": {
+        "displayName": "强化力量",
+        "damageBonus": 0.18
+      }
+    },
+    {
+      "type": "UsableItemInfo",
+      "id": "medicine_preview",
+      "cloneFrom": "medicine_small_health",
+      "set": {
+        "itemName": "便携治疗药水",
+        "maxStackSize": 5
+      }
+    },
+    {
+      "type": "WeaponInfo",
+      "id": "rifle_preview",
+      "cloneFrom": "Gun_AK47",
+      "set": {
+        "itemName": "训练步枪",
+        "damage": 34,
+        "shotsPerSecond": 6
+      }
+    }
+  ]
+}

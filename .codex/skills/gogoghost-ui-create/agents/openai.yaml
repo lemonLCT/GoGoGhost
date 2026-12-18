@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 批量创建 UI"
+  short_description: "从面板描述生成 GoGoGhost 弹窗、绑定控件、注册路径并试玩"
+  default_prompt: "使用 $gogoghost-ui-create 为 GoGoGhost 规划两个中文弹窗，先列出生成路径和需要补齐的字形。"

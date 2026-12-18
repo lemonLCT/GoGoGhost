@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 游戏配置管理"
+  short_description: "查询和对比 GoGoGhost 武器、物品、卡牌，预览并验证批量配置"
+  default_prompt: "使用 $gogoghost-game-data 检查数据库注册和丢失引用，按基础属性比较所有武器的理论秒伤。"

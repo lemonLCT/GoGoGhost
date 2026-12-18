@@ -1,5 +1,9 @@
 {
   "name": "GoGoGhost.EditorTests",
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll"
+  ],
   "optionalUnityReferences": [
     "TestAssemblies"
   ],

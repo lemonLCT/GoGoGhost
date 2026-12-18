@@ -83,7 +83,7 @@
 
 - `SaveData.cs`：单个槽位的版本、槽位编号、创建更新时间和活动局数据。
 - `RunSaveData.cs`：当前局检查点数据，聚合下一波、背包、玩家、强化、武器弹药和卡牌快照。
-- `Player/PlayerSaveData.cs`：玩家存档 DTO，保存检查点生命值。
+- `Player/PlayerSaveData.cs`：玩家存档 DTO，保存检查点生命值和本局击杀数，旧存档缺失时从 0 计算。
 - `Player/PowerSaveData.cs`：强化存档 DTO，保存等级、经验以及稳定强化 ID 和层数。
 - `Weapon/WeaponSaveData.cs`：武器存档 DTO，保存武器 ID、弹药、已装备卡槽索引和未装备卡牌 ID。
 - `SaveSlotSummary.cs`：主菜单使用的槽位状态与摘要数据。
@@ -94,7 +94,7 @@
 
 ## Enemies
 
-- `EnemyBase.cs`：敌人基类，处理生命、受击、死亡和对象池生命周期。
+- `EnemyBase.cs`：敌人基类，处理生命、受击、死亡、玩家最后一击归属和对象池生命周期。
 - `BasicMeleeEnemy.cs`：旧版近战敌人实现，整文件位于 `DISABLED_OLD_BASIC_MELEE_ENEMY` 条件编译下，默认不参与编译。
 - `EnemySpawner.cs`：由 `RunManager` 显式启动单波，使用对象池生成敌人并广播单波与全局完成事件。
 - `EnemyAttackSlotManager.cs`：敌人围绕目标的攻击站位或攻击槽位协调。
@@ -114,7 +114,7 @@
 
 ## Player
 
-- `PlayerController.cs`：玩家移动与生命核心，提供局内属性重置、生命采集和恢复接口。
+- `PlayerController.cs`：玩家移动与生命核心，提供局内属性重置、击杀计数与变更事件、生命和击杀数采集与恢复接口。
 - `PlayerWeaponController.cs`：玩家武器持有、拾取、丢弃与开火，并负责从运行时 Prefab 恢复武器、弹药和卡牌。
 - `PlayerCameraFollow.cs`：玩家相机跟随，并响应已应用的鼠标灵敏度与反转 Y 设置。
 - `PlayerCameraProximityFader.cs`：相机接近遮挡物时的淡出处理。
@@ -146,8 +146,8 @@
 
 ### UI/Core
 
-- `Core/UIConst.cs`：集中声明背包、玩家 HUD、暂停、局内升级和胜负面板使用的唯一键。
-- `Core/UIManager.cs`：按面板键从 `Resources/Prefabs/Panel/` 加载、缓存、打开和关闭面板，并维护统一的 Canvas 根节点配置。
+- `Core/UIConst.cs` 集中声明八个内置面板键。首次生成面板后，`Core/GeneratedPanelRegistry.cs` 补充生成面板的键和路径。
+- `Core/UIManager.cs` 通过 `CreatePanelPaths()` 为编辑器和运行时提供同一份注册信息，按键从 `Resources/Prefabs/Panel/` 加载、缓存、打开和关闭面板，维护 Canvas 根节点。
 
 ### UI/MainMenu
 
@@ -157,9 +157,10 @@
 ### UI/Panels
 
 - `Panels/BasePanel.cs`：受 `UIManager` 管理的面板基类，保存面板键并提供打开、关闭和销毁行为。
+- `Panels/Generated/GeneratedDialogPanel.cs` 支持运行时刷新标题、正文、对比栏和按钮，通过 `Selected` 返回选项键。
 - `Panels/PlayerPanel/PlayerPanel.cs`：旧版玩家 HUD 面板入口，保留供尚未迁移的 Prefab 或场景使用。
-- `Panels/PlayerPanel/Panel.cs`：当前 `TestScene` 使用的战斗 HUD，显示玩家生命、当前武器与弹药状态。
-- `Panels/PlayerPanel/PlayerPresenter.cs`：汇总玩家生命和武器状态，通过 ViewModel 事件驱动 `Panel` 刷新。
+- `Panels/PlayerPanel/Panel.cs`：`Scene_Demo` 与 `TestScene` 的战斗 HUD，显示玩家生命、击杀、武器与弹药。
+- `Panels/PlayerPanel/PlayerPresenter.cs`：汇总玩家生命、击杀计数和武器状态，通过 ViewModel 事件驱动 `Panel` 刷新。
 - `Panels/PlayerPanel/PlayerHealthHudController.cs`：独立玩家血条控制器，根据玩家生命事件刷新血条和数值文本。
 - `Panels/PlayerPanel/EnemyHealthBar.cs`：敌人头顶血条视图，根据敌人生命状态刷新显示。
 - `Panels/PlayerPanel/ExpPanel/PowerProgressHud.cs`：独立经验 HUD，订阅 `Power` 的等级与经验事件，刷新 `Lv.N` 和归一化经验条。
@@ -206,7 +207,8 @@
 
 ### Weapons/Projectiles
 
-- `Projectile.cs`：投射物基础逻辑，包含对象池生命周期。
+- `Projectile.cs`：投射物移动、线段碰撞、物理回调及穿透命中去重和对象池生命周期。
+- `WeaponHitQuery.cs` 统一镜头与投射物最近命中查询，识别伤害本体触发器并排除感应区。
 - `Bullet.cs`：基础子弹与投射物命中效果接口。
 - `MachineGun Bullet.cs`：机枪子弹兼容实现，文件名包含空格。
 - `RocketProjectile.cs`：火箭弹投射物。
@@ -225,3 +227,27 @@
 - `SplitCard.cs`：分裂射击卡。
 - `BurningCard.cs`：燃烧效果卡。
 - `FreezingCard.cs`：冰冻效果卡。
+
+## Unity MCP
+
+- `Packages/com.coplaydev.unity-mcp/Editor/GoGoGhost/GoGoGhostStatus.cs` 提供当前工程、编辑器状态与最近一轮真实编译结果。
+- `Playtest/CombatTelemetry.cs` 为编辑器试玩暴露可解除的瞄准、发射、运动、碰撞、伤害和死亡观测点。
+- `Playtest/GoGoGhostInput.cs` 在编辑器受管试玩中提供按帧的旧输入读数和独立存档目录，正常游玩沿用 Unity 输入。
+- `Assets/Editor/Playtest/GoGoGhostPlaySession.cs` 管理试玩归属、启动与恢复、错误采集、超时退出。
+- `Assets/Editor/Playtest/GoGoGhostGameState.cs` 按需采集战斗、镜头、瞄准角差、波次、升级选择、HUD 和当前 UI 的只读快照。
+- `Assets/Editor/Playtest/GoGoGhostCommands.cs` 处理移动、跳跃、转向、开火、虚拟键盘、按钮命中检查、生成面板预览和 Game View 截图。
+- `Assets/Editor/Content/ContentTools.cs` 检查工程、编辑器状态和请求摘要，限定写入范围。
+- `Assets/Editor/Content/PanelTools.cs` 检查面板注册、字段和布局，生成对话框、双栏对比面板、字体补集和注册代码。
+- `Assets/Editor/Content/PanelSkin.cs` 按准确的节点路径更换图片和文字配色并复查绑定。
+- `Assets/Editor/Content/GameDataTools.cs` 读取游戏配置与数据库，检查登记、关联和字段值。
+- `Assets/Editor/Content/DataBatch.cs` 计划和执行配置修改，创建独立武器 Prefab 并登记新 ID。
+- `Assets/Editor/Content/ResourceAudit.cs` 扫描场景、Prefab、序列化引用、重复资源与导入设置，可按静态依赖扩展扫描范围。
+- `Assets/Editor/Diagnostics/GoGoGhostScenario.cs` 在受管试玩中固定现有敌人，应用指定枪械与卡牌。
+- `Assets/Editor/Diagnostics/GoGoGhostCombatTrace.cs` 记录逐发弹道交点、命中来源、掉血与玩家击杀归属。
+- `Assets/Editor/Diagnostics/GoGoGhostAnimator.cs` 只读检查敌人动画图、驱动字段和运行时状态。
+- `Assets/Editor/Analysis/CombatScenario.cs` 读取刷怪波次和武器配置，解析卡牌修正、弹匣和临时参数。
+- `Assets/Editor/Analysis/CombatSimulation.cs` 用固定种子模拟命中、装填与清波，统计首杀、超时、伤害和浪费。
+- `Assets/Editor/Analysis/BalanceAnalysis.cs` 以首组配置为基准对比候选，检查目标区间并输出配置预览请求。
+- `Assets/Editor/Analysis/PerformanceProbe.cs` 在受管试玩中采集连续帧、射击时间、敌人净掉血与性能计数器。
+- `Assets/Editor/Tests/AnalysisToolsTests.cs` 校验场景读取、战斗模型、数值阈值、性能分位数和资产只读性。
+- `Assets/Editor/Tests/ContentToolsTests.cs` 验证面板生成与换肤、配置计划、写入保护和只读扫描。

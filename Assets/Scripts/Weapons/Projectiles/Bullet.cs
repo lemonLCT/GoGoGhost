@@ -19,6 +19,7 @@ public class Bullet : Projectile
     {
         InitializeProjectile(damage, speed, lifetime, hitLayers, ownerRoot);
         remainingPierceHits = Mathf.Max(1, piercingCount);
+        PreparePiercing(remainingPierceHits);
     }
 
     public override void OnPoolReturn()
@@ -36,6 +37,8 @@ public class Bullet : Projectile
             return;
         }
 
+        // 同一发穿透弹的射线与物理回调可能先后碰到同一个目标。
+        if (remainingPierceHits > 1) PiercedTargets.Add(damageable);
         damageable.TakeDamage(new DamageInfo(Damage, Instigator));
         OnDamageableHit(hitCollider, hitPoint, damageable);
 

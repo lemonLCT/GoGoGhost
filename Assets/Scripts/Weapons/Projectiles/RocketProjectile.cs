@@ -43,12 +43,12 @@ public class RocketProjectile : Projectile
             explosionPoint,
             explosionRadius,
             HitLayers,
-            QueryTriggerInteraction.Ignore);
+            QueryTriggerInteraction.Collide);
 
         HashSet<IDamageable> damagedTargets = new HashSet<IDamageable>();
         foreach (Collider hitCollider in colliders)
         {
-            if (hitCollider == null || IsOwnerCollider(hitCollider))
+            if (hitCollider == null || IsOwnerCollider(hitCollider) || !WeaponHitQuery.IsBodyOrObstacle(hitCollider))
             {
                 continue;
             }

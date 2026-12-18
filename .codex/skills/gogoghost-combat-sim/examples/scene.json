@@ -1,0 +1,16 @@
+{
+  "target": {
+    "scene": "Scene_Demo"
+  },
+  "build": {
+    "weapon": "Gun_AK47",
+    "cards": [
+      "power",
+      "urgency"
+    ]
+  },
+  "hitChance": 0.8,
+  "limitSeconds": 60,
+  "trials": 128,
+  "seed": 73
+}

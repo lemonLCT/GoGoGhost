@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost UI 排错与预览"
+  short_description: "检查面板绑定、布局、字形、按钮命中和遮挡并自动点击截图"
+  default_prompt: "使用 $gogoghost-ui-debug 检查面板的布局、丢失引用与中文显示，能试玩时逐个验证按钮并保留截图。"

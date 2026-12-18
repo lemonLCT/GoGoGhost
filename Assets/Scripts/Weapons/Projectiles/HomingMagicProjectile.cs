@@ -3,7 +3,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class HomingMagicProjectile : Bullet
 {
-    private const int MaxTargetCandidates = 16;
+    private const int InitialTargetCapacity = 16;
 
     [Header("Homing")]
     [SerializeField, Min(0f)] private float homingRadius = 18f;
@@ -11,7 +11,7 @@ public sealed class HomingMagicProjectile : Bullet
     [SerializeField, Min(0f)] private float homingStartDelay = 0.12f;
     [SerializeField] private LayerMask targetLayers = Physics.DefaultRaycastLayers;
 
-    private readonly Collider[] targetBuffer = new Collider[MaxTargetCandidates];
+    private Collider[] targetBuffer = new Collider[InitialTargetCapacity];
     private IDamageable targetDamageable;
     private Collider targetCollider;
     private IProjectileImpactEffect impactEffect;
@@ -96,12 +96,13 @@ public sealed class HomingMagicProjectile : Bullet
         targetDamageable = null;
         targetCollider = null;
 
-        int targetCount = Physics.OverlapSphereNonAlloc(
-            transform.position,
-            homingRadius,
-            targetBuffer,
-            targetLayers,
-            QueryTriggerInteraction.Ignore);
+        int targetCount;
+        // 触发器也参与粗筛，感应区占满缓冲区时仍需检查其余候选。
+        while ((targetCount = Physics.OverlapSphereNonAlloc(transform.position, homingRadius, targetBuffer,
+                   targetLayers, QueryTriggerInteraction.Collide)) == targetBuffer.Length)
+        {
+            System.Array.Resize(ref targetBuffer, targetBuffer.Length * 2);
+        }
 
         float bestDistanceSqr = float.MaxValue;
         for (int i = 0; i < targetCount; i++)
@@ -134,6 +135,7 @@ public sealed class HomingMagicProjectile : Bullet
     {
         return candidate != null
             && !IsOwnerCollider(candidate)
+            && WeaponHitQuery.IsBodyOrObstacle(candidate)
             && candidate.GetComponentInParent<PlayerController>() == null;
     }
 }

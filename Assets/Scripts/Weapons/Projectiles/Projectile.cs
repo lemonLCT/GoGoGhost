@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Collider))]
@@ -12,6 +13,14 @@ public abstract class Projectile : MonoBehaviour, IPoolable
     protected bool HasInitialized { get; private set; }
 
     private float aliveTime;
+    private PooledObject pooledObject;
+    protected HashSet<IDamageable> PiercedTargets { get; private set; }
+
+    protected void PreparePiercing(int count)
+    {
+        if (count > 1) PiercedTargets ??= new HashSet<IDamageable>();
+        PiercedTargets?.Clear();
+    }
 
     protected virtual bool IsTerminated => false;
 
@@ -24,10 +33,15 @@ public abstract class Projectile : MonoBehaviour, IPoolable
         OwnerRoot = ownerRoot;
         aliveTime = 0f;
         HasInitialized = true;
+#if UNITY_EDITOR
+        CombatTelemetry.Observer?.Launch(this, ownerRoot, speed);
+#endif
     }
 
     public virtual void OnPoolRent()
     {
+        // 对象池会在实例 Awake 之后补挂 PooledObject。
+        if (!pooledObject) pooledObject = GetComponent<PooledObject>();
         aliveTime = 0f;
         HasInitialized = false;
     }
@@ -37,6 +51,7 @@ public abstract class Projectile : MonoBehaviour, IPoolable
         aliveTime = 0f;
         HasInitialized = false;
         OwnerRoot = null;
+        PiercedTargets?.Clear();
     }
 
     protected virtual void Update()
@@ -54,10 +69,13 @@ public abstract class Projectile : MonoBehaviour, IPoolable
         }
 
         Vector3 movement = transform.forward * Speed * Time.deltaTime;
+#if UNITY_EDITOR
+        CombatTelemetry.Observer?.Travel(this, transform.position, movement);
+#endif
         if (TryGetContinuousHit(movement.magnitude, out RaycastHit hit))
         {
             transform.position = hit.point;
-            HandleColliderEntry(hit.collider, hit.point);
+            HandleColliderEntry(hit.collider, hit.point, "sweep");
             return;
         }
 
@@ -66,7 +84,7 @@ public abstract class Projectile : MonoBehaviour, IPoolable
 
     protected virtual void OnTriggerEnter(Collider other)
     {
-        HandleColliderEntry(other, transform.position);
+        HandleColliderEntry(other, transform.position, "trigger");
     }
 
     protected virtual void OnCollisionEnter(Collision collision)
@@ -75,7 +93,7 @@ public abstract class Projectile : MonoBehaviour, IPoolable
             ? collision.GetContact(0).point
             : transform.position;
 
-        HandleColliderEntry(collision.collider, hitPoint);
+        HandleColliderEntry(collision.collider, hitPoint, "collision");
     }
 
     protected abstract void OnValidImpact(Collider hitCollider, Vector3 hitPoint);
@@ -87,7 +105,7 @@ public abstract class Projectile : MonoBehaviour, IPoolable
 
     protected void DestroyProjectile()
     {
-        PooledObject pooledObject = GetComponent<PooledObject>();
+        HasInitialized = false;
         if (pooledObject != null)
         {
             pooledObject.Release();
@@ -132,40 +150,27 @@ public abstract class Projectile : MonoBehaviour, IPoolable
             && !IsTerminated
             && hitCollider != null
             && !IsOwnerCollider(hitCollider)
-            && IsInHitLayers(hitCollider.gameObject.layer);
+            && IsInHitLayers(hitCollider.gameObject.layer)
+            && WeaponHitQuery.IsBodyOrObstacle(hitCollider)
+            && !(PiercedTargets is { Count: > 0 } && PiercedTargets.Contains(GetDamageable(hitCollider)));
     }
 
-    private void HandleColliderEntry(Collider hitCollider, Vector3 hitPoint)
+    private void HandleColliderEntry(Collider hitCollider, Vector3 hitPoint, string source)
     {
         if (!CanHitCollider(hitCollider))
         {
             return;
         }
 
+#if UNITY_EDITOR
+        CombatTelemetry.Observer?.Impact(this, hitCollider, source);
+#endif
         OnValidImpact(hitCollider, hitPoint);
     }
 
     private bool TryGetContinuousHit(float distance, out RaycastHit hit)
     {
-        RaycastHit[] hits = Physics.RaycastAll(
-            transform.position,
-            transform.forward,
-            distance,
-            HitLayers,
-            QueryTriggerInteraction.Ignore);
-
-        System.Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
-
-        foreach (RaycastHit candidate in hits)
-        {
-            if (CanHitCollider(candidate.collider))
-            {
-                hit = candidate;
-                return true;
-            }
-        }
-
-        hit = new RaycastHit();
-        return false;
+        return WeaponHitQuery.Nearest(new Ray(transform.position, transform.forward), distance,
+            HitLayers, OwnerRoot, out hit, PiercedTargets);
     }
 }

@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 数值平衡"
+  short_description: "比较武器和卡牌的清波分布与伤害阈值，筛选可预览的数值方案"
+  default_prompt: "使用 $gogoghost-balance 对比两把步枪和 AK47 的伤害候选，找出击杀弹数发生变化的阈值，保留原配置。"
