@@ -173,6 +173,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76bbdac517ec4512980e6496d4750756, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponCardSlots
+  maxCardSlots: 3
   equippedCards:
   - {fileID: 0}
   - {fileID: 0}
@@ -190,17 +191,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f924b30b0c14644f81c3a2b662765ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StaffWeapon
-  weaponInfo: {fileID: 11400000, guid: c80560c732d792f41a319bb85a707d3f, type: 2}
+  weaponInfo: {fileID: 11400000, guid: 622e255f5bc3dff48995f988c43d08ea, type: 2}
   weaponName: Weapon
   fireMode: 0
-  maxCharge: 60
-  currentCharge: 60
-  chargePerShot: 15
-  chargeDelay: 0.75
-  chargePerSecond: 12
-  chargeWhileFireHeld: 0
-  shotsPerSecond: 1.25
-  recoilImpulse: 8
+  maxAmmo: 30
+  currentAmmo: 30
+  ammoPerShot: 1
+  reloadDuration: 0.75
+  shotsPerSecond: 1
   damage: 24
   projectileSpeed: 18
   projectileLifetime: 5
@@ -210,7 +208,6 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 51
   aimCamera: {fileID: 0}
-  aimRange: 100
   homingRadius: 18
   homingTurnDegreesPerSecond: 180
   homingStartDelay: 0.12

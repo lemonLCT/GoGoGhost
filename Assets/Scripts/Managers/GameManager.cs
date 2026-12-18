@@ -31,8 +31,7 @@ public class GameManager : MonoBehaviour
 
     public void Init()
     {
-        Time.timeScale = 1f; // 确保游戏时间正常运行
-        ChangeState(GameState.MainMenu);
+        BeginLoading();
     }
 
     // 切换游戏状态的方法，负责处理状态转换逻辑和触发事件

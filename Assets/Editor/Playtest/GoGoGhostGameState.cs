@@ -47,14 +47,14 @@ public static class GoGoGhostGameState
         };
     }
 
-    // 只在收到读取请求时抓取快照。GameRoot.Instance 的 getter 会创建对象，不能在观测时调用。
+    // 启动检查完成前，场景中的 GameRoot 还未就绪。
     public static object HandleCommand(JObject request)
     {
         if (request.Value<string>("root") != Session.Root)
             return new ErrorResponse("Unexpected Unity project");
 
         bool live = Application.isPlaying;
-        GameRoot root = live ? Object.FindAnyObjectByType<GameRoot>() : null;
+        GameRoot root = live ? GameRoot.Instance : null;
         PlayerController player = live ? Object.FindAnyObjectByType<PlayerController>() : null;
         WeaponBase weapon = live ? Object.FindAnyObjectByType<PlayerWeaponController>()?.CurrentWeapon : null;
         Power power = live ? Object.FindAnyObjectByType<Power>() : null;

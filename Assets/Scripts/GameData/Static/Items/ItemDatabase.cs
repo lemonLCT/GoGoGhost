@@ -8,6 +8,8 @@ public class ItemDatabase : ScriptableObject
 
     private Dictionary<string, ItemsBase> itemDict;
 
+    internal bool HasCompleteIndex => allItems.Count > 0 && itemDict.Count == allItems.Count;
+
     public void Init()
     {
         BuildDictionary();

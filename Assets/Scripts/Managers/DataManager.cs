@@ -9,6 +9,18 @@ public class DataManager : MonoBehaviour
 
     public WeaponCardDatabase WeaponCards => weaponCardDatabase;
 
+    internal void InitForStartup()
+    {
+        if (itemDatabase == null || weaponCardDatabase == null)
+            throw new System.InvalidOperationException("DataManager 未绑定物品或武器卡牌数据库");
+
+        Init();
+        if (!itemDatabase.HasCompleteIndex)
+            throw new System.InvalidOperationException("物品数据库为空或存在缺失条目/空 ID/重复 ID");
+        if (!weaponCardDatabase.HasCompleteIndex)
+            throw new System.InvalidOperationException("武器卡牌数据库为空或存在缺失条目/空 ID/重复 ID");
+    }
+
     public void Init()
     {
         itemDatabase.Init();

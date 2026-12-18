@@ -23,8 +23,7 @@ public class PowerUpgradePlayModeTests
     [UnityTest]
     public IEnumerator TestScene_KillUpgradeChoiceAndDeferredVictoryFlowWorksEndToEnd()
     {
-        yield return SceneManager.LoadSceneAsync("MainMenuScene", LoadSceneMode.Single);
-        yield return null;
+        yield return SaveLifecyclePlayModeTests.LoadMenuFromBootstrap();
         // RunManager.Start 会读写首个检查点，必须在进入战斗前切换到本次测试目录。
         Component root = GameObject.Find("GameRootManager").GetComponent(ResolveType("GameRoot"));
         Component save = ReadProperty<Component>(root.GetType(), root, "Save");

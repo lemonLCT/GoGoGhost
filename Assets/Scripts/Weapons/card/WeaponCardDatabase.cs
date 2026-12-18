@@ -8,6 +8,8 @@ public sealed class WeaponCardDatabase : ScriptableObject
 
     private Dictionary<string, WeaponCard> cardDictionary;
 
+    internal bool HasCompleteIndex => allCards.Count > 0 && cardDictionary.Count == allCards.Count;
+
     public void Init()
     {
         BuildDictionary();
