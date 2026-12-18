@@ -50,11 +50,11 @@ public sealed class SaveSlotEntry : MonoBehaviour
             case SaveSlotState.Empty:
                 return "空槽位";
             case SaveSlotState.NoActiveRun:
-                return $"暂无进行中的游戏\n更新：{FormatTime(summary.UpdatedAtUtc)}";
+                return $"暂无进行中的游戏\n更新: {FormatTime(summary.UpdatedAtUtc)}";
             case SaveSlotState.ActiveRun:
-                return $"下一波：{summary.NextWave}    等级：{summary.PlayerLevel}\n更新：{FormatTime(summary.UpdatedAtUtc)}";
+                return $"下一波: {summary.NextWave}    等级: {summary.PlayerLevel}\n更新: {FormatTime(summary.UpdatedAtUtc)}";
             default:
-                return "存档已损坏，请先删除";
+                return "存档已损坏 请先删除";
         }
     }
 

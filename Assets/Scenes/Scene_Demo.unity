@@ -560320,9 +560320,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ObjectPoolManager
   prewarmPools:
-  - prefab: {fileID: 330181273680542231, guid: af61306db5d15ad43adc7f2675273c67, type: 3}
-    prewarmCount: 10
-    expandable: 1
   - prefab: {fileID: 6363721353314056227, guid: 37d5ec29fcca50442af8dfae473071cd, type: 3}
     prewarmCount: 8
     expandable: 1
@@ -583994,7 +583991,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1243517189}
   - component: {fileID: 1243517188}
-  - component: {fileID: 1243517187}
   m_Layer: 8
   m_Name: Post-process Volume
   m_TagString: Untagged
@@ -584002,18 +583998,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1243517187
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1243517186}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b9a305e18de0c04dbd257a21cd47087, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!65 &1243517188
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -858188,7 +858172,6 @@ GameObject:
   - component: {fileID: 1822594189}
   - component: {fileID: 1822594187}
   - component: {fileID: 1822594186}
-  - component: {fileID: 1822594188}
   - component: {fileID: 1822594191}
   - component: {fileID: 1822594192}
   m_Layer: 0
@@ -858243,18 +858226,6 @@ MonoBehaviour:
   freeLookSensitivity: 3
   zoomSensitivity: 10
   fastZoomSensitivity: 50
---- !u!114 &1822594188
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1822594184}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 948f4100a11a5c24981795d21301da5c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!81 &1822594189
 AudioListener:
   m_ObjectHideFlags: 0

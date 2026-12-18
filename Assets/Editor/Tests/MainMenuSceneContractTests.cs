@@ -7,6 +7,9 @@ using UnityEngine.SceneManagement;
 
 public class MainMenuSceneContractTests
 {
+    private const string BootstrapScenePath =
+        "Assets/Scenes/Bootstrap.unity";
+
     private const string MainMenuScenePath =
         "Assets/Scenes/MainMenuScene.unity";
 
@@ -17,7 +20,77 @@ public class MainMenuSceneContractTests
         "Assets/Scenes/TestScene.unity";
 
     [Test]
-    public void MainMenuScene_HasGameRootCanvasEventSystemAndBindings()
+    public void Bootstrap_OwnsTheConfiguredGameRootAndStartupView()
+    {
+        Scene scene = LoadScene(BootstrapScenePath, out bool openedByTest);
+        try
+        {
+            Component entry = FindComponent(scene, ResolveComponentType("Bootstrap"));
+            Component gameRoot = FindComponent(scene, ResolveComponentType("GameRoot"));
+            Assert.That(entry, Is.Not.Null);
+            Assert.That(gameRoot, Is.Not.Null);
+            Assert.That(gameRoot.transform.parent, Is.Null);
+            Assert.That(entry.transform.root, Is.Not.EqualTo(gameRoot.transform));
+            Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(gameRoot),
+                Is.EqualTo("Assets/Resources/Prefabs/GameRootManager.prefab"));
+            using var startup = new SerializedObject(entry);
+            Assert.That(startup.FindProperty("gameRoot").objectReferenceValue, Is.EqualTo(gameRoot));
+            AssertObjectReference(startup, "statusLabel");
+            AssertObjectReference(startup, "progressFill");
+
+            using var root = new SerializedObject(gameRoot);
+            foreach (string field in new[] { "gameManager", "dataManager", "inventoryManager", "saveManager", "settingsManager", "UIManager" })
+            {
+                AssertObjectReference(root, field);
+                var manager = (Component)root.FindProperty(field).objectReferenceValue;
+                Assert.That(manager.transform.root, Is.EqualTo(gameRoot.transform), field);
+            }
+
+            using var inventory = new SerializedObject(root.FindProperty("inventoryManager").objectReferenceValue);
+            Assert.That(inventory.FindProperty("capacity").intValue, Is.EqualTo(40));
+            using var data = new SerializedObject(root.FindProperty("dataManager").objectReferenceValue);
+            AssertObjectReference(data, "itemDatabase");
+            AssertObjectReference(data, "weaponCardDatabase");
+            Assert.That(FindComponent(scene, ResolveComponentType("RunManager")), Is.Null);
+        }
+        finally
+        {
+            CloseScene(scene, openedByTest);
+        }
+    }
+
+    [TestCase("dataManager")]
+    [TestCase("itemDatabase")]
+    [TestCase("weaponCardDatabase")]
+    public void Startup_RejectsIncompleteBindingsBeforePublishingManagers(string field)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/Resources/Prefabs/GameRootManager.prefab");
+        GameObject instance = UnityEngine.Object.Instantiate(prefab);
+        try
+        {
+            Component root = instance.GetComponent(ResolveComponentType("GameRoot"));
+            Component target = field == "dataManager"
+                ? root
+                : instance.GetComponentInChildren(ResolveComponentType("DataManager"));
+            using var serialized = new SerializedObject(target);
+            serialized.FindProperty(field).objectReferenceValue = null;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var method = root.GetType().GetMethod("InitManagers",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var error = Assert.Throws<System.Reflection.TargetInvocationException>(() => method.Invoke(root, null));
+            Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
+            Assert.That(root.GetType().GetProperty("Instance").GetValue(null), Is.Null);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
+    public void MainMenuScene_HasCanvasEventSystemAndBindingsWithoutGameRoot()
     {
         Scene scene = LoadScene(
             MainMenuScenePath,
@@ -25,16 +98,12 @@ public class MainMenuSceneContractTests
 
         try
         {
-            GameObject gameRoot =
-                FindRoot(scene, "GameRootManager");
-
             GameObject canvas =
                 FindRoot(scene, "Canvas");
 
             GameObject eventSystem =
                 FindRoot(scene, "EventSystem");
 
-            Assert.That(gameRoot, Is.Not.Null);
             Assert.That(canvas, Is.Not.Null);
             Assert.That(eventSystem, Is.Not.Null);
 
@@ -45,8 +114,8 @@ public class MainMenuSceneContractTests
                 ResolveComponentType("RunManager");
 
             Assert.That(
-                gameRoot.GetComponent(gameRootType),
-                Is.Not.Null);
+                FindComponent(scene, gameRootType),
+                Is.Null);
 
             Assert.That(
                 FindComponent(scene, runManagerType),
@@ -173,7 +242,7 @@ public class MainMenuSceneContractTests
             Assert.That(
                 FindComponent(scene, gameRootType),
                 Is.Null,
-                "GameRoot 应当由 MainMenuScene 持久化进入战斗场景。");
+                "GameRoot 应当由 Bootstrap 持久化进入战斗场景。");
 
             using SerializedObject serializedInputController =
                 new SerializedObject(gameplayInputController);
@@ -225,10 +294,10 @@ public class MainMenuSceneContractTests
     }
 
     [Test]
-    public void BuildSettings_HasMainMenuThenSceneDemoThenTestScene()
+    public void BuildSettings_StartsAtBootstrapThenMenuDemoAndTestScene()
     {
         EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
-        string[] expectedPaths = { MainMenuScenePath, DemoScenePath, TestScenePath };
+        string[] expectedPaths = { BootstrapScenePath, MainMenuScenePath, DemoScenePath, TestScenePath };
 
         Assert.That(scenes.Length, Is.EqualTo(expectedPaths.Length));
 

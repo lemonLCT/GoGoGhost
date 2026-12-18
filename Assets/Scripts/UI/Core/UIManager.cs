@@ -5,7 +5,7 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed partial class UIManager : MonoBehaviour
 {
-    // private static UIManager instance;
+    private const string PanelRoot = "Prefabs/Panel/";
 
     [SerializeField] private Transform uiRoot;
 
@@ -13,32 +13,12 @@ public sealed partial class UIManager : MonoBehaviour
     private Dictionary<string, GameObject> prefabDict;
     private Dictionary<string, BasePanel> panelDict;
     private Dictionary<string, int> panelClosedFrameDict;
-    // private bool initialized;
-
-    // public static UIManager Instance
-    // {
-    //     get
-    //     {
-    //         if (instance == null)
-    //         {
-    //             instance = FindAnyObjectByType<UIManager>();
-    //         }
-
-    //         if (instance == null)
-    //         {
-    //             GameObject managerObject = new GameObject(nameof(UIManager));
-    //             instance = managerObject.AddComponent<UIManager>();
-    //         }
-
-    //         return instance;
-    //     }
-    // }
 
     public Transform UIRoot
     {
         get
         {
-            if(uiRoot == null)
+            if (uiRoot == null)
             {
                 uiRoot = ResolveCanvasRoot().transform;
             }
@@ -47,24 +27,16 @@ public sealed partial class UIManager : MonoBehaviour
         }
     }
 
-    private void Awake()
+    internal async Awaitable PreloadPanelAsync<T>(string panelName) where T : BasePanel
     {
-        // if (instance != null && instance != this)
-        // {
-        //     Destroy(gameObject);
-        //     return;
-        // }
+        string path = PanelRoot + panelPathDict[panelName];
+        ResourceRequest request = Resources.LoadAsync<GameObject>(path);
+        await request;
+        GameObject prefab = request.asset as GameObject;
+        if (prefab == null || !prefab.TryGetComponent<T>(out _))
+            throw new System.InvalidOperationException($"Resources/{path} 缺少预制体或 {typeof(T).Name} 组件");
 
-        // instance = this;
-        // InitDicts();
-    }
-
-    private void OnDestroy()
-    {
-        // if (instance == this)
-        // {
-        //     instance = null;
-        // }
+        prefabDict[panelName] = prefab;
     }
 
     public BasePanel OpenPanel(string panelName)
@@ -90,17 +62,14 @@ public sealed partial class UIManager : MonoBehaviour
 
         if (!prefabDict.TryGetValue(panelName, out GameObject panelPrefab) || panelPrefab == null)
         {
-            string prefabRealPath = "Prefabs/Panel/" + path;
+            string prefabRealPath = PanelRoot + path;
             panelPrefab = Resources.Load<GameObject>(prefabRealPath);
             if (panelPrefab == null)
             {
-                Debug.LogWarning($"{panelName} 预制体不存在，路径配置：Prefabs/Panel/{path}", this);
+                Debug.LogWarning($"{panelName} 预制体不存在，路径配置：{prefabRealPath}", this);
                 return null;
             }
-            else
-            {
-                prefabDict.Add(panelName, panelPrefab);
-            }
+            prefabDict[panelName] = panelPrefab;
         }
 
         GameObject panelObject = Instantiate(panelPrefab, UIRoot, false);
@@ -157,7 +126,6 @@ public sealed partial class UIManager : MonoBehaviour
         panelClosedFrameDict = new Dictionary<string, int>();
 
         panelPathDict = CreatePanelPaths();
-        ConfigureCanvasRoot(UIRoot);
         Debug.Log("UIManager initialized.");
     }
 

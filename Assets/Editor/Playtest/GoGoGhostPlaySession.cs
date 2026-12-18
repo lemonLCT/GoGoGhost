@@ -12,7 +12,7 @@ using UnityEngine;
 [McpForUnityTool("gogoghost_play_session")]
 public static class GoGoGhostPlaySession
 {
-    private const string Menu = "Assets/Scenes/MainMenuScene.unity";
+    private const string StartupScene = "Assets/Scenes/Bootstrap.unity";
     private const string PreviousScene = "GoGoGhost.Playtest.StartScene";
     private const string SequenceKey = "GoGoGhost.Playtest.Sequence";
     private const string ExpiryKey = "GoGoGhost.Playtest.Expiry";
@@ -102,7 +102,7 @@ public static class GoGoGhostPlaySession
     {
         string previous = SessionState.GetString(PreviousScene, "-");
         if (previous == "-") return;
-        if (AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene) == Menu)
+        if (AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene) == StartupScene)
             EditorSceneManager.playModeStartScene = previous.Length == 0
                 ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(previous);
         SessionState.EraseString(PreviousScene);
@@ -147,9 +147,9 @@ public static class GoGoGhostPlaySession
             PrefabStageUtility.GetCurrentPrefabStage() != null)
             return new ErrorResponse("Editor busy, in prefab mode, dirty or not compiled");
 
-        SceneAsset menu = AssetDatabase.LoadAssetAtPath<SceneAsset>(Menu);
-        if (!menu || Directory.Exists(Path.Combine(Root, ".ai-cache", "playtests", session)))
-            return new ErrorResponse("Missing MainMenuScene or session already used");
+        SceneAsset bootstrap = AssetDatabase.LoadAssetAtPath<SceneAsset>(StartupScene);
+        if (!bootstrap || Directory.Exists(Path.Combine(Root, ".ai-cache", "playtests", session)))
+            return new ErrorResponse("Missing Bootstrap scene or session already used");
 
         // playModeStartScene 仅影响本次运行，保留用户原先打开的场景和启动项。
         SessionState.SetString(PreviousScene, AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
@@ -157,7 +157,7 @@ public static class GoGoGhostPlaySession
         try
         {
             Directory.CreateDirectory(GoGoGhostInput.DirectoryPath);
-            EditorSceneManager.playModeStartScene = menu;
+            EditorSceneManager.playModeStartScene = bootstrap;
             Renew();
             Watch();
             EditorApplication.EnterPlaymode();

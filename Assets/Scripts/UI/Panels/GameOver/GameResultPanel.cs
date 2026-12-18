@@ -4,9 +4,6 @@ using UnityEngine.UI;
 
 public class  GameResultPanel: BasePanel
 {
-    private const string GameplaySceneName = "Scene_Demo";
-    private const string MainMenuSceneName = "MainMenuScene";
-
     [Header("按钮引用")]
     [SerializeField] private Button restartButton;
     [SerializeField] private Button mainMenuButton;
@@ -34,10 +31,7 @@ public class  GameResultPanel: BasePanel
         CloseCurrentPanel();
 
         GameRoot.Instance.Game.BeginLoading();
-        // 重新加载场景
-        SceneManager.LoadScene(GameplaySceneName);
-        // 背包重新加载
-        
+        SceneManager.LoadScene(Bootstrap.GameplayScene);
     }
 
     private void OnMainMenuButtonClicked()
@@ -46,7 +40,7 @@ public class  GameResultPanel: BasePanel
 
         GameRoot.Instance.Game.EnterMainMenu();
 
-        SceneManager.LoadScene(MainMenuSceneName);
+        SceneManager.LoadScene(Bootstrap.MenuScene);
     }
 
     private void CloseCurrentPanel()

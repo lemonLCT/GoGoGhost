@@ -19,12 +19,12 @@
 
 ### MainMenu
 
-- `MainMenu/MainMenuController.cs`：主菜单开始按钮、鼠标状态、淡出动画和战斗场景加载控制器。
-- `Assets/Editor/Tests/MainMenuSceneContractTests.cs`：验证主菜单 UI 引用、全局对象、战斗场景入口和 Build Index 契约。
+- `MainMenu/MainMenuController.cs` 在没有常驻根节点时回到 `Bootstrap`，就绪后处理主菜单按钮、选档、淡出动画和战斗场景加载。
+- `Assets/Editor/Tests/MainMenuSceneContractTests.cs` 检查启动场景、主菜单 UI 引用、战斗场景入口和构建顺序。
 
 ## 面板加载流程
 
-1. `GameRoot.Awake()` 调用 `UIManager.Init()` 初始化面板路径表和缓存。
+1. `Bootstrap` 通过 `GameRoot.InitManagers()` 初始化 UI 路径表和缓存，异步预加载选档和设置面板。面板实例挂在各自场景的 Canvas 下。
 2. 调用方使用 `UIConst` 中的键请求 `UIManager.OpenPanel()`。
 3. `UIManager` 按 `Resources/Prefabs/Panel/` 下的相对路径加载 Prefab，并挂到 `UIRoot`。
 4. Prefab 根对象必须挂载 `BasePanel` 或其派生类，否则无法进入面板缓存。

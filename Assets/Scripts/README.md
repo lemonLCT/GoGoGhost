@@ -5,6 +5,7 @@
 ## 目录总览
 
 - `Audio/`：全局音频播放入口。
+- `Bootstrap/`：构建首场景的启动流程和加载界面。
 - `Combat/`：战斗通用接口。
 - `Enemies/`：敌人基础逻辑、近战敌人、飞行远程敌人、生成器、状态效果与动画驱动。
 - `GameData/`：静态游戏数据 ScriptableObject、物品数据库与物品效果定义。
@@ -19,7 +20,11 @@
 
 ## Audio
 
-- `AudioManager.cs`：全局音频管理入口，负责播放背景音乐并响应已应用的音乐音量设置。
+- `AudioManager.cs` 在战斗场景中播放背景音乐并监听常驻 `SettingsManager` 的音量设置。
+
+## Bootstrap
+
+- `Bootstrap.cs` 在 `Bootstrap.unity` 检查场景和管理器，校验静态数据并预加载选档与设置面板，完成后保留 `GameRootManager` 并异步进入 `MainMenuScene`。
 
 ## Combat
 
@@ -28,10 +33,10 @@
 
 ## Managers
 
-- `GameRoot.cs`：全局 manager 根入口，统一持有并按顺序初始化 `GameManager`、`DataManager`、`InventoryManager`、`UIManager`、`SaveManager`。
+- `GameRoot.cs` 依次初始化游戏状态、静态数据、背包、存档、设置和 UI 管理器，启动检查通过后公开常驻实例。
 - `GameManager.cs`：游戏整体状态管理，维护游玩、暂停、背包、升级选择与结算状态。
-- `DataManager.cs`：静态数据查询入口，对外提供物品 ID 与武器卡牌稳定 ID 查询能力。
-- `SaveManager.cs`：本地存档入口，负责设置 JSON 的保存、默认值读取和备份恢复。
+- `DataManager.cs` 在启动时校验物品和武器卡牌数据库的索引，按 ID 提供静态数据查询。
+- `SaveManager.cs` 管理本地设置、三槽存档和备份。玩家选档后由 `RunManager` 读取单局检查点。
 - `SettingsManager.cs`：维护当前全局设置，应用设置后写盘并广播设置变化事件。
 - `RunManager.cs`：单局流程协调器，按背包、强化、玩家、武器顺序恢复检查点，显式推进波次并在结算时清档。
 - `Assets/Editor/Tests/GameManagerStateTest.cs`：验证 GameManager 进入加载、游玩、暂停和恢复时的状态及时间缩放。
@@ -123,7 +128,7 @@
 ## Pooling
 
 - `IPoolable.cs`：对象池对象生命周期接口。
-- `ObjectPoolManager.cs`：对象池管理器。
+- `ObjectPoolManager.cs` 按战斗场景的配置预热和管理对象池。
 - `PoolConfig.cs`：对象池配置数据。
 - `PooledObject.cs`：池化对象辅助组件。
 
@@ -151,8 +156,9 @@
 
 ### UI/MainMenu
 
-- `MainMenu/MainMenuController.cs`：主菜单入口控制器，负责开始、设置入口、鼠标状态、黑幕淡出和战斗场景加载。
-- `Assets/Editor/Tests/MainMenuSceneContractTests.cs`：验证主菜单、战斗场景和 Build Profile 场景契约。
+- `MainMenu/MainMenuController.cs` 处理开始、选档和设置入口，选档后淡出并异步加载战斗场景。直接运行主菜单时先跳转至 `Bootstrap`。
+- `Assets/Editor/Tests/MainMenuSceneContractTests.cs` 检查启动场景、管理器和主菜单的绑定以及构建场景顺序。
+- `Assets/Tests/PlayMode/SaveLifecyclePlayModeTests.cs` 覆盖启动失败、直接运行菜单、选档、进局、存档恢复和返回主菜单。
 
 ### UI/Panels
 
@@ -233,7 +239,7 @@
 - `Packages/com.coplaydev.unity-mcp/Editor/GoGoGhost/GoGoGhostStatus.cs` 提供当前工程、编辑器状态与最近一轮真实编译结果。
 - `Playtest/CombatTelemetry.cs` 为编辑器试玩暴露可解除的瞄准、发射、运动、碰撞、伤害和死亡观测点。
 - `Playtest/GoGoGhostInput.cs` 在编辑器受管试玩中提供按帧的旧输入读数和独立存档目录，正常游玩沿用 Unity 输入。
-- `Assets/Editor/Playtest/GoGoGhostPlaySession.cs` 管理试玩归属、启动与恢复、错误采集、超时退出。
+- `Assets/Editor/Playtest/GoGoGhostPlaySession.cs` 通过 `Bootstrap` 启动独立试玩，管理会话归属、错误采集、超时退出和原启动场景的恢复。
 - `Assets/Editor/Playtest/GoGoGhostGameState.cs` 按需采集战斗、镜头、瞄准角差、波次、升级选择、HUD 和当前 UI 的只读快照。
 - `Assets/Editor/Playtest/GoGoGhostCommands.cs` 处理移动、跳跃、转向、开火、虚拟键盘、按钮命中检查、生成面板预览和 Game View 截图。
 - `Assets/Editor/Content/ContentTools.cs` 检查工程、编辑器状态和请求摘要，限定写入范围。

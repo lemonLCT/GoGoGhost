@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 public sealed class SaveLifecyclePlayModeTests
 {
@@ -17,8 +18,7 @@ public sealed class SaveLifecyclePlayModeTests
     public IEnumerator SetUp()
     {
         Time.timeScale = 1f;
-        yield return SceneManager.LoadSceneAsync("MainMenuScene", LoadSceneMode.Single);
-        yield return null;
+        yield return LoadMenuFromBootstrap();
 
         gameRoot = FindActiveComponent(ResolveType("GameRoot"));
         Assert.That(gameRoot, Is.Not.Null);
@@ -53,6 +53,172 @@ public sealed class SaveLifecyclePlayModeTests
         if (!string.IsNullOrEmpty(saveDirectory) && Directory.Exists(saveDirectory))
         {
             Directory.Delete(saveDirectory, true);
+        }
+    }
+
+    internal static IEnumerator LoadMenuFromBootstrap()
+    {
+        yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
+        yield return WaitForScene("MainMenuScene");
+        Assert.That(SceneManager.GetSceneByName("Bootstrap").isLoaded, Is.False);
+        Assert.That(UnityEngine.Object.FindObjectsByType(ResolveType("GameRoot")), Has.Length.EqualTo(1));
+    }
+
+    private static IEnumerator WaitForScene(string sceneName)
+    {
+        float timeout = Time.realtimeSinceStartup + 30f;
+        while (SceneManager.GetActiveScene().name != sceneName && Time.realtimeSinceStartup < timeout)
+            yield return null;
+
+        Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(sceneName));
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator MainMenu_WithoutRoot_RunsBootstrapBeforeEnablingStart()
+    {
+        UnityEngine.Object.Destroy(gameRoot.gameObject);
+        yield return null;
+
+        bool sawBootstrap = false;
+        void TrackEntry(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "Bootstrap")
+                sawBootstrap = true;
+        }
+
+        SceneManager.sceneLoaded += TrackEntry;
+        try
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenuScene", LoadSceneMode.Single);
+            float timeout = Time.realtimeSinceStartup + 30f;
+            while (!sawBootstrap && Time.realtimeSinceStartup < timeout)
+                yield return null;
+
+            Assert.That(sawBootstrap, Is.True);
+            yield return WaitForScene("MainMenuScene");
+            var roots = UnityEngine.Object.FindObjectsByType(ResolveType("GameRoot"));
+            Assert.That(roots, Has.Length.EqualTo(1));
+            Assert.That(roots[0], Is.SameAs(ResolveType("GameRoot").GetProperty("Instance").GetValue(null)));
+            Assert.That(GameObject.Find("StartButton").GetComponent<Button>().IsInteractable(), Is.True);
+        }
+        finally
+        {
+            SceneManager.sceneLoaded -= TrackEntry;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Bootstrap_EmptyItemDatabase_ShowsFailureAndKeepsManagersPrivate()
+    {
+        UnityEngine.Object.Destroy(gameRoot.gameObject);
+        yield return null;
+
+        var emptyDatabase = ScriptableObject.CreateInstance(ResolveType("ItemDatabase"));
+        void ReplaceDatabase(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "Bootstrap")
+                SetPrivateField(FindActiveComponent(ResolveType("DataManager")), "itemDatabase", emptyDatabase);
+        }
+
+        SceneManager.sceneLoaded += ReplaceDatabase;
+        try
+        {
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex(
+                "InvalidOperationException: 物品数据库为空"));
+            yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
+            yield return null;
+
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Bootstrap"));
+            Assert.That(ResolveType("GameRoot").GetProperty("Instance").GetValue(null), Is.Null);
+            var status = GameObject.Find("StartupStatus").GetComponent(ResolveType("TMPro.TMP_Text"));
+            Assert.That(ReadProperty<string>(status, "text"), Does.StartWith("启动失败\n物品数据库"));
+        }
+        finally
+        {
+            SceneManager.sceneLoaded -= ReplaceDatabase;
+            UnityEngine.Object.Destroy(emptyDatabase);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator Bootstrap_StartFromSlotAndReturn_KeepsOneRootAndRebindsMenuPanels()
+    {
+        var game = ReadProperty<Component>(gameRoot, "Game");
+        var ui = ReadProperty<Component>(gameRoot, "UI");
+        var inventory = ReadProperty<Component>(gameRoot, "Inventory");
+        var cache = (IDictionary)ui.GetType().GetField("prefabDict",
+            BindingFlags.NonPublic | BindingFlags.Instance).GetValue(ui);
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("MainMenu"));
+        Assert.That(ReadProperty<int>(inventory, "Capacity"), Is.EqualTo(40));
+        Assert.That(cache["SaveSlotPanel"], Is.InstanceOf<GameObject>());
+        Assert.That(cache["SettingsPanel"], Is.InstanceOf<GameObject>());
+        Assert.That(FindActiveComponent(ResolveType("SaveSlotPanel")), Is.Null);
+        Assert.That(FindActiveComponent(ResolveType("SettingsPanel")), Is.Null);
+
+        Click("SettingsButton");
+        Assert.That(FindActiveComponent(ResolveType("SettingsPanel")), Is.Not.Null);
+        Click("CancelButton");
+        Click("StartButton");
+        var slot = GameObject.Find("SlotEntry2");
+        Assert.That(slot.GetComponentInParent(ResolveType("MainMenuController")), Is.Not.Null);
+        AssertFirstSlotState("Empty");
+        slot.transform.Find("SelectButton").GetComponent<Button>().onClick.Invoke();
+        Assert.That(ReadProperty<int>(saveManager, "SelectedSlot"), Is.EqualTo(2));
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("Loading"));
+
+        yield return WaitForScene("Scene_Demo");
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("Playing"));
+        Assert.That(TryLoadActiveRun(out _), Is.True);
+        AssertFirstSlotState("Empty");
+        InvokePublic(game, "Pause");
+        Click("SaveAndReturnButton");
+
+        yield return WaitForScene("MainMenuScene");
+        Assert.That(Time.timeScale, Is.EqualTo(1f));
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("MainMenu"));
+        Assert.That(UnityEngine.Object.FindObjectsByType(ResolveType("GameRoot")), Is.EqualTo(new[] { gameRoot }));
+        Click("StartButton");
+        slot = GameObject.Find("SlotEntry2");
+        Assert.That(slot.GetComponentInParent(ResolveType("MainMenuController")), Is.Not.Null);
+        var summary = slot.transform.Find("SelectButton/Summary").GetComponent(ResolveType("TMPro.TMP_Text"));
+        Assert.That(ReadProperty<string>(summary, "text"), Does.Contain("下一波: 1"));
+        yield return LoadMenuFromBootstrap();
+        Assert.That(FindActiveComponent(ResolveType("GameRoot")), Is.SameAs(gameRoot));
+        Assert.That(ReadProperty<int>(saveManager, "SelectedSlot"), Is.EqualTo(2));
+    }
+
+    private static void Click(string name)
+    {
+        Button button = GameObject.Find(name).GetComponent<Button>();
+        Assert.That(button.IsInteractable(), Is.True, name);
+        button.onClick.Invoke();
+    }
+
+    [UnityTest]
+    public IEnumerator RestoreWeapon_EachWeaponKeepsItsItemIdAndAmmo()
+    {
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+
+        Component controller = FindActiveComponent(ResolveType("PlayerWeaponController"));
+        Component data = ReadProperty<Component>(gameRoot, "Data");
+        Type saveType = ResolveType("WeaponSaveData");
+        var weapons = Resources.LoadAll("GameData/Items/Weapon", ResolveType("WeaponInfo"));
+        Assert.That(weapons, Is.Not.Empty);
+        foreach (var info in weapons)
+        {
+            string id = ReadProperty<string>(info, "ItemID");
+            object save = Activator.CreateInstance(saveType);
+            SetPrivateField(save, "weaponId", id);
+            SetPrivateField(save, "currentAmmo", 1);
+            InvokePublic(controller, "RestoreSaveData", save, data);
+            yield return null;
+
+            Component equipped = ReadProperty<Component>(controller, "CurrentWeapon");
+            Assert.That(ReadProperty<object>(equipped, "WeaponInfo"), Is.SameAs(info), id);
+            object captured = InvokePublic(controller, "CaptureSaveData");
+            Assert.That(ReadProperty<string>(captured, "WeaponId"), Is.EqualTo(id), id);
+            Assert.That(ReadProperty<int>(captured, "CurrentAmmo"), Is.EqualTo(1), id);
         }
     }
 

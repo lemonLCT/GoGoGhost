@@ -16,7 +16,7 @@
 - `PureNature/`：自然场景相关资源包。
 - `Resources/`：运行时通过 `Resources.Load` 路径加载的资源。
 - `RPGMonsterWave02PBR/`：怪物模型与贴图资源包。
-- `Scenes/`：Unity 场景与场景附属资源。禁止手写编辑 `.unity` 文件，必须通过 Unity Editor 修改。
+- `Scenes/` 的启动顺序为 `Bootstrap` → `MainMenuScene` → 选档 → `Scene_Demo`。禁止手写编辑 `.unity` 文件，必须通过 Unity Editor 修改。
 - `Screenshots/`：开发过程截图与 HUD 检查截图。
 - `Scripts/`：游戏逻辑脚本，详见 `Assets/Scripts/README.md`。
 - `Settings/`：URP、渲染器、Volume、NavMesh 等项目资源配置，改动前需要确认影响范围。

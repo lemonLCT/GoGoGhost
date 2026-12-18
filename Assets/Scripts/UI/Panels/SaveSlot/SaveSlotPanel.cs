@@ -64,7 +64,7 @@ public sealed class SaveSlotPanel : BasePanel
     private void HandleDeleteRequested(int slotNumber)
     {
         pendingDeleteSlot = slotNumber;
-        deleteConfirmationText.text = $"确定删除槽位 {slotNumber}？";
+        deleteConfirmationText.text = $"确定删除槽位 {slotNumber}?";
         deleteConfirmation.SetActive(true);
     }
 

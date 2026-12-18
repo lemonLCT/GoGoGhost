@@ -23,6 +23,7 @@ MonoBehaviour:
   weaponKind: 0
   projectileKind: 1
   hudPrefab: {fileID: 0}
+  runtimePrefab: {fileID: 1348254481199221807, guid: 99e8cae290b2dad4b9b072cfd2f645c2, type: 3}
   damage: 3
   fireMode: 0
   shotsPerSecond: 1
