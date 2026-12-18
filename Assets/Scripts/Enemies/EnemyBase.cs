@@ -67,6 +67,9 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
         if (actualDamage > 0f)
         {
             lastDamageInstigator = damageInfo.Instigator;
+#if UNITY_EDITOR
+            CombatTelemetry.Observer?.Damage(this, previousHealth, lastDamageInstigator);
+#endif
         }
 
         Debug.Log($"Enemy {name} took {actualDamage} damage. Health: {currentHealth}/{maxHealth}", this);
@@ -107,7 +110,13 @@ public abstract class EnemyBase : MonoBehaviour, IDamageable, IPoolable
         }
 
         isDead = true;
+        // 死亡监听器可能立即回收敌人并清空来源，在通知它们之前按最后一次有效伤害归属计数。
+        if (lastDamageInstigator)
+            lastDamageInstigator.GetComponentInParent<PlayerController>(true)?.RecordKill();
         Status.ClearAllStatuses();
+#if UNITY_EDITOR
+        CombatTelemetry.Observer?.Death(this, lastDamageInstigator);
+#endif
         Died?.Invoke(this);
         OnDied();
     }

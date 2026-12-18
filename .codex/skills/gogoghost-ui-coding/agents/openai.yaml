@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 面板逻辑接入"
+  short_description: "接入 GoGoGhost 面板的控制器、状态事件和数据刷新并验证生命周期"
+  default_prompt: "使用 $gogoghost-ui-coding 把弹窗的选项接入现有控制器，并验证重复打开、选择和退出。"

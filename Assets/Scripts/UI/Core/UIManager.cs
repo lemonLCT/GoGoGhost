@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
-public sealed class UIManager : MonoBehaviour
+public sealed partial class UIManager : MonoBehaviour
 {
     // private static UIManager instance;
 
@@ -156,7 +156,17 @@ public sealed class UIManager : MonoBehaviour
         panelDict = new Dictionary<string, BasePanel>();
         panelClosedFrameDict = new Dictionary<string, int>();
 
-        panelPathDict = new Dictionary<string, string>()
+        panelPathDict = CreatePanelPaths();
+        ConfigureCanvasRoot(UIRoot);
+        Debug.Log("UIManager initialized.");
+    }
+
+    // 未生成过面板时，编译器会移除这次调用。生成器只维护独立的分部类文件。
+    static partial void RegisterGeneratedPanels(Dictionary<string, string> paths);
+
+    public static Dictionary<string, string> CreatePanelPaths()
+    {
+        var paths = new Dictionary<string, string>()
         {
             { UIConst.InventoryPanel, "Inventory/InventoryPanel" },
             { UIConst.PlayerPanel, "Player/PlayerPanel" },
@@ -167,8 +177,8 @@ public sealed class UIManager : MonoBehaviour
             { UIConst.SettingsPanel, "Settings/SettingsPanel" },
             { UIConst.SaveSlotPanel, "SaveSlot/SaveSlotPanel" }
         };
-        ConfigureCanvasRoot(UIRoot);
-        Debug.Log("UIManager initialized.");
+        RegisterGeneratedPanels(paths);
+        return paths;
     }
 
     private Canvas ResolveCanvasRoot()

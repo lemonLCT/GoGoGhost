@@ -132,6 +132,144 @@ public class DamageAttributionTests
     }
 
     [Test]
+    public void KillCount_CreditsOnlyPlayerFinalBlowOncePerLifeAndRestoresCheckpoint()
+    {
+        var playerObject = new GameObject("KillCountPlayer");
+        var source = new GameObject("KillSource");
+        var victim = new GameObject("Victim");
+        try
+        {
+            playerObject.SetActive(false);
+            source.transform.SetParent(playerObject.transform);
+            var playerType = ResolveType("PlayerController");
+            var player = playerObject.AddComponent(playerType);
+            var type = ResolveType("FlyingRangedEnemy");
+            victim.SetActive(false);
+            var enemy = victim.AddComponent(type);
+            InvokeNonPublic(type, enemy, "Awake");
+            var info = ResolveType("DamageInfo");
+            var take = FindPublicMethod(type, "TakeDamage", info);
+            void Hit(float damage, GameObject instigator) =>
+                take.Invoke(enemy, new[] { CreateDamageInfo(info, damage, instigator) });
+            int Count() => ReadProperty<int>(playerType, player, "KillCount");
+
+            Assert.That(Count(), Is.Zero);
+            Hit(20f, source);
+            Hit(100f, null);
+            Assert.That(Count(), Is.Zero);
+            type.GetMethod("OnPoolRent").Invoke(enemy, null);
+            Hit(100f, source);
+            Hit(100f, source);
+            Assert.That(Count(), Is.EqualTo(1));
+            type.GetMethod("OnPoolRent").Invoke(enemy, null);
+            Hit(100f, playerObject);
+            Assert.That(Count(), Is.EqualTo(2));
+            var save = playerType.GetMethod("CaptureSaveData").Invoke(player, null);
+            playerType.GetMethod("ResetRunStats").Invoke(player, null);
+            Assert.That(Count(), Is.Zero);
+            var restore = playerType.GetMethod("RestoreSaveData");
+            restore.Invoke(player, new[] { JsonUtility.FromJson(JsonUtility.ToJson(save), save.GetType()) });
+            Assert.That(Count(), Is.EqualTo(2));
+            restore.Invoke(player, new[] { JsonUtility.FromJson("{\"currentHealth\":75}", save.GetType()) });
+            Assert.That(Count(), Is.Zero);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(victim);
+            UnityEngine.Object.DestroyImmediate(playerObject);
+        }
+    }
+
+    [Test]
+    public void HomingExplosionAndMelee_UseFlyingBodyWithoutCountingChildSensors()
+    {
+        var origin = new Vector3(13400f, 2000f, -4220f);
+        var victim = new GameObject("FlyingBody");
+        var weapon = new GameObject("Weapon");
+        var missile = new GameObject("Homing", typeof(SphereCollider));
+        var rocket = new GameObject("Rocket", typeof(SphereCollider));
+        const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+        try
+        {
+            victim.transform.position = origin + Vector3.forward * 1.6f;
+            weapon.transform.position = missile.transform.position = rocket.transform.position = origin;
+            var body = victim.AddComponent<BoxCollider>();
+            body.isTrigger = true;
+            var enemy = victim.AddComponent(ResolveType("FlyingRangedEnemy"));
+            InvokeNonPublic(enemy.GetType(), enemy, "Awake");
+            for (int i = 0; i < 20; i++)
+            {
+                var sensor = new GameObject("Sensor");
+                sensor.transform.SetParent(victim.transform, false);
+                sensor.transform.localPosition = Vector3.back * (0.1f + 0.01f * i);
+                sensor.AddComponent<BoxCollider>().isTrigger = true;
+            }
+            Physics.SyncTransforms();
+            var homing = missile.AddComponent(ResolveType("HomingMagicProjectile"));
+            homing.GetType().GetMethod("InitializeMagic").Invoke(homing, new object[]
+                { 10f, 45f, 4f, (LayerMask)(-1), weapon.transform, 5f, 90f, 0f, null });
+            Assert.That(homing.GetType().GetField("targetCollider", instance).GetValue(homing), Is.SameAs(body));
+
+            var explosive = rocket.AddComponent(ResolveType("RocketProjectile"));
+            explosive.GetType().GetMethod("Initialize").Invoke(explosive,
+                new object[] { 10f, 3f, 45f, 4f, (LayerMask)(-1), weapon.transform });
+            explosive.GetType().GetMethod("DamageTargetsInRadius", instance).Invoke(explosive, new object[] { origin });
+            Assert.That(ReadProperty<float>(enemy.GetType(), enemy, "CurrentHealth"), Is.EqualTo(90f));
+
+            var melee = weapon.AddComponent(ResolveType("MeleeWeapon"));
+            InvokeNonPublic(melee.GetType(), melee, "FireShot");
+            Assert.That(ReadProperty<float>(enemy.GetType(), enemy, "CurrentHealth"), Is.EqualTo(10f));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(rocket);
+            UnityEngine.Object.DestroyImmediate(missile);
+            UnityEngine.Object.DestroyImmediate(weapon);
+            UnityEngine.Object.DestroyImmediate(victim);
+        }
+    }
+
+    [Test]
+    public void PiercingShot_IgnoresSensorsAndRepeatedContactsUntilRentedAgain()
+    {
+        var victim = new GameObject("PierceTarget");
+        var projectile = new GameObject("PierceBullet", typeof(SphereCollider));
+        var sensor = new GameObject("PickupSensor", typeof(BoxCollider));
+        try
+        {
+            victim.SetActive(false);
+            var body = victim.AddComponent<BoxCollider>();
+            body.isTrigger = true;
+            var enemy = victim.AddComponent(ResolveType("FlyingRangedEnemy"));
+            InvokeNonPublic(enemy.GetType(), enemy, "Awake");
+            victim.SetActive(true);
+            var pickup = sensor.GetComponent<BoxCollider>();
+            pickup.isTrigger = true;
+            sensor.transform.SetParent(victim.transform);
+            var bullet = projectile.AddComponent(ResolveType("Bullet"));
+            var setup = bullet.GetType().GetMethod("Initialize", new[] { typeof(float), typeof(float),
+                typeof(float), typeof(LayerMask), typeof(Transform), typeof(int) });
+            var enter = ResolveType("Projectile").GetMethod("OnTriggerEnter", BindingFlags.Instance | BindingFlags.NonPublic);
+            for (int life = 1; life <= 2; life++)
+            {
+                bullet.GetType().GetMethod("OnPoolRent").Invoke(bullet, null);
+                setup.Invoke(bullet, new object[] { 10f, 200f, 3f, (LayerMask)(-1), null, 3 });
+                enter.Invoke(bullet, new object[] { pickup });
+                Assert.That(ReadProperty<float>(enemy.GetType(), enemy, "CurrentHealth"), Is.EqualTo(110f - life * 10f));
+                enter.Invoke(bullet, new object[] { body });
+                enter.Invoke(bullet, new object[] { body });
+                Assert.That(ReadProperty<float>(enemy.GetType(), enemy, "CurrentHealth"), Is.EqualTo(100f - life * 10f));
+                bullet.GetType().GetMethod("OnPoolReturn").Invoke(bullet, null);
+            }
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(victim);
+            UnityEngine.Object.DestroyImmediate(projectile);
+        }
+    }
+
+    [Test]
     public void PowerExperienceReward_OnlyRewardsPlayerLastHitAndDoesNotRewardTwice()
     {
         GameObject playerObject = new GameObject("RewardPlayer");

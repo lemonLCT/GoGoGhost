@@ -1,0 +1,31 @@
+{
+  "skin": {
+    "key": "SupplyPreviewPanel",
+    "changes": [
+      {
+        "path": "Dialog",
+        "color": "#201934"
+      },
+      {
+        "path": "Dialog/Accent",
+        "color": "#FFC975"
+      },
+      {
+        "path": "Dialog/Claim",
+        "color": "#FFC975"
+      },
+      {
+        "path": "Dialog/Claim/Label",
+        "color": "#2C1B08"
+      },
+      {
+        "path": "Dialog/Later",
+        "color": "#503B6A"
+      },
+      {
+        "path": "Dialog/Body",
+        "color": "#E8DAFF"
+      }
+    ]
+  }
+}

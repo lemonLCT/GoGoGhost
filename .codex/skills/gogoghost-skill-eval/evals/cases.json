@@ -1,0 +1,122 @@
+[
+  {
+    "id": "compile",
+    "prompt": "改动 C# 后 Unity 出现编译失败，请处理 Console 红字",
+    "expected": "unity-mcp-csharp-compile-fix",
+    "tool": "refresh_unity"
+  },
+  {
+    "id": "tests",
+    "prompt": "跑完全部 EditMode 和 PlayMode 测试，列出失败用例",
+    "expected": "unity-mcp-automated-tests",
+    "tool": "run_tests"
+  },
+  {
+    "id": "state",
+    "prompt": "读取玩家位置与生命、敌人波次和当前弹药",
+    "expected": "gogoghost-game-state",
+    "tool": "gogoghost_game_state"
+  },
+  {
+    "id": "controls",
+    "prompt": "逐步模拟跳跃、转向和 Tab 背包",
+    "expected": "gogoghost-input",
+    "tool": "gogoghost_input"
+  },
+  {
+    "id": "smoke",
+    "prompt": "自动试玩主菜单到战斗和返回，保留截图",
+    "expected": "gogoghost-ai-playtest",
+    "tool": "gogoghost_play_session"
+  },
+  {
+    "id": "reload",
+    "prompt": "连续清波、升级选择和返回菜单读档",
+    "expected": "gogoghost-ai-playtest",
+    "tool": "gogoghost_input"
+  },
+  {
+    "id": "ui-create",
+    "prompt": "新建确认框，自动绑定 TMP 和 Button",
+    "expected": "gogoghost-ui-create",
+    "tool": "gogoghost_ui"
+  },
+  {
+    "id": "ui-events",
+    "prompt": "给面板接入 UIManager 事件和数据刷新",
+    "expected": "gogoghost-ui-coding",
+    "tool": "gogoghost_ui"
+  },
+  {
+    "id": "ui-debug",
+    "prompt": "查按钮点不到和字体缺字的原因",
+    "expected": "gogoghost-ui-debug",
+    "tool": "gogoghost_ui"
+  },
+  {
+    "id": "ui-art",
+    "prompt": "现有界面替换 Sprite、调整 TMP 颜色",
+    "expected": "gogoghost-ui-reskin",
+    "tool": "gogoghost_ui"
+  },
+  {
+    "id": "config",
+    "prompt": "查询物品的预制体和数据库注册",
+    "expected": "gogoghost-game-data",
+    "tool": "gogoghost_data"
+  },
+  {
+    "id": "refs",
+    "prompt": "反向依赖检查，查场景和预制体的丢失引用",
+    "expected": "gogoghost-resource-check",
+    "tool": "gogoghost_resources"
+  },
+  {
+    "id": "sim",
+    "prompt": "模拟战斗估算击杀弹数和装填时间",
+    "expected": "gogoghost-combat-sim",
+    "tool": "gogoghost_combat"
+  },
+  {
+    "id": "compare",
+    "prompt": "对比武器构筑的伤害阈值和清波率，检查数值平衡",
+    "expected": "gogoghost-balance",
+    "tool": "gogoghost_balance"
+  },
+  {
+    "id": "fps",
+    "prompt": "开火时采集帧耗时、GC 分配和绘制次数",
+    "expected": "gogoghost-performance",
+    "tool": "gogoghost_performance"
+  },
+  {
+    "id": "place",
+    "prompt": "固定真实敌人，控制相机距离和偏移，再切换枪和卡牌",
+    "expected": "gogoghost-scenario",
+    "tool": "gogoghost_scenario"
+  },
+  {
+    "id": "aim",
+    "prompt": "飞行恶魔准星对准却未命中，检查子弹穿透触发器",
+    "expected": "gogoghost-combat-trace",
+    "tool": "gogoghost_combat_trace"
+  },
+  {
+    "id": "credit",
+    "prompt": "敌人已扣血死亡，HUD 击杀数没变，核对击杀归属",
+    "expected": "gogoghost-combat-trace",
+    "tool": "gogoghost_combat_trace"
+  },
+  {
+    "id": "anim",
+    "prompt": "排查飞行恶魔 Animator 状态图和动作名",
+    "expected": "gogoghost-animator",
+    "tool": "gogoghost_animator"
+  },
+  {
+    "id": "evaluate",
+    "prompt": "检查本地 Skill 路由用例和实测证据",
+    "expected": "gogoghost-skill-eval",
+    "tool": "gogoghost_status"
+  }
+]

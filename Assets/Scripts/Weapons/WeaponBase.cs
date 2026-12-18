@@ -19,7 +19,6 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
     [SerializeField, Min(0.01f)] private float shotsPerSecond = 4f;
 
     private float currentRecoilImpulse;
-    private RaycastHit[] cameraAimHitBuffer = new RaycastHit[32];
 
     private bool isFireHeld;
     private bool hasFiredSincePressed;
@@ -259,7 +258,11 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         }
 
         Ray aimRay = cameraReference.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (TryGetCameraAimHit(aimRay, maxAimDistance, hitLayers, out RaycastHit hit))
+        bool hasHit = TryGetCameraAimHit(aimRay, maxAimDistance, hitLayers, out RaycastHit hit);
+#if UNITY_EDITOR
+        CombatTelemetry.Observer?.Aim(aimRay, hit.collider, transform.root);
+#endif
+        if (hasHit)
         {
             Vector3 direction = hit.point - fireOrigin.position;
             return direction.sqrMagnitude > 0.0001f ? direction.normalized : aimRay.direction;
@@ -274,46 +277,7 @@ public abstract class WeaponBase : MonoBehaviour, IWeapon
         LayerMask hitLayers,
         out RaycastHit hit)
     {
-        int hitCount;
-        bool bufferWasFull;
-        do
-        {
-            hitCount = Physics.RaycastNonAlloc(
-                aimRay,
-                cameraAimHitBuffer,
-                maxAimDistance,
-                hitLayers,
-                QueryTriggerInteraction.Ignore);
-
-            bufferWasFull = hitCount == cameraAimHitBuffer.Length;
-            if (bufferWasFull)
-            {
-                cameraAimHitBuffer = new RaycastHit[cameraAimHitBuffer.Length * 2];
-            }
-        }
-        while (bufferWasFull);
-
-        Transform ownerRoot = transform.root;
-        float nearestDistance = float.PositiveInfinity;
-        bool hasHit = false;
-        hit = new RaycastHit();
-
-        for (int index = 0; index < hitCount; index++)
-        {
-            RaycastHit candidate = cameraAimHitBuffer[index];
-            if (candidate.collider == null
-                || candidate.collider.transform.root == ownerRoot
-                || candidate.distance >= nearestDistance)
-            {
-                continue;
-            }
-
-            hit = candidate;
-            nearestDistance = candidate.distance;
-            hasHit = true;
-        }
-
-        return hasHit;
+        return WeaponHitQuery.Nearest(aimRay, maxAimDistance, hitLayers, transform.root, out hit);
     }
 
     protected float GetConfiguredRecoilImpulse(float fallbackRecoilImpulse)

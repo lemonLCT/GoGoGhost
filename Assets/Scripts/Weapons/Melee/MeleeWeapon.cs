@@ -62,13 +62,13 @@ public sealed class MeleeWeapon : WeaponBase
             origin.forward,
             effectiveAttackRange,
             hitLayers,
-            QueryTriggerInteraction.Ignore);
+            QueryTriggerInteraction.Collide);
 
         Transform ownerRoot = transform.root;
         for (int i = 0; i < hits.Length && remainingHits > 0; i++)
         {
             Collider hitCollider = hits[i].collider;
-            if (hitCollider == null || hitCollider.transform.root == ownerRoot)
+            if (hitCollider == null || hitCollider.transform.root == ownerRoot || !WeaponHitQuery.IsBodyOrObstacle(hitCollider))
             {
                 continue;
             }

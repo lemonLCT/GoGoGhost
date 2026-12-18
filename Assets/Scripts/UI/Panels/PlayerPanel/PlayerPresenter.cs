@@ -38,6 +38,7 @@ public class PlayerPresenter
     public event Action WeaponViewModelChanged;
     // 血量 ViewModel 变化时通知 Panel 刷新血量 UI。
     public event Action HealthViewModelChanged;
+    public event Action<int> KillCountChanged;
     // 兼容旧事件命名的武器 ViewModel 变化通知。
     public event Action<PlayerPanelWeaponViewModel> OnPlayerPanelWeaponViewModelChanged;
 
@@ -67,6 +68,12 @@ public class PlayerPresenter
     public void Bind()
     {
         ResolveReferences();
+        if (player != null)
+        {
+            player.KillCountChanged -= OnKillCountChanged;
+            player.KillCountChanged += OnKillCountChanged;
+        }
+        OnKillCountChanged(player != null ? player.KillCount : 0);
 
         if (!isBound && playerWeaponController != null)
         {
@@ -81,6 +88,7 @@ public class PlayerPresenter
     // 解绑玩家武器切换事件和当前武器弹药事件。
     public void Unbind()
     {
+        if (player != null) player.KillCountChanged -= OnKillCountChanged;
         if (playerWeaponController != null && isBound)
         {
             playerWeaponController.CurrentWeaponChanged -= OnWeaponChanged;
@@ -96,9 +104,14 @@ public class PlayerPresenter
         RefreshHealth(false, deltaTime);
     }
 
-    // 立即刷新武器和血量 ViewModel。
+    private void OnKillCountChanged(int count)
+    {
+        KillCountChanged?.Invoke(count);
+    }
+
     public void RefreshNow()
     {
+        OnKillCountChanged(player != null ? player.KillCount : 0);
         RefreshWeaponViewModel();
         RefreshHealth(true, 0f);
     }

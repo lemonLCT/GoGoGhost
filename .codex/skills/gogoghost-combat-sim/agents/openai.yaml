@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 战斗模拟"
+  short_description: "按游戏中的武器、卡牌与刷怪配置复算命中、装填和清波用时"
+  default_prompt: "使用 $gogoghost-combat-sim 模拟 AK47 在 Scene_Demo 的刷怪波次，给出输入、清波分布和模型限制。"

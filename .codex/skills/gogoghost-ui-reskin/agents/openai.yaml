@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 面板换肤"
+  short_description: "按指定节点替换图片和配色，保留面板绑定并检查换肤前后差异"
+  default_prompt: "使用 $gogoghost-ui-reskin 为现有面板准备配色和图片替换计划，核对节点、边框和交互。"

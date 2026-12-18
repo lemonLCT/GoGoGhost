@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using Input = GoGoGhostInput;
+#endif
 using UnityEngine.Serialization;
 using System;
 
@@ -72,6 +75,8 @@ public class PlayerController : MonoBehaviour, IDamageable
 
 
     // 事件
+    public int KillCount { get; private set; }
+    public event Action<int> KillCountChanged;
     public event Action<PlayerController> Died; // 人物血量归零
 
     public Vector3 CenterPosition => characterController != null ? characterController.bounds.center : transform.position;
@@ -219,18 +224,32 @@ public class PlayerController : MonoBehaviour, IDamageable
         moveSpeedMultiplier = Mathf.Max(0f, moveSpeedMultiplier + additiveMultiplier);
     }
 
+    internal void RecordKill()
+    {
+        SetKillCount(KillCount + 1);
+    }
+
+    private void SetKillCount(int value)
+    {
+        if (KillCount == value) return;
+        KillCount = value;
+        KillCountChanged?.Invoke(KillCount);
+    }
+
     public PlayerSaveData CaptureSaveData()
     {
-        return new PlayerSaveData(currentHealth);
+        return new PlayerSaveData(currentHealth, KillCount);
     }
 
     public void RestoreSaveData(PlayerSaveData data)
     {
         currentHealth = Mathf.Clamp(data.CurrentHealth, 0f, MaxHealth);
+        SetKillCount(data.KillCount);
     }
 
     public void ResetRunStats()
     {
+        SetKillCount(0);
         bonusMaxHealth = 0f;
         bonusArmor = 0f;
         bonusMagicResist = 0f;

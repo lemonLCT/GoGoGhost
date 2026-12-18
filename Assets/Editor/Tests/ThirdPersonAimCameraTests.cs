@@ -92,6 +92,53 @@ public sealed class ThirdPersonAimCameraTests
     }
 
     [Test]
+    public void CameraAndSweep_SelectFlyingHitboxThroughSensorsAndRespectSolidCover()
+    {
+        Vector3 origin = new Vector3(11500f, 2100f, -3150f);
+        Camera camera = CreateCamera(origin, Quaternion.identity);
+        Component gun = CreateWeaponWithOwnerCollider(origin + Vector3.forward, origin + Vector3.right);
+        LayerMask layers = 1 << AimTestLayer;
+        for (int i = 0; i < 36; i++)
+        {
+            var sensor = CreateBoxCollider("ThirdPersonAimCameraTest_Sensor" + i,
+                origin + Vector3.forward * (2f + 0.1f * i), Vector3.one * 0.08f, AimTestLayer);
+            sensor.isTrigger = true;
+        }
+
+        var target = CreateBoxCollider("ThirdPersonAimCameraTest_Flying",
+            origin + Vector3.forward * 8f, Vector3.one, AimTestLayer);
+        target.isTrigger = true;
+        target.gameObject.AddComponent(RequireType("FlyingRangedEnemy"));
+        var wall = CreateBoxCollider("ThirdPersonAimCameraTest_Cover",
+            origin + Vector3.forward * 12f, Vector3.one, AimTestLayer);
+        var projectileObject = new GameObject("ThirdPersonAimCameraTest_Projectile", typeof(SphereCollider));
+        projectileObject.transform.position = origin;
+        Component bullet = projectileObject.AddComponent(RequireType("Bullet"));
+        bullet.GetType().GetMethod("Initialize", new[] { typeof(float), typeof(float), typeof(float),
+            typeof(LayerMask), typeof(Transform) }).Invoke(bullet, new object[] { 10f, 200f, 2f, layers, gun.transform.root });
+
+        void Expect(Collider expected)
+        {
+            Physics.SyncTransforms();
+            Ray ray = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f));
+            Assert.That(expected.Raycast(ray, out var contact, 20f), Is.True);
+            var direction = InvokeAimDirection(gun, gun.transform, camera, layers, 20f);
+            Assert.That(Vector3.Distance(direction, (contact.point - gun.transform.position).normalized), Is.LessThan(0.0001f));
+            var args = new object[] { 20f, null };
+            var method = RequireType("Projectile").GetMethod("TryGetContinuousHit", BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.That(method.Invoke(bullet, args), Is.True);
+            Assert.That(((RaycastHit)args[1]).collider, Is.SameAs(expected));
+        }
+
+        Expect(target);
+        target.gameObject.layer = CollisionTestLayer;
+        Expect(wall);
+        target.gameObject.layer = AimTestLayer;
+        wall.transform.position = origin + Vector3.forward * 6f;
+        Expect(wall);
+    }
+
+    [Test]
     public void PlayerCameraFollow_ProjectsBodyAtConfiguredViewportAnchorAcrossViews()
     {
         Type followType = RequireType("PlayerCameraFollow");

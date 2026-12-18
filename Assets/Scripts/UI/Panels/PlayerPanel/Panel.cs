@@ -38,6 +38,7 @@ public class Panel : BasePanel
 
     // 玩家 HUD 的数据整合与事件分发对象。
     private PlayerPresenter playerPresenter;
+    private TMP_Text killCountText;
 
     // 当前武器唯一 ID，供外部只读查询。
     public string CurrentWeaponUid => playerPresenter != null ? playerPresenter.WeaponViewModel.WeaponUid : string.Empty;
@@ -140,8 +141,10 @@ public class Panel : BasePanel
     {
         playerPresenter.WeaponViewModelChanged -= UpdateWeaponUI;
         playerPresenter.HealthViewModelChanged -= UpdateHealthUI;
+        playerPresenter.KillCountChanged -= UpdateKillCount;
         playerPresenter.WeaponViewModelChanged += UpdateWeaponUI;
         playerPresenter.HealthViewModelChanged += UpdateHealthUI;
+        playerPresenter.KillCountChanged += UpdateKillCount;
     }
 
     // 取消订阅 presenter 的 ViewModel 变化事件。
@@ -149,6 +152,12 @@ public class Panel : BasePanel
     {
         playerPresenter.WeaponViewModelChanged -= UpdateWeaponUI;
         playerPresenter.HealthViewModelChanged -= UpdateHealthUI;
+        playerPresenter.KillCountChanged -= UpdateKillCount;
+    }
+
+    private void UpdateKillCount(int count)
+    {
+        if (killCountText != null) killCountText.text = $"击杀 {count}";
     }
 
     // 根据武器 ViewModel 更新图标、ID、弹药文本和弹药槽。
@@ -217,6 +226,7 @@ public class Panel : BasePanel
     // 自动查找未在 Inspector 中绑定的 UI 控件引用。
     private void ResolveReferences()
     {
+        killCountText = FindChild<TMP_Text>("KillNums");
         weaponIcon = weaponIcon != null ? weaponIcon : FindChild<Image>("WeaponIcon");
         currentAmmoText = currentAmmoText != null ? currentAmmoText : FindChild<TMP_Text>("CurrentShot");
         maxAmmoText = maxAmmoText != null ? maxAmmoText : FindChild<TMP_Text>("AllShot");

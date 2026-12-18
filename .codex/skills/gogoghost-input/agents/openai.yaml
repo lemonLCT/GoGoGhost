@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 输入模拟"
+  short_description: "在独立存档里模拟玩家输入，逐步核对角色、弹药和面板变化"
+  default_prompt: "用 $gogoghost-input 在独立试玩会话中进入战斗，验证 Tab 背包和暂停恢复，结束时退出本次会话。"

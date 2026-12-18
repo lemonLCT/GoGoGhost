@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -9,10 +10,14 @@ using UnityEngine.UI;
 
 public class PowerUpgradePlayModeTests
 {
+    private string saveDirectory;
+
     [TearDown]
     public void TearDown()
     {
         Time.timeScale = 1f;
+        if (!string.IsNullOrEmpty(saveDirectory) && Directory.Exists(saveDirectory))
+            Directory.Delete(saveDirectory, true);
     }
 
     [UnityTest]
@@ -20,6 +25,15 @@ public class PowerUpgradePlayModeTests
     {
         yield return SceneManager.LoadSceneAsync("MainMenuScene", LoadSceneMode.Single);
         yield return null;
+        // RunManager.Start 会读写首个检查点，必须在进入战斗前切换到本次测试目录。
+        Component root = GameObject.Find("GameRootManager").GetComponent(ResolveType("GameRoot"));
+        Component save = ReadProperty<Component>(root.GetType(), root, "Save");
+        saveDirectory = Path.Combine(Application.temporaryCachePath, nameof(PowerUpgradePlayModeTests), Guid.NewGuid().ToString("N"));
+        InvokePublic(save.GetType(), save, "Init",
+            ReadProperty<Component>(root.GetType(), root, "Data"),
+            ReadProperty<Component>(root.GetType(), root, "Inventory"),
+            saveDirectory);
+
         yield return SceneManager.LoadSceneAsync("TestScene", LoadSceneMode.Single);
         yield return null;
         yield return null;
@@ -161,7 +175,7 @@ public class PowerUpgradePlayModeTests
 
     private static Component FindActiveEnemy(Type enemyType)
     {
-        GameObject[] gameObjects = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+        GameObject[] gameObjects = UnityEngine.Object.FindObjectsByType<GameObject>();
         for (int i = 0; i < gameObjects.Length; i++)
         {
             Component enemy = gameObjects[i].GetComponent(enemyType);
@@ -176,7 +190,7 @@ public class PowerUpgradePlayModeTests
 
     private static GameObject FindActiveObjectWithComponent(Type componentType)
     {
-        GameObject[] gameObjects = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+        GameObject[] gameObjects = UnityEngine.Object.FindObjectsByType<GameObject>();
         for (int i = 0; i < gameObjects.Length; i++)
         {
             if (gameObjects[i].GetComponent(componentType) != null)

@@ -1,4 +1,4 @@
-public static class UIConst
+public static partial class UIConst
 {
     public const string InventoryPanel = "InventoryPanel";
     public const string PlayerPanel = "PlayerPanel";

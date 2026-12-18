@@ -3,9 +3,33 @@
 ## 引擎与技术栈
 - Unity 6000.4.3f1
 - URP (Universal Render Pipeline)，渲染配置在 `Assets/Settings/`（Mobile 与 PC 两套）
-- 新输入系统 (Input System Package)，配置在 `Assets/InputSystem_Actions.inputactions`
+- 菜单使用 Input System Package（配置在 `Assets/InputSystem_Actions.inputactions`），玩家移动、相机和武器仍使用 UnityEngine.Input。
 - TextMesh Pro 用于 UI 文本
 - NavMesh 用于敌人寻路
+
+## 项目 Skill 与 Unity MCP
+
+- 项目 Skill 统一在 `.codex/skills/<skill-name>/SKILL.md` 中存放、发现和维护。新增或迁移前先检查该目录，优先更新已有 Skill。配套脚本和参考资料放在对应 Skill 子目录，跨 Skill 的 Unity 工具留在本地插件中。
+- 本地插件位于 `Packages/com.coplaydev.unity-mcp/`。在已信任的 GoGoGhost 工程打开 Codex，由 `.codex/config.toml` 使用 `uv` 启动项目级 `gogoghost` 服务。先用 `gogoghost_status` 核对当前工程根目录、Unity 进程和 `Embedded` 来源。
+- 修改 C#、排查编译错误或确认重编结果时，使用 [unity-mcp-csharp-compile-fix](.codex/skills/unity-mcp-csharp-compile-fix/SKILL.md)。
+- 运行指定用例、EditMode 或 PlayMode 回归时，使用 [unity-mcp-automated-tests](.codex/skills/unity-mcp-automated-tests/SKILL.md)。
+- 查看当前场景、玩家、武器、敌人、升级选项和 UI 时，使用 [gogoghost-game-state](.codex/skills/gogoghost-game-state/SKILL.md)。
+- 在独立存档中模拟按键、移动、开火、点击和单步复现时，使用 [gogoghost-input](.codex/skills/gogoghost-input/SKILL.md)。
+- 让 AI 自主试玩、查找异常并留存证据时，使用 [gogoghost-ai-playtest](.codex/skills/gogoghost-ai-playtest/SKILL.md)。只操作本次创建的会话。
+- 批量生成对话框、双栏对比面板、注册表和按钮引用时，使用 [gogoghost-ui-create](.codex/skills/gogoghost-ui-create/SKILL.md)。
+- 接入面板生命周期、数据刷新、选择事件及现有游戏逻辑时，使用 [gogoghost-ui-coding](.codex/skills/gogoghost-ui-coding/SKILL.md)。
+- 排查 UI 引用、文字缺字、层级、遮挡和点击失败时，使用 [gogoghost-ui-debug](.codex/skills/gogoghost-ui-debug/SKILL.md)。
+- 按节点更换面板的图片和配色并验证交互时，使用 [gogoghost-ui-reskin](.codex/skills/gogoghost-ui-reskin/SKILL.md)。
+- 查询、校验、批量修改或派生物品、武器与卡牌配置时，使用 [gogoghost-game-data](.codex/skills/gogoghost-game-data/SKILL.md)。
+- 检查场景、Prefab、资源引用和导入设置时，使用 [gogoghost-resource-check](.codex/skills/gogoghost-resource-check/SKILL.md)。
+- 模拟武器与卡牌的伤害、击杀弹数、装填和清波用时，使用 [gogoghost-combat-sim](.codex/skills/gogoghost-combat-sim/SKILL.md)。
+- 对比多套武器、卡牌和临时数值方案，检查清波率、时间区间和伤害阈值，使用 [gogoghost-balance](.codex/skills/gogoghost-balance/SKILL.md)。分析不写入配置。
+- 在独立试玩中测待机与开火的帧耗时、GC、内存、渲染和射击节奏，使用 [gogoghost-performance](.codex/skills/gogoghost-performance/SKILL.md)。
+- 固定本局真实敌人、距离、偏移和枪械卡牌，使用 [gogoghost-scenario](.codex/skills/gogoghost-scenario/SKILL.md)。
+- 排查准星选中、弹道交点、伤害、击杀归属和 HUD 击杀数，使用 [gogoghost-combat-trace](.codex/skills/gogoghost-combat-trace/SKILL.md)。自然追击、升级和读档回归见自主试玩。
+- 只读检查敌人 Animator 状态、驱动动作名和运行时绑定，使用 [gogoghost-animator](.codex/skills/gogoghost-animator/SKILL.md)。
+- 新增、改动或验收本地 Skill 时，使用 [gogoghost-skill-eval](.codex/skills/gogoghost-skill-eval/SKILL.md) 核对导航、路由用例、工具可用性和实测证据。
+- 生成面板、换肤和修改配置时先运行 `plan`，核对目标与差异，用同一进程和原请求的摘要执行 `apply`。按请求范围写入，完成后回读并验证。
 
 ## 目录结构
 ```

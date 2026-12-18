@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using Input = GoGoGhostInput;
+#endif
 
 public class PlayerCameraFollow : MonoBehaviour
 {

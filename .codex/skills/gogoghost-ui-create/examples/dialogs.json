@@ -1,0 +1,38 @@
+{
+  "panels": [
+    {
+      "key": "SupplyPreviewPanel",
+      "title": "补给抵达",
+      "body": "下一波敌人即将出现。\n现在领取补给，还是留到下一波？",
+      "buttons": [
+        {
+          "key": "Claim",
+          "label": "领取补给",
+          "close": true
+        },
+        {
+          "key": "Later",
+          "label": "稍后再说",
+          "close": true
+        }
+      ]
+    },
+    {
+      "key": "CardPreviewPanel",
+      "title": "卡牌选择",
+      "body": "查看本次获得的武器卡牌，\n确认后返回战斗。",
+      "buttons": [
+        {
+          "key": "Details",
+          "label": "查看详情",
+          "close": false
+        },
+        {
+          "key": "Back",
+          "label": "返回战斗",
+          "close": true
+        }
+      ]
+    }
+  ]
+}

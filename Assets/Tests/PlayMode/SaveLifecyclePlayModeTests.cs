@@ -83,8 +83,14 @@ public sealed class SaveLifecyclePlayModeTests
         yield return WaitForActiveEnemies();
 
         Type enemyType = ResolveType("EnemyBase");
-        GameObject[] sceneObjects = UnityEngine.Object.FindObjectsByType<GameObject>(
-            FindObjectsSortMode.None);
+        Component player = FindActiveComponent(ResolveType("PlayerController"));
+        Assert.That(ReadProperty<int>(player, "KillCount"), Is.Zero);
+        Component victim = FindActiveComponent(enemyType);
+        Type damageType = ResolveType("DamageInfo");
+        object fatal = Activator.CreateInstance(damageType, 10000f, player.gameObject);
+        enemyType.GetMethod("TakeDamage", new[] { damageType }).Invoke(victim, new[] { fatal });
+        Assert.That(ReadProperty<int>(player, "KillCount"), Is.EqualTo(1));
+        GameObject[] sceneObjects = UnityEngine.Object.FindObjectsByType<GameObject>();
         for (int i = 0; i < sceneObjects.Length; i++)
         {
             if (sceneObjects[i].GetComponent(enemyType) != null)
@@ -107,6 +113,7 @@ public sealed class SaveLifecyclePlayModeTests
 
         Assert.That(TryLoadActiveRun(out object waveTwoSave), Is.True);
         Assert.That(ReadProperty<int>(waveTwoSave, "NextWave"), Is.EqualTo(2));
+        Assert.That(ReadProperty<int>(ReadProperty<object>(waveTwoSave, "Player"), "KillCount"), Is.EqualTo(1));
         object weaponSave = ReadProperty<object>(waveTwoSave, "Weapon");
         Assert.That(ReadProperty<int>(weaponSave, "CurrentAmmo"), Is.EqualTo(7));
         Assert.That(ReadListProperty(weaponSave, "EquippedCards").Count, Is.EqualTo(1));
@@ -114,6 +121,8 @@ public sealed class SaveLifecyclePlayModeTests
             Is.EqualTo(new[] { "urgency" }));
 
         yield return LoadCombatSceneAndWaitForCheckpoint(2);
+        player = FindActiveComponent(ResolveType("PlayerController"));
+        Assert.That(ReadProperty<int>(player, "KillCount"), Is.EqualTo(1));
 
         weaponController = FindActiveComponent(ResolveType("PlayerWeaponController"));
         cardInventory = weaponController.GetComponent(cardInventoryType);
@@ -141,6 +150,39 @@ public sealed class SaveLifecyclePlayModeTests
             Is.EqualTo("GameOver"));
         Assert.That(TryLoadActiveRun(out _), Is.False);
         AssertFirstSlotState("NoActiveRun");
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerHud_RefreshesOnKillReopenAndReset()
+    {
+        yield return SceneManager.LoadSceneAsync("Scene_Demo", LoadSceneMode.Single);
+        yield return WaitForActiveEnemies();
+        yield return null;
+
+        var player = FindActiveComponent(ResolveType("PlayerController"));
+        var textType = ResolveType("TMPro.TMP_Text");
+        var label = Array.Find(UnityEngine.Object.FindObjectsByType(textType), item => item.name == "KillNums") as Component;
+        Assert.That(label, Is.Not.Null);
+        var panel = label.GetComponentInParent(ResolveType("Panel"));
+        string Text() => ReadProperty<string>(label, "text");
+        Assert.That(Text(), Is.EqualTo("击杀 0"));
+
+        var enemyType = ResolveType("EnemyBase");
+        var damageType = ResolveType("DamageInfo");
+        var enemies = UnityEngine.Object.FindObjectsByType(enemyType);
+        Assert.That(enemies.Length, Is.GreaterThanOrEqualTo(2));
+        void Kill(UnityEngine.Object enemy) => enemyType.GetMethod("TakeDamage", new[] { damageType })
+            .Invoke(enemy, new[] { Activator.CreateInstance(damageType, 10000f, player.gameObject) });
+
+        Kill(enemies[0]);
+        Assert.That(Text(), Is.EqualTo("击杀 1"));
+        panel.gameObject.SetActive(false);
+        Kill(enemies[1]);
+        Assert.That(Text(), Is.EqualTo("击杀 1"));
+        panel.gameObject.SetActive(true);
+        Assert.That(Text(), Is.EqualTo("击杀 2"));
+        InvokePublic(player, "ResetRunStats");
+        Assert.That(Text(), Is.EqualTo("击杀 0"));
     }
 
     [UnityTest]
@@ -218,8 +260,7 @@ public sealed class SaveLifecyclePlayModeTests
 
     private static Component FindActiveComponent(Type componentType)
     {
-        GameObject[] gameObjects = UnityEngine.Object.FindObjectsByType<GameObject>(
-            FindObjectsSortMode.None);
+        GameObject[] gameObjects = UnityEngine.Object.FindObjectsByType<GameObject>();
         for (int i = 0; i < gameObjects.Length; i++)
         {
             Component component = gameObjects[i].GetComponent(componentType);

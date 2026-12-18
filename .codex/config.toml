@@ -1,0 +1,17 @@
+[mcp_servers.gogoghost]
+command = "uv"
+# Codex may open a thread below the Unity project root.
+args = [
+    "run", "--no-project", "--python", ">=3.11", "--with", "mcpforunityserver==9.6.8",
+    "python", "-I", "-X", "utf8", "-c", '''
+import runpy
+from pathlib import Path
+here = Path.cwd()
+root = next(p for p in (here, *here.parents) if (p / "ProjectSettings/ProjectVersion.txt").is_file())
+runpy.run_path(str(root / "Packages/com.coplaydev.unity-mcp/Server~/gogoghost.py"), run_name="__main__")
+''',
+]
+startup_timeout_sec = 90
+tool_timeout_sec = 120
+enabled_tools = ["gogoghost_status", "gogoghost_game_state", "gogoghost_play_session", "gogoghost_input", "gogoghost_screenshot", "gogoghost_ui", "gogoghost_data", "gogoghost_resources", "gogoghost_combat", "gogoghost_balance", "gogoghost_performance", "gogoghost_scenario", "gogoghost_combat_trace", "gogoghost_animator", "set_active_instance", "refresh_unity", "read_console", "run_tests", "get_test_job"]
+env = { FASTMCP_SHOW_SERVER_BANNER = "false" }

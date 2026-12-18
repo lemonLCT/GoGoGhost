@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 资源检查"
+  short_description: "按目录、文件或当前改动检查丢失引用、重复内容和资源导入风险"
+  default_prompt: "使用 $gogoghost-resource-check 扫描项目常用资源和场景，按受影响文件汇总错误与警告，保留只读报告。"

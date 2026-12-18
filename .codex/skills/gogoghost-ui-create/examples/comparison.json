@@ -1,0 +1,31 @@
+{
+  "panels": [
+    {
+      "key": "WeaponComparePreviewPanel",
+      "title": "武器对比",
+      "body": "对比基础属性，不计装填和卡牌加成。",
+      "columns": [
+        {
+          "heading": "AutomaticRifle",
+          "body": "单发伤害    100\n每秒射击    3 次\n弹匣容量    30\n理论秒伤    300"
+        },
+        {
+          "heading": "AK47",
+          "body": "单发伤害    80\n每秒射击    5 次\n弹匣容量    30\n理论秒伤    400"
+        }
+      ],
+      "buttons": [
+        {
+          "key": "Choose",
+          "label": "选择右侧武器",
+          "close": true
+        },
+        {
+          "key": "Back",
+          "label": "返回",
+          "close": true
+        }
+      ]
+    }
+  ]
+}

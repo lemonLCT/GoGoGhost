@@ -6,10 +6,14 @@
 
 - `BasePanel.cs`：受 `UIManager` 管理的面板基类，保存面板名称，并提供默认的打开、关闭和销毁行为。
 
+## Generated
+
+- `Generated/GeneratedDialogPanel.cs` 显示生成的标题、正文、选项和可选双栏。按钮监听随视图启用和禁用，业务控制器通过 `Selected` 接收选项键，按需调用 `SetContent` 与 `SetColumn`。
+
 ## PlayerPanel
 
-- `PlayerPanel/Panel.cs`：当前 `TestScene` 使用的玩家战斗 HUD，显示生命、武器图标、武器标识、弹药文本和弹药格。
-- `PlayerPanel/PlayerPresenter.cs`：把玩家生命和当前武器状态转换为 ViewModel，通过事件通知 `Panel` 刷新。
+- `PlayerPanel/Panel.cs`：`Scene_Demo` 与 `TestScene` 使用的玩家战斗 HUD，显示生命、击杀数、武器图标、武器标识、弹药文本和弹药格。
+- `PlayerPanel/PlayerPresenter.cs`：把玩家生命和当前武器状态转换为 ViewModel，转发本局击杀数变更，绑定或重新打开时同步当前值。
 - `PlayerPanel/PlayerHealthHudController.cs`：可独立使用的玩家生命 HUD 控制器，根据生命变化刷新 Slider 和文本。
 - `PlayerPanel/EnemyHealthBar.cs`：敌人血条视图，根据敌人生命状态更新填充与显示。
 - `PlayerPanel/PlayerPanel.cs`：旧版玩家 HUD 面板入口，保留给尚未迁移的 Prefab 或场景。

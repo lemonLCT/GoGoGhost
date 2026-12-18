@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 自主试玩"
+  short_description: "从主菜单进入战斗，完成操作回归并保留截图与异常证据"
+  default_prompt: "用 $gogoghost-ai-playtest 执行完整试玩，核查每一步的实际效果，附上异常和截图位置。"

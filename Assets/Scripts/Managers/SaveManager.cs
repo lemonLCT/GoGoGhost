@@ -28,13 +28,15 @@ public class SaveManager : MonoBehaviour
         DataManager dataManager,
         InventoryManager inventoryManager)
     {
-        Init(
-            dataManager,
-            inventoryManager,
-            Application.persistentDataPath);
-        Debug.Log($"存档目录：{Application.persistentDataPath}");
+        string directory = Application.persistentDataPath;
+#if UNITY_EDITOR
+        if (GoGoGhostInput.Session.Length != 0)
+            directory = System.IO.Path.Combine(GoGoGhostInput.DirectoryPath, "saves");
+#endif
+        Init(dataManager, inventoryManager, directory);
+        Debug.Log($"存档目录：{directory}");
     }
-    // 这个init是测试用的，用Application.persistentDataPath做暂时保存
+
     public void Init(
         DataManager dataManager,
         InventoryManager inventoryManager,

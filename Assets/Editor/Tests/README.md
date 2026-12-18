@@ -3,7 +3,7 @@
 - `GameManagerStateTest.cs`：验证游戏状态、输入切换、单局结算与相关运行时契约。
 - `MainMenuSceneContractTests.cs`：验证主菜单、战斗场景与 Build Profile 场景契约。
 - `PausePanelPrefabTests.cs`：验证暂停面板 Prefab 与继续按钮引用。
-- `DamageAttributionTests.cs`：验证伤害数据契约、最后伤害来源、对象池生命周期与灼烧归属。
+- `DamageAttributionTests.cs`：验证伤害数据契约、最后伤害来源、对象池生命周期、穿透去重、追踪弹与爆炸及近战过滤感应区、灼烧归属、击杀和旧档兼容。
 - `PowerLevelingTests.cs`：验证经验曲线、连续升级、无限强化目录和升级选择状态。
 - `PowerUiTests.cs`：验证经验 HUD 的事件刷新、三选一面板继承 `BasePanel`、升级状态控制器无轮询，以及 `UIManager` 路由。
 - `PowerTestSceneContractTests.cs`：验证 `TestScene` 的玩家 Power、敌人经验奖励、经验 HUD、升级面板 Prefab 与场景控制器引用契约。
@@ -16,6 +16,8 @@
 - `PlayerPowerSaveTests.cs`：验证生命、等级经验、强化稳定 ID、未知强化容错和重复恢复幂等性。
 - `WeaponCardSaveTests.cs`：验证武器与卡牌 JSON、稳定 ID 查询、卡槽顺序、弹药和运行时 Prefab 重建恢复。
 - `SettingsUiContractTests.cs`：验证设置面板、入口按钮、Prefab 引用与运行时设置消费接口。
-- `ThirdPersonAimCameraTests.cs`：验证相机中心瞄准方向、第三人称构图与安全碰撞，以及 Layer、Prefab 和 Scene_Demo 配置契约。
+- `ThirdPersonAimCameraTests.cs`：验证本体触发器、遮挡与连续命中、相机中心瞄准方向、第三人称构图与安全碰撞，以及 Layer、Prefab 和 Scene_Demo 配置契约。
+- `AnalysisToolsTests.cs` 验证场景与资产只读、击杀弹数、装填与波次重叠、卡牌和倍率、固定种子复算、超时分位数、候选限制和连续帧统计。
+- `ContentToolsTests.cs` 验证面板查询、双栏与按钮绑定、换肤限制、配置计划摘要及资源反向依赖和扫描范围，检查只读操作保留打开的场景。
 
 测试程序集由 `GoGoGhost.EditorTests.asmdef` 定义，仅在 Unity Editor 中编译和运行。

@@ -1,0 +1,15 @@
+{
+  "target": { "scene": "Scene_Demo" },
+  "builds": [
+    { "label": "AK47", "weapon": "Gun_AK47" },
+    { "label": "AutomaticRifle", "weapon": "weapon_gun_automaticrifle" },
+    { "label": "AK47 + Power", "weapon": "Gun_AK47", "cards": ["power"] },
+    { "label": "AK47 99", "weapon": "Gun_AK47", "set": { "damage": 99 } },
+    { "label": "AK47 100", "weapon": "Gun_AK47", "set": { "damage": 100 } }
+  ],
+  "hitChance": 0.8,
+  "limitSeconds": 60,
+  "trials": 128,
+  "seed": 73,
+  "goals": { "minClearRate": 0.95, "minMedianSeconds": 16, "maxMedianSeconds": 20, "maxP95Seconds": 23 }
+}
