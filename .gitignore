@@ -12,9 +12,14 @@
 /[Oo]bj/
 /[Bb]uild/
 /[Bb]uilds/
+/output/
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 *.log
+
+# Python bytecode cache
+__pycache__/
+*.pyc
 
 # test sence ignore
 TestSence.*
@@ -157,6 +162,7 @@ InitTestScene*.unity*
 .aider.tags.cache.v3/
 
 # Claude Code / Claude assistant
+/.claude/settings.local.json
 # .claude/
 # CLAUDE.md
 # .claude.json
