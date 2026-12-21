@@ -28,6 +28,7 @@
 - 固定本局真实敌人、距离、偏移和枪械卡牌，使用 [gogoghost-scenario](.codex/skills/gogoghost-scenario/SKILL.md)。
 - 排查准星选中、弹道交点、伤害、击杀归属和 HUD 击杀数，使用 [gogoghost-combat-trace](.codex/skills/gogoghost-combat-trace/SKILL.md)。自然追击、升级和读档回归见自主试玩。
 - 只读检查敌人 Animator 状态、驱动动作名和运行时绑定，使用 [gogoghost-animator](.codex/skills/gogoghost-animator/SKILL.md)。
+- 查询项目知识库、历史踩坑、跨模块调用链、改动影响和回归范围时，使用 [gogoghost-kb](.codex/skills/gogoghost-kb/SKILL.md)。按主题回查现行代码与测试，具体操作沿用对应 Skill。
 - 新增、改动或验收本地 Skill 时，使用 [gogoghost-skill-eval](.codex/skills/gogoghost-skill-eval/SKILL.md) 核对导航、路由用例、工具可用性和实测证据。
 - 生成面板、换肤和修改配置时先运行 `plan`，核对目标与差异，用同一进程和原请求的摘要执行 `apply`。按请求范围写入，完成后回读并验证。
 
