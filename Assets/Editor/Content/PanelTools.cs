@@ -19,7 +19,7 @@ public static class PanelTools
 {
     private const string Root = "Assets/Resources/Prefabs/Panel/";
     private const string Folder = Root + "Generated";
-    private const string Registry = "Assets/Scripts/UI/Core/GeneratedPanelRegistry.cs";
+    private const string Registry = "Assets/Scripts/Framework/UI/GeneratedPanelRegistry.cs";
     private const string GlyphFolder = "Assets/Fonts/DialogGlyphs";
     private const string SourceFont = "Assets/Fonts/AlibabaPuHuiTi-3-55-Regular/AlibabaPuHuiTi-3-55-Regular.ttf";
     private const string Font = "Assets/Fonts/AlibabaPuHuiTi-3-55-Regular/my_AlibabaPuHuiTi-3-55-Regular.asset";

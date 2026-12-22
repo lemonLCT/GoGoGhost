@@ -60,6 +60,7 @@ public class ContentToolsTests
         var plan = Execute("PanelTools", "plan", request);
         string path = plan["plan"]["prefabs"][0].Value<string>();
         Assert.That(path, Is.EqualTo("Assets/Resources/Prefabs/Panel/Generated/" + key + ".prefab"));
+        Assert.That(plan["plan"].Value<string>("registry"), Is.EqualTo("Assets/Scripts/Framework/UI/GeneratedPanelRegistry.cs"));
         Assert.That(plan.Value<bool>("applied"), Is.False);
         Assert.That(File.Exists(path), Is.False);
         var changed = new { panels = new[] { Dialog("Other" + key) } };
@@ -202,14 +203,34 @@ public class ContentToolsTests
     }
 
     [Test]
+    public void DefaultScanIncludesOrdinaryAssetsAlongsideResourcesAndScenes()
+    {
+        // 只解析默认范围，避免加载含失效引用的历史样例场景。
+        var resolve = EditorType("ResourceAudit").GetMethod("ResolveRoots", BindingFlags.Static | BindingFlags.NonPublic);
+        var roots = (string[])resolve.Invoke(null, new object[] { new JObject() });
+        Assert.That(roots, Is.EquivalentTo(new[] { "Assets/Resources", "Assets/Scenes", "Assets/Res" }));
+        Assert.That(roots.All(AssetDatabase.IsValidFolder), Is.True);
+    }
+
+    [Test]
+    public void OrdinaryAssetScanIncludesAudioAndPrefabs()
+    {
+        var result = Execute("ResourceAudit", "scan", new { roots = new[] { "Assets/Res" } });
+        Assert.That(result.Value<int>("errors"), Is.Zero);
+        Assert.That(result["byExtension"].Value<int>(".mp3"), Is.Positive);
+        Assert.That(result["byExtension"].Value<int>(".prefab"), Is.Positive);
+    }
+
+    [Test]
     public void ScanDependentsIncludesFlyingDemonAndKeepsInputCount()
     {
-        const string source = "Assets/Scripts/Enemies/FlyingRanged/FlyingRangedEnemy.cs";
+        const string source = "Assets/Scripts/Client/Gameplay/Enemy/FlyingRanged/FlyingRangedEnemy.cs";
+        Assert.That(AssetDatabase.LoadAssetAtPath<MonoScript>(source), Is.Not.Null);
         var result = Execute("ResourceAudit", "scan", new { roots = new[] { source }, dependents = true });
         var reverse = result["reverse"];
         Assert.That(result.Value<int>("inputFiles"), Is.EqualTo(1));
         Assert.That(result.Value<int>("files"), Is.EqualTo(1 + reverse.Value<int>("added")));
-        Assert.That(reverse["matches"].Any(x => x.Value<string>("path") == "Assets/Prefab/FylingDemonPBRDefault.prefab" &&
+        Assert.That(reverse["matches"].Any(x => x.Value<string>("path") == "Assets/Res/Prefabs/Enemy/FylingDemonPBRDefault.prefab" &&
             x["sources"].Values<string>().Contains(source)), Is.True);
     }
 

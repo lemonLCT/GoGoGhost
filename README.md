@@ -1,28 +1,28 @@
 # GoGoGhost
 
-GoGoGhost 是一个基于 Unity 的 roguelike-style 射击游戏 Demo。本文档用于快速定位项目入口和顶层目录职责；如果本文档与真实文件树不一致，以真实文件为准，并优先更新 README。
+GoGoGhost 是一款基于 Unity 的 Roguelike 射击游戏 Demo。
 
 ## 项目入口
 
-- Unity 版本：`6000.4.3f1`
-- 解决方案：`GoGoGhost.slnx`
-- 运行时代码工程：`Assembly-CSharp.csproj`
-- 编辑器代码工程：`Assembly-CSharp-Editor.csproj`
-- 输入配置：`Assets/InputSystem_Actions.inputactions`
-- 主要资源与脚本导航：`Assets/README.md`
-- 脚本职责导航：`Assets/Scripts/README.md`
+1. 在 Unity Hub 中用 `6000.4.3f1` 打开仓库根目录 `GoGoGhost/`。该目录同时包含 `Assets/`、`Packages/` 和 `ProjectSettings/`。
+2. 打开 `Assets/Scenes/Bootstrap.unity` 并运行。启动检查通过后进入 `MainMenuScene`，选择存档后进入 `Scene_Demo`。
+3. 从 Unity 打开 C# 工程。运行时和编辑器脚本分别编译到 `Assembly-CSharp` 和 `Assembly-CSharp-Editor`。
+
+## 开发导航
+
+- [脚本](Assets/Scripts/README.md) 按启动、通用枚举、基础设施和客户端功能组织。`Assets/Scripts/Client/` 是脚本目录，工程根目录保持不变。
+- [资源](Assets/README.md) 按使用方式分开。`Assets/Res/` 存放普通资源，`Assets/Resources/` 保留动态加载路径，场景位于 `Assets/Scenes/`。
+- [UI 框架](Assets/Scripts/Framework/UI/README.md) 负责面板注册和生命周期，[具体界面](Assets/Scripts/Client/UI/README.md) 按功能查找。输入配置位于 `Assets/InputSystem_Actions.inputactions`。
+- [编辑器工具](Assets/Editor/README.md) 通过[内置 Unity MCP](Packages/com.coplaydev.unity-mcp/README.md) 提供资源检查和独立试玩。回归测试分为 [EditMode](Assets/Editor/Tests/README.md) 与 [PlayMode](Assets/Tests/README.md)。
 
 ## 根目录职责
 
-- `Assets/`：Unity 项目资源、场景、Prefab、设置和游戏脚本。
-- `Packages/`：Unity Package Manager 依赖清单与锁文件，改动会影响整个项目。
-- `ProjectSettings/`：Unity 项目设置，包含渲染、输入、标签、质量等全局配置。
-- `Library/`、`Temp/`、`Logs/`、`UserSettings/`：Unity 本地缓存与用户环境文件，不应作为项目内容手动维护。
-- `.codex/`：Codex 本地工作流配置与技能说明。
-- `.claude/`：Claude 本地工作流配置。
-- `.vscode/`：VS Code 工作区配置。
-- `AGENTS.md`：本仓库给 AI 代理的开发约束。
-- `CLAUDE.md`：Claude 相关开发约束。
+- `Assets/` 包含 Unity 资源、场景、脚本和测试。
+- `Packages/` 保存依赖清单、锁文件和内置 MCP 插件。
+- `ProjectSettings/` 保存渲染、输入、标签、质量和构建场景配置。
+- [项目 Skill](.codex/skills/) 与 `.codex/config.toml` 提供开发流程、知识库和工具连接配置。
+- [AGENTS.md](AGENTS.md) 和 [CLAUDE.md](CLAUDE.md) 记录项目开发约束。
+- `.claude/` 和 `.vscode/` 存放对应工具的本地配置。
 
 ## 编辑规则
 

@@ -18,20 +18,24 @@ public static class ResourceAudit
 
     public static object HandleCommand(JObject request) => Run(request, Execute);
 
+    private static string[] ResolveRoots(JObject payload)
+    {
+        return payload["roots"] == null
+            ? new[] { "Assets/Resources", "Assets/Scenes", "Assets/Res" }
+            : List(payload, "roots", 256).Select(token =>
+            {
+                Require(token.Type == JTokenType.String, "Expected asset path");
+                return token.Value<string>();
+            }).ToArray();
+    }
+
     private static object Execute(string action, JObject payload, string digest)
     {
         Require(action == "scan", "Expected scan");
         Fields(payload, "roots", "dependents");
         Require(payload["dependents"] == null || payload["dependents"].Type == JTokenType.Boolean,
             "Expected a boolean dependents flag");
-        var roots = payload["roots"] == null
-            ? new[] { "Assets/Resources", "Assets/Scenes", "Assets/Prefab", "Assets/Materials" }
-            : List(payload, "roots", 256).Select(token =>
-            {
-                Require(token.Type == JTokenType.String, "Expected asset path");
-                return token.Value<string>();
-            }).ToArray();
-
+        var roots = ResolveRoots(payload);
         var paths = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string path in roots)
         {

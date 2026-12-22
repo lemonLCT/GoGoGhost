@@ -410,7 +410,7 @@ namespace MCPForUnity.Editor.Tools
 
             // Derive material folder from the scene context so generated materials
             // live next to the scene/generation folder instead of a global dump.
-            string materialFolder = "Assets/Materials";
+            string materialFolder = "Assets/Res/Materials";
             var scene = go.scene;
             if (scene.IsValid() && !string.IsNullOrEmpty(scene.path) && scene.path.StartsWith("Assets/"))
             {
