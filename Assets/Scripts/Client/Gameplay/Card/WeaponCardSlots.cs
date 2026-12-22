@@ -162,7 +162,7 @@ public sealed class WeaponCardSlots : MonoBehaviour
 
     public void RestoreSaveData(
         List<WeaponCardSlotSave> saveData,
-        WeaponCardDatabase database)
+        IWeaponCardLookup cards)
     {
         EnsureSlotCapacity();
         for (int i = 0; i < equippedCards.Count; i++)
@@ -178,8 +178,7 @@ public sealed class WeaponCardSlots : MonoBehaviour
                 continue;
             }
 
-            WeaponCard card = database.GetCardOrDefault(cardSave.CardId);
-            if (card == null)
+            if (!cards.TryGetWeaponCard(cardSave.CardId, out WeaponCard card))
             {
                 Debug.LogWarning($"找不到武器卡牌 ID：{cardSave.CardId}，已跳过该卡牌。", this);
                 continue;

@@ -12,6 +12,7 @@
 | --- | --- |
 | 启动、进菜单、选档进局 | [Bootstrap/](Bootstrap/) → [主菜单](Client/UI/MainMenu/MainMenuController.cs) → [场景切换](Client/Flow/SceneFlow.cs) → [单局流程](Client/Flow/Run/RunManager.cs) |
 | 存档读写与恢复 | [存档服务](Client/Modules/Save/SaveManager.cs)、[文件存储](Framework/Storage/LocalSaveStore.cs)、[存档结构](Client/Data/Local/Save/) |
+| 注册物品、卡牌和按 ID 查询 | [配置定义](Client/Data/Config/) → [运行时索引](Client/Data/Runtime/) → [数据管理器](Client/Data/Config/DataManager.cs) |
 | 敌人、波次、武器、投射物、拾取、经验 | [玩法脚本](Client/Gameplay/README.md) 和 [武器卡牌](Client/Gameplay/Card/README.md) |
 | 面板注册、加载、缓存与界面交互 | [UI 框架](Framework/UI/README.md) 和 [客户端 UI](Client/UI/README.md) |
 | 内容检查、独立试玩、回归测试 | [编辑器](../Editor/README.md)、[EditMode](../Editor/Tests/README.md)、[PlayMode](../Tests/README.md) |
@@ -21,14 +22,15 @@
 ## Bootstrap 启动
 
 - `Bootstrap/Bootstrap.cs` 校验场景、管理器与静态数据，预加载选档和设置面板，异步进入 `MainMenuScene`。
-- `Bootstrap/GameRoot.cs` 依次初始化游戏状态、静态数据、背包、存档、设置和 UI 管理器，启动检查通过后公开常驻实例。
+- `Bootstrap/GameRoot.cs` 依次初始化游戏状态、静态数据、背包、存档、设置和 UI 管理器，启动检查通过后公开常驻实例。绑定场景音频、输入、相机、拾取和升级组件，销毁时解除订阅。
 
 ## Client/Flow 流程
 
 - `Client/Flow/GameManager.cs` 游戏整体状态管理，维护游玩、暂停、背包、升级选择与结算状态。
 - `Client/Flow/SceneNames.cs` 维护启动、主菜单和战斗场景名，供启动检查和场景加载使用。
 - [Client/Flow/SceneFlow.cs](Client/Flow/SceneFlow.cs) 统一调用 Unity 场景加载接口。启动和选档异步切换，结算重开、暂停或结算返回菜单同步切换。
-- `Client/Flow/Run/RunManager.cs` 单局流程协调器，按背包、强化、玩家、武器顺序恢复检查点，显式推进波次并在结算时清档。
+- [Client/Flow/Run/RunManager.cs](Client/Flow/Run/RunManager.cs) 协调新局与续局、保存时机、升级延后推进和结算时清除活动局。
+- [Client/Flow/Run/RunCheckpointService.cs](Client/Flow/Run/RunCheckpointService.cs) 重置新局、采集单局快照，按背包、强化、玩家、武器顺序恢复数据。读写槽位仍由 `SaveManager` 负责。
 
 ## Client/Modules 功能模块
 
@@ -40,14 +42,17 @@
 
 ## Client/Data/Config 配置定义与查询
 
-- `Client/Data/Config/DataManager.cs` 在启动时校验物品和武器卡牌数据库的索引，按 ID 提供静态数据查询。
-- `Client/Data/Config/Cards/WeaponCardDatabase.cs` 按稳定 ID 查找武器卡牌资产。
+- `Client/Data/Config/DataManager.cs` 在 `InitForStartup()` 中要求两个数据库绑定且索引完整，按 ID 向玩法提供配置。单独调用 `Init()` 可只初始化物品库。
+- [Client/Data/Runtime/IWeaponCatalog.cs](Client/Data/Runtime/IWeaponCatalog.cs) 为武器恢复提供只读物品与卡牌查询，卡槽和未装备卡牌只依赖 `IWeaponCardLookup`。
+- [Client/Data/Runtime/ItemIndex.cs](Client/Data/Runtime/ItemIndex.cs) 由物品列表生成只读 ID 索引，保留首条注册并报告空 ID、重复 ID。
+- [Client/Data/Runtime/WeaponCardIndex.cs](Client/Data/Runtime/WeaponCardIndex.cs) 由卡牌列表生成只读 ID 索引，跳过空条目与空 ID，重复时保留首条并报错。
+- `Client/Data/Config/Cards/WeaponCardDatabase.cs` 武器卡牌配置资产，维护 `allCards` 引用列表，加载或调用 `Init()` 时重建索引。
 - `Client/Data/Config/Effects/DamageTargetItemEffect.cs` 目标伤害效果，对目标 `IDamageable` 造成伤害。
 - `Client/Data/Config/Effects/HealItemEffect.cs` 治疗效果，按数值恢复玩家生命。
 - `Client/Data/Config/Effects/ItemEffect.cs` 物品效果 ScriptableObject 基类，供药品和道具效果继承。
 - `Client/Data/Config/Effects/ItemUseContext.cs` 物品使用上下文，携带使用者、目标与背包引用。
 - `Client/Data/Config/Effects/PlayerStatItemEffect.cs` 玩家属性效果，支持生命上限、防御、抗性、伤害、攻速、移速等加成类型。
-- `Client/Data/Config/Items/ItemDatabase.cs` 物品数据库 ScriptableObject，维护 `ItemsBase` 列表并构建 `itemID -> ItemsBase` 查询字典。
+- `Client/Data/Config/Items/ItemDatabase.cs` 物品配置资产，维护 `allItems` 引用列表，加载或调用 `Init()` 时重建索引。
 - `Client/Data/Config/Items/ItemsBase.cs` 物品静态数据基类，提供 `itemID`、名称、类型、图标、描述、堆叠和使用配置。
 - `Client/Data/Config/Items/ItemDetails/PackageTableStorage.cs` 物品数据表资产，集中保存 `ItemsBase` 静态数据引用列表。
 - `Client/Data/Config/Items/ItemDetails/SkillInfo.cs` 技能静态数据资产，记录技能类型、伤害、冷却、持续时间、范围、消耗和最大等级。

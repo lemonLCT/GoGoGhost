@@ -41,10 +41,10 @@ Assets/
     Shared/Common/   通用枚举，编译到不引用 Unity 的 GoGoGhost.Shared
     Framework/       GoGoGhost.Framework 包含 Audio、Pool、Storage、UI 基础设施
     Client/
-      Flow/          SceneNames 定义场景名，SceneFlow 统一切场，GameManager 和 RunManager 管理状态与单局
-      Data/          Config 静态数据定义、Local/Save 存档结构
+      Flow/          SceneNames 与 SceneFlow 管理切场，GameManager 管状态，RunManager 控制单局时机，RunCheckpointService 处理快照
+      Data/          Config 静态配置、Runtime 查询接口与只读索引、Local/Save 存档结构
       Modules/       背包、存档、设置服务
-      Gameplay/      玩家、相机、战斗、敌人、波次、武器、投射物、卡牌、拾取、状态和升级
+      Gameplay/      战斗、波次与角色等玩法。输入、相机、拾取和升级由 GameRoot 绑定依赖，武器恢复只用查询接口
       UI/            Registry 面板注册、主菜单、HUD、背包、升级、暂停、选档、设置和结算
     Playtest/        受管试玩输入与战斗观测
   Res/               普通资源，含 Audio、Animation、Materials、Prefabs

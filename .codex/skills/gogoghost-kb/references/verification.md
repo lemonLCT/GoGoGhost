@@ -49,6 +49,10 @@
 
 程序集边界由 `RuntimeAssemblyTests.SharedEnumsHaveNoEngineOrClientDependencies` 和 `RuntimeAssemblyTests.FrameworkCompilesWithoutClientTypes` 验证。共享枚举不依赖 Unity，框架不引用客户端。`RuntimeAssemblyTests.ClientContainsBootstrapGameplayAndPlaytestHooks` 校验 `GoGoGhost.Client` 的类型归属与依赖。根定义 `Assets/Scripts/GoGoGhost.Client.asmdef` 覆盖 Bootstrap、Client 和 Playtest，后者仅在编辑器下生效。编辑器测试通过 `RuntimeTestTypes.Require` 跨程序集定位。查不到类型时先核对所属程序集和完整类型名。
 
+配置索引由 `WeaponCardSaveTests.DataManager_RebuildUsesNewEntriesWithoutChangingIds` 验证重建前后同一稳定 ID 的对象引用，再用真实配置跑启动和续局。游戏存档只记录 ID 和本局进度。
+
+检查点服务属于客户端。`CheckpointLifecycleTests.CheckpointService_IsIndependentOfFlowAndSlotStorage` 核对依赖边界。比较旧档时在隔离目录保留读档前的主档和续局后的备份，逐项核对波次、背包、强化、生命、击杀、武器、弹药和卡牌，时间戳单独核对。
+
 合并记录与行为变更应分开计数。基线内的合并 `3f9d1fa` 和 `f3af2fd` 的文件树相同，基线外的合并 `8d942f2` 和 `0151930` 也同树，不能据此再计一次修复或回归。
 
 关闭域重载的历史变更见 `e282e6a`。连续两次进入 Play 时要复查订阅、静态状态与会话清理，不据此假设所有现象都由域重载引起。知识库的日常检索无须启动 Editor。

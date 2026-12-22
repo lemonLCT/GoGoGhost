@@ -278,6 +278,24 @@ public sealed class SettingsUiContractTests
     }
 
     [Test]
+    public void PlayerCameraFollow_RebindOnlyListensToCurrentSettings()
+    {
+        Component first = CreateSettingsManager();
+        Component second = CreateSettingsManager();
+        InvokeApply(second, 0.5f, 2f, false);
+        Component camera = new GameObject("SettingsUiTest_RebindCamera").AddComponent(RequireType("PlayerCameraFollow"));
+
+        InvokeInit(camera, first, first.GetType());
+        InvokeInit(camera, second, second.GetType());
+        InvokeApply(first, 0.8f, 4f, true);
+        Assert.That(ReadProperty<float>(camera, "MouseSensitivity"), Is.EqualTo(2f));
+        Assert.That(ReadProperty<bool>(camera, "InvertY"), Is.False);
+        InvokeApply(second, 0.3f, 3f, true);
+        Assert.That(ReadProperty<float>(camera, "MouseSensitivity"), Is.EqualTo(3f));
+        Assert.That(ReadProperty<bool>(camera, "InvertY"), Is.True);
+    }
+
+    [Test]
     public void PlayerCameraFollow_WhenSettingsApplied_UpdatesLookSettings()
     {
         Component settingsManager = CreateSettingsManager();

@@ -2,7 +2,7 @@
 
 ## 常用入口
 
-- `Scenes/` 的主流程为 `Bootstrap` → `MainMenuScene` → 选档 → `Scene_Demo`。运行时加载入口见 [SceneFlow](Scripts/Client/Flow/SceneFlow.cs)。`TestScene` 用于回归测试。
+- `Scenes/` 的主流程为 `Bootstrap` → `MainMenuScene` → 选档 → `Scene_Demo`。运行时加载入口见 [SceneFlow](Scripts/Client/Flow/SceneFlow.cs)。`TestScene` 用于回归测试。单局的保存时机和快照处理分别见 [RunManager](Scripts/Client/Flow/Run/RunManager.cs) 和 [RunCheckpointService](Scripts/Client/Flow/Run/RunCheckpointService.cs)。
 - [Scripts/](Scripts/README.md) 的 `GoGoGhost.Client` 引用 `GoGoGhost.Shared` 和 `GoGoGhost.Framework`。音频文件、场景和预制体均有独立的资源目录。
 - [Editor/](Editor/README.md) 收录编辑器菜单、独立试玩、资源与配置工具、战斗分析和 [EditMode 测试](Editor/Tests/README.md)。
 - [Tests/](Tests/README.md) 的 PlayMode 测试覆盖启动、选档、检查点恢复、击杀升级、HUD 和结算。
@@ -22,7 +22,7 @@
 
 `Resources.Load` 和 `Resources.LoadAsync` 使用相对于 `Resources/` 的路径。变更路径时需要同步核对代码、注册表与加载测试。
 
-- `Resources/GameData/` 保存物品数据库、武器配置、卡牌和背包测试表。
+- `Resources/GameData/` 保存物品数据库、武器配置、卡牌和背包测试表。注册列表由配置资产保存，[查询索引](Scripts/Client/Data/Runtime/) 加载时在内存中重建。
 - `Resources/Prefabs/` 保存可动态加载的武器和 UI 面板。面板路径见 [客户端注册表](Scripts/Client/UI/Registry/PanelRegistry.cs)。
 - `Resources/UI/` 保存玩家 HUD、武器图标和通用 UI 贴图。
 - `Resources/Animation/` 保存背包槽位的悬停与选中动画。

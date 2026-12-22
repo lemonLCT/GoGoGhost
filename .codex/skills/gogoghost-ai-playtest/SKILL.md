@@ -31,6 +31,7 @@ uv run --no-project --script $tool trace --pid $editorPid --enemy flying --upgra
 - `hunt` 保留自然出生与移动，靠输入转向、跟踪指定种类、开火，核实目标受伤、玩家归属和 HUD，不能保证每发命中。若对齐失败或被遮挡，保留失败记录，改用[逐弹追踪](../gogoghost-combat-trace/SKILL.md)对照。
 - `trace` 使用[固定靶位](../gogoghost-scenario/SKILL.md)。默认枪械下 `--upgrade 1/2/3` 表示点击第几个随机选项。连续射击真实宝箱怪获取经验，检查升级暂停、选项键、强化层数增加、恢复战斗和后续击杀。指定 `--clear-wave` 会继续打到下一波，等新一波的宝箱怪出现后确认导航位置同步已恢复。每次最多追加 16 个敌人，每个最多 6 次单发。玩家击杀总数包含场景自带的飞行恶魔，清波和经验按刷怪器敌人计算。
 - `--resume` 通过暂停按钮返回菜单再选同一隔离槽。中途返回恢复波初检查点，清波后恢复新一波。核对 `checkpoint`、`resumed` 的波次、子弹、等级、经验、强化、玩家击杀和 HUD。此路线在同一编辑器进程完成。
+- 比较首波、清波和续局时保留回写前的主档。`RunManager` 控制保存时机，`RunCheckpointService` 负责快照内容。多次升级只在最后一次选择后推进。结算优先于下一波，胜负都清除活动局。延迟结算和重复通知用[自动化测试](../unity-mcp-automated-tests/SKILL.md)单独覆盖。
 - 证据在 `.ai-cache/playtests/<session>/diagnostics.json`。首个敌人的结果在 `summary`，后续查看 `encounters`、`upgrades`、`waveComplete`、`resumed` 和截图。以整条路线的 `outcome` 与 `cleanExit` 判定，不把第一只敌人的击杀当作通过整关。
 
 ## 生成弹窗预览

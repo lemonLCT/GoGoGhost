@@ -19,6 +19,8 @@ $kb = '.codex/skills/gogoghost-kb/scripts/kb.py'
 python $kb list
 python $kb search '换枪 读档 重复给卡牌效果'
 python $kb read weapon-restore
+python $kb search RunCheckpointService.Capture
+python $kb read wave-checkpoint
 python $kb search '击杀没算 HUD' --domain combat --limit 3
 python $kb search PlayerWeaponController.RestoreSaveData
 python $kb search Assets/Scripts/Client/Modules/Save/SaveManager.cs

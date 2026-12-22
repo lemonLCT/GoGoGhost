@@ -21,6 +21,14 @@ public class MainMenuSceneContractTests
         "Assets/Scenes/TestScene.unity";
 
     [Test]
+    public void Gameplay_DoesNotLookUpThePersistentRoot()
+    {
+        string[] scripts = Directory.GetFiles("Assets/Scripts/Client/Gameplay", "*.cs", SearchOption.AllDirectories);
+        Assert.That(scripts, Is.Not.Empty);
+        Assert.That(Array.FindAll(scripts, path => File.ReadAllText(path).Contains("GameRoot.Instance")), Is.Empty);
+    }
+
+    [Test]
     public void RuntimeSceneLoads_OnlyUseSceneFlow()
     {
         string[] scripts = Directory.GetFiles("Assets/Scripts", "*.cs", SearchOption.AllDirectories);

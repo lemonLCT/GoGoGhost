@@ -3,9 +3,9 @@
 ## 运行时
 
 - `WeaponCard.cs` 定义卡牌稳定 ID、类型与武器效果的基类。
-- `WeaponCardInventory.cs` 管理未装备卡牌并按存档恢复。
+- `WeaponCardInventory.cs` 通过 `IWeaponCardLookup` 按存档顺序恢复未装备卡牌。
 - `WeaponCardShotContext.cs` 记录本次开火的子弹 Prefab、基础方向和各弹丸的散射方向。
-- `WeaponCardSlots.cs` 武器卡槽组件，管理卡牌装备及效果，并按槽位索引采集和恢复稳定卡牌 ID。
+- `WeaponCardSlots.cs` 武器卡槽组件，管理卡牌装备及效果，按槽位索引采集稳定 ID，恢复时通过 `IWeaponCardLookup` 查卡。
 
 ## 卡牌效果
 

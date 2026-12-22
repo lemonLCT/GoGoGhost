@@ -1,16 +1,16 @@
 # 战斗与玩法脚本
 
-路径相对于 `Assets/Scripts/Client/Gameplay/`。单局状态与波次恢复由 [RunManager.cs](../Flow/Run/RunManager.cs) 协调。武器卡牌的插槽、背包和具体效果见 [Card/](Card/README.md)。
+路径相对于 `Assets/Scripts/Client/Gameplay/`。[RunManager](../Flow/Run/RunManager.cs) 控制波次与结算，[RunCheckpointService](../Flow/Run/RunCheckpointService.cs) 按背包、强化、玩家、武器顺序恢复。武器卡牌的插槽、背包和具体效果见 [Card/](Card/README.md)。
 
 ## 玩家与输入
 
-- `Player/GameplayInputController.cs` 监听游戏状态，统一管理玩家移动、武器、相机与鼠标输入。
+- `Player/GameplayInputController.cs` 在 `Awake` 接收游戏状态管理器，启用时订阅，禁用时退订。状态切换同步控制移动、武器、相机与鼠标输入。
 - `Player/PlayerController.cs` 玩家移动与生命核心，提供局内属性重置、击杀计数与变更事件、生命和击杀数采集与恢复接口。
-- `Player/PlayerWeaponController.cs` 玩家武器持有、拾取、丢弃与开火，并负责从运行时 Prefab 恢复武器、弹药和卡牌。
+- `Player/PlayerWeaponController.cs` 玩家武器持有、拾取、丢弃与开火，通过 `IWeaponCatalog` 查找武器和卡牌，装备后刷新属性再恢复弹药。
 
 ## 相机
 
-- `Camera/PlayerCameraFollow.cs` 玩家相机跟随，并响应已应用的鼠标灵敏度与反转 Y 设置。
+- `Camera/PlayerCameraFollow.cs` 跟随玩家，在 `Start` 绑定设置，重绑时退订旧设置并同步灵敏度与反转 Y。
 - `Camera/PlayerCameraProximityFader.cs` 相机接近遮挡物时的淡出处理。
 
 ## 伤害与归属
@@ -59,13 +59,13 @@
 
 ## 地面拾取
 
-- `Pickup/ItemPickup.cs` 通用地面物品拾取组件，玩家进入触发范围后将物品加入背包，并保留未能装入的剩余数量。
+- `Pickup/ItemPickup.cs` 初始化时绑定背包，玩家进入触发范围后将物品加入背包，并保留未能装入的剩余数量。
 - `Pickup/WeaponCardPickup.cs` 处理地面卡牌的拾取。
 - `Pickup/WeaponPickup.cs` 武器拾取组件。
 
 ## 经验与升级
 
-- `Power/Power.cs` 局内经验与强化核心，提供强化快照、按稳定 ID 重放和幂等恢复。
+- `Power/Power.cs` 处理局内经验与强化。保留已绑定的 `GameManager`，未指定时从启动层接收，独立场景保留原有查找方式。提供强化快照、按稳定 ID 重放和幂等恢复。
 - `Power/PowerExperienceReward.cs` 敌人死亡经验奖励组件，根据最后伤害来源向对应玩家的 `Power` 发放经验。
 - `Power/PowerUpgradeDefinition.cs` 一种强化的稳定 ID、效果类型和等级数据集合，并根据当前强化次数生成候选项。
 - `Power/PowerUpgradeLevel.cs` 单次强化显示名称、描述和增量数值。

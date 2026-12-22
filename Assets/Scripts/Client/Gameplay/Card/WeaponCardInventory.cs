@@ -70,13 +70,12 @@ public sealed class WeaponCardInventory : MonoBehaviour
         return cardIds;
     }
 
-    public void RestoreSaveData(List<string> cardIds, WeaponCardDatabase database)
+    public void RestoreSaveData(List<string> cardIds, IWeaponCardLookup cards)
     {
         storedCards.Clear();
         for (int i = 0; i < cardIds.Count; i++)
         {
-            WeaponCard card = database.GetCardOrDefault(cardIds[i]);
-            if (card == null)
+            if (!cards.TryGetWeaponCard(cardIds[i], out WeaponCard card))
             {
                 Debug.LogWarning($"找不到武器卡牌 ID：{cardIds[i]}，已跳过该卡牌。", this);
                 continue;

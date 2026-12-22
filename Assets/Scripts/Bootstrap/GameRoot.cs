@@ -49,6 +49,10 @@ public class GameRoot : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         Instance = this;
         AudioManager.Starting += InitSceneAudio;
+        GameplayInputController.Initializing += InitGameplayInput;
+        PlayerCameraFollow.Starting += InitPlayerCamera;
+        ItemPickup.Initializing += InitPickup;
+        Power.Initializing += InitPower;
     }
 
     private void InitSceneAudio(AudioManager audio)
@@ -56,9 +60,33 @@ public class GameRoot : MonoBehaviour
         audio.Init(settingsManager);
     }
 
+    private void InitGameplayInput(GameplayInputController input)
+    {
+        input.Init(gameManager);
+    }
+
+    private void InitPlayerCamera(PlayerCameraFollow camera)
+    {
+        camera.Init(settingsManager);
+    }
+
+    private void InitPickup(ItemPickup pickup)
+    {
+        pickup.Init(inventoryManager);
+    }
+
+    private void InitPower(Power power)
+    {
+        power.Init(gameManager);
+    }
+
     private void OnDestroy()
     {
         AudioManager.Starting -= InitSceneAudio;
+        GameplayInputController.Initializing -= InitGameplayInput;
+        PlayerCameraFollow.Starting -= InitPlayerCamera;
+        ItemPickup.Initializing -= InitPickup;
+        Power.Initializing -= InitPower;
         if (Instance == this)
             Instance = null;
     }

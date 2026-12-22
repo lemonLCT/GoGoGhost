@@ -1,10 +1,8 @@
 using UnityEngine;
 
-// 数据管理器，负责把所有类型的 ScriptableObject 配置变成可查询的字典，提供查询对应静态数据
-// 每种类目设置一个DataBase ScriptableObject，DataManager在游戏开始时加载这些数据，并提供接口供其他系统查询使用。
-public class DataManager : MonoBehaviour
+public class DataManager : MonoBehaviour, IWeaponCatalog
 {
-    [SerializeField] private ItemDatabase itemDatabase;     // 背包物品id映射
+    [SerializeField] private ItemDatabase itemDatabase;
     [SerializeField] private WeaponCardDatabase weaponCardDatabase;
 
     public WeaponCardDatabase WeaponCards => weaponCardDatabase;
@@ -43,9 +41,10 @@ public class DataManager : MonoBehaviour
 
     public bool TryGetWeaponCard(string cardId, out WeaponCard card)
     {
-        card = weaponCardDatabase != null
-            ? weaponCardDatabase.GetCardOrDefault(cardId)
-            : null;
-        return card != null;
+        if (weaponCardDatabase != null)
+            return weaponCardDatabase.TryGetWeaponCard(cardId, out card);
+
+        card = null;
+        return false;
     }
 }

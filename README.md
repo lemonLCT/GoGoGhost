@@ -11,6 +11,9 @@ GoGoGhost 是一款基于 Unity 的 Roguelike 射击游戏 Demo。
 ## 开发导航
 
 - [脚本](Assets/Scripts/README.md) 按启动、通用枚举、基础设施和客户端功能组织。[SceneNames.cs](Assets/Scripts/Client/Flow/SceneNames.cs) 定义场景名，[SceneFlow.cs](Assets/Scripts/Client/Flow/SceneFlow.cs) 统一加载场景。修改名称时同步核对构建列表和场景测试。
+- [玩法](Assets/Scripts/Client/Gameplay/README.md) 的输入、相机、拾取与升级由 [GameRoot](Assets/Scripts/Bootstrap/GameRoot.cs) 在组件初始化时提供依赖。武器、卡槽和未装备卡牌按稳定 ID 恢复。
+- [单局流程](Assets/Scripts/Client/Flow/Run/RunManager.cs) 决定保存、推进波次和结算的时机。[检查点服务](Assets/Scripts/Client/Flow/Run/RunCheckpointService.cs) 采集和恢复单局状态，`SaveManager` 读写槽位与备份。
+- [物品与卡牌配置](Assets/Scripts/Client/Data/Config/) 维护资产定义和注册列表。[运行时索引](Assets/Scripts/Client/Data/Runtime/) 按 ID 查询，背包和武器的持久化字段见 [存档结构](Assets/Scripts/Client/Data/Local/Save/)。
 - [资源](Assets/README.md) 按使用方式分开。`Assets/Res/` 存放普通资源，`Assets/Resources/` 保留动态加载路径，场景位于 `Assets/Scenes/`。
 - [UI 框架](Assets/Scripts/Framework/UI/README.md) 负责加载和生命周期，面板注册和具体界面见 [客户端 UI](Assets/Scripts/Client/UI/README.md)。输入配置位于 `Assets/InputSystem_Actions.inputactions`。
 - [编辑器工具](Assets/Editor/README.md) 通过[内置 Unity MCP](Packages/com.coplaydev.unity-mcp/README.md) 提供资源检查和独立试玩。回归测试分为 [EditMode](Assets/Editor/Tests/README.md) 与 [PlayMode](Assets/Tests/README.md)。

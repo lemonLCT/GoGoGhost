@@ -24,7 +24,9 @@ public class RuntimeAssemblyTests
     {
         string[] clientTypes =
         {
-            "Bootstrap", "GameRoot", "SceneNames", "SceneFlow", "RunManager", "DataManager", "SaveManager", "SettingsManager",
+            "Bootstrap", "GameRoot", "SceneNames", "SceneFlow", "RunManager", "RunCheckpointService",
+            "DataManager", "ItemIndex", "WeaponCardIndex", "IWeaponCatalog", "IWeaponCardLookup",
+            "SaveManager", "SettingsManager",
             "PlayerController", "UIConst", "PanelRegistry", "GoGoGhostInput", "CombatTelemetry"
         };
         foreach (string name in clientTypes)

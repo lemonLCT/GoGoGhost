@@ -4,6 +4,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 public sealed class WeaponCardSaveTests
 {
@@ -53,6 +54,107 @@ public sealed class WeaponCardSaveTests
         Assert.That(ReadProperty<int>(equippedCards[1], "SlotIndex"), Is.EqualTo(2));
         Assert.That(ReadProperty<string>(equippedCards[1], "CardId"), Is.EqualTo("split"));
         Assert.That(storedCardIds, Is.EqualTo(new[] { "urgency" }));
+    }
+
+    [Test]
+    public void WeaponRestore_UsesOnlyItemAndCardLookups()
+    {
+        Type catalog = RequireType("IWeaponCatalog");
+        Type cards = RequireType("IWeaponCardLookup");
+        Assert.That(cards.IsAssignableFrom(catalog), Is.True);
+        Assert.That(catalog.IsAssignableFrom(RequireType("DataManager")), Is.True);
+        Assert.That(cards.IsAssignableFrom(RequireType("WeaponCardDatabase")), Is.True);
+        Assert.That(RequireType("PlayerWeaponController").GetMethod("RestoreSaveData").GetParameters()[1].ParameterType,
+            Is.EqualTo(catalog));
+        foreach (string name in new[] { "WeaponCardSlots", "WeaponCardInventory" })
+            Assert.That(RequireType(name).GetMethod("RestoreSaveData").GetParameters()[1].ParameterType,
+                Is.EqualTo(cards), name);
+    }
+
+    [Test]
+    public void DataManager_RebuildUsesNewEntriesWithoutChangingIds()
+    {
+        ScriptableObject oldCard = CreateCard("PowerCard", "power");
+        ScriptableObject cards = CreateCardDatabase(oldCard);
+        ScriptableObject oldItem = CreateWeaponInfo("rifle");
+        Component data = CreateDataManager(oldItem, cards);
+        ScriptableObject items = (ScriptableObject)ReadField(data, "itemDatabase");
+        object oldItems = ReadField(items, "index");
+        object oldCards = ReadField(cards, "index");
+
+        ScriptableObject newItem = CreateWeaponInfo("rifle");
+        ScriptableObject newCard = CreateCard("SplitCard", "power");
+        ((IList)ReadField(items, "allItems"))[0] = newItem;
+        ((IList)ReadField(cards, "allCards"))[0] = newCard;
+
+        Assert.That(Invoke(data, "GetItem", "rifle"), Is.SameAs(oldItem));
+        Assert.That(Invoke(cards, "GetCardOrDefault", "power"), Is.SameAs(oldCard));
+        Invoke(items, "Init");
+        Invoke(cards, "Init");
+        Assert.That(Invoke(oldItems, "GetItemOrDefault", "rifle"), Is.SameAs(oldItem));
+        Assert.That(Invoke(oldCards, "GetCardOrDefault", "power"), Is.SameAs(oldCard));
+
+        object[] itemArgs = { "rifle", null };
+        object[] cardArgs = { "power", null };
+        Assert.That(Invoke(data, "TryGetItem", itemArgs), Is.True);
+        Assert.That(itemArgs[1], Is.SameAs(newItem));
+        Assert.That(Invoke(data, "TryGetWeaponCard", cardArgs), Is.True);
+        Assert.That(cardArgs[1], Is.SameAs(newCard));
+        Assert.That(Invoke(items, "GetItemOrDefault", "missing"), Is.Null);
+        Assert.That(Invoke(cards, "GetCardOrDefault", string.Empty), Is.Null);
+        Assert.That(ReadProperty<string>(oldItem, "ItemID"), Is.EqualTo("rifle"));
+        Assert.That(ReadProperty<string>(oldCard, "Id"), Is.EqualTo("power"));
+    }
+
+    [Test]
+    public void ItemDatabase_InvalidEntriesKeepFirstAndBlockStartup()
+    {
+        ScriptableObject first = CreateWeaponInfo("rifle");
+        Component data = CreateDataManager(first, CreateCardDatabase(CreateCard("PowerCard", "power")));
+        IList entries = (IList)ReadField(ReadField(data, "itemDatabase"), "allItems");
+        entries.Add(null);
+        entries.Add(CreateWeaponInfo(""));
+        entries.Add(CreateWeaponInfo("rifle"));
+
+        LogAssert.Expect(LogType.Error, "物品 WeaponSaveTest_ 的 ID 为空");
+        LogAssert.Expect(LogType.Error, "发现重复物品 ID：rifle，重复物品：WeaponSaveTest_rifle");
+        TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => Invoke(data, "InitForStartup"));
+        Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
+        Assert.That(error.InnerException.Message, Is.EqualTo("物品数据库为空或存在缺失条目/空 ID/重复 ID"));
+        Assert.That(Invoke(data, "GetItem", "rifle"), Is.SameAs(first));
+        LogAssert.Expect(LogType.Error, "ItemDatabase 找不到物品 ID：missing");
+        Assert.That(Invoke(data, "GetItem", "missing"), Is.Null);
+    }
+
+    [Test]
+    public void WeaponCardDatabase_InvalidEntriesKeepFirstAndBlockStartup()
+    {
+        ScriptableObject first = CreateCard("PowerCard", "power");
+        ScriptableObject cards = CreateCardDatabase(first);
+        Component data = CreateDataManager(CreateWeaponInfo("rifle"), cards);
+        IList entries = (IList)ReadField(cards, "allCards");
+        entries.Add(null);
+        entries.Add(CreateCard("SplitCard", ""));
+        entries.Add(CreateCard("SplitCard", "power"));
+
+        LogAssert.Expect(LogType.Error, "发现重复武器卡牌 ID：power，重复卡牌：WeaponSaveTest_power");
+        TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => Invoke(data, "InitForStartup"));
+        Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
+        Assert.That(error.InnerException.Message, Is.EqualTo("武器卡牌数据库为空或存在缺失条目/空 ID/重复 ID"));
+        Assert.That(Invoke(cards, "GetCardOrDefault", "power"), Is.SameAs(first));
+        Assert.That(Invoke(cards, "GetCardOrDefault", new object[] { null }), Is.Null);
+    }
+
+    [Test]
+    public void DataManager_StandaloneLookupAllowsMissingCardsButStartupRequiresBothDatabases()
+    {
+        ScriptableObject first = CreateWeaponInfo("rifle");
+        Component data = CreateDataManager(first, null);
+        Assert.That(Invoke(data, "GetItem", "rifle"), Is.SameAs(first));
+        Assert.That(Invoke(data, "TryGetWeaponCard", "power", null), Is.False);
+        TargetInvocationException error = Assert.Throws<TargetInvocationException>(() => Invoke(data, "InitForStartup"));
+        Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
+        Assert.That(error.InnerException.Message, Is.EqualTo("DataManager 未绑定物品或武器卡牌数据库"));
     }
 
     [Test]
@@ -321,6 +423,11 @@ public sealed class WeaponCardSaveTests
             BindingFlags.Instance | BindingFlags.Public);
         Assert.That(property, Is.Not.Null, $"{target.GetType().Name}.{propertyName} 尚未实现。");
         return (T)property.GetValue(target);
+    }
+
+    private static object ReadField(object target, string fieldName)
+    {
+        return target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
     }
 
     private static void SetField(object target, string fieldName, object value)

@@ -6,45 +6,19 @@ public class ItemDatabase : ScriptableObject
 {
     [SerializeField] private List<ItemsBase> allItems = new List<ItemsBase>();
 
-    private Dictionary<string, ItemsBase> itemDict;
+    private ItemIndex index;
+    private ItemIndex Index => index ??= new ItemIndex(allItems);
 
-    internal bool HasCompleteIndex => allItems.Count > 0 && itemDict.Count == allItems.Count;
+    internal bool HasCompleteIndex => Index.IsComplete;
 
     public void Init()
     {
-        BuildDictionary();
+        index = new ItemIndex(allItems);
     }
 
     private void OnEnable()
     {
-        BuildDictionary();
-    }
-
-    private void BuildDictionary()
-    {
-        itemDict = new Dictionary<string, ItemsBase>();
-
-        foreach (ItemsBase item in allItems)
-        {
-            if (item == null)
-            {
-                continue;
-            }
-
-            if (string.IsNullOrEmpty(item.ItemID))
-            {
-                Debug.LogError($"物品 {item.name} 的 ID 为空");
-                continue;
-            }
-
-            if (itemDict.ContainsKey(item.ItemID))
-            {
-                Debug.LogError($"发现重复物品 ID：{item.ItemID}，重复物品：{item.name}");
-                continue;
-            }
-
-            itemDict.Add(item.ItemID, item);
-        }
+        Init();
     }
 
     public ItemsBase GetItem(string id)
@@ -61,12 +35,7 @@ public class ItemDatabase : ScriptableObject
 
     public ItemsBase GetItemOrDefault(string id)
     {
-        if (itemDict == null)
-        {
-            BuildDictionary();
-        }
-
-        return itemDict.TryGetValue(id, out ItemsBase item) ? item : null;
+        return Index.GetItemOrDefault(id);
     }
 
     public T GetItem<T>(string id) where T : ItemsBase

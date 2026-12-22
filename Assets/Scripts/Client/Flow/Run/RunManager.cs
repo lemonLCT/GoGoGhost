@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// 负责一局 游戏 内部流程的管理，包含关卡生成、敌人生成、玩家状态管理等核心游戏逻辑。
 public class RunManager : MonoBehaviour
 {
     [Header("单局引用")]
@@ -11,7 +10,7 @@ public class RunManager : MonoBehaviour
 
     private GameManager gameManager;
     private SaveManager saveManager;
-    private InventoryManager inventoryManager;
+    private RunCheckpointService checkpoints;
     private bool isRunEnded;
     private bool hasPendingResult;
     private GameResult pendingResult;
@@ -19,9 +18,9 @@ public class RunManager : MonoBehaviour
 
     private void Awake()
     {
-        gameManager = GameRoot.Instance.Game;
-        saveManager = GameRoot.Instance.Save;
-        inventoryManager = GameRoot.Instance.Inventory;
+        GameRoot root = GameRoot.Instance;
+        gameManager = root.Game;
+        saveManager = root.Save;
 
         if (power == null)
         {
@@ -32,6 +31,9 @@ public class RunManager : MonoBehaviour
         {
             playerWeaponController = playerController.GetComponent<PlayerWeaponController>();
         }
+
+        checkpoints = new RunCheckpointService(
+            root.Inventory, playerController, power, playerWeaponController, root.Data);
     }
 
     private void OnEnable()
@@ -47,6 +49,7 @@ public class RunManager : MonoBehaviour
         enemySpawner.WaveCompleted -= HandleWaveCompleted;
         gameManager.OnGameStateChanged -= HandleGameStateChanged;
     }
+
     private void Start()
     {
         bool restored = saveManager.TryLoadActiveRun(out RunSaveData runData);
@@ -54,23 +57,19 @@ public class RunManager : MonoBehaviour
 
         if (restored)
         {
-            inventoryManager.RestoreSaveData(runData.Inventory);
-            power.RestoreSaveData(runData.Power);
-            playerController.RestoreSaveData(runData.Player);
-            playerWeaponController.RestoreSaveData(runData.Weapon, GameRoot.Instance.Data);
+            checkpoints.Restore(runData);
         }
         else
         {
-            inventoryManager.ResetToDefaultInventory();
-            power.ResetRunProgress();
-            saveManager.SaveCheckpoint(CreateCheckpoint(startingWave, GetPlayerLevel()));
+            checkpoints.ResetForNewRun();
+            saveManager.SaveCheckpoint(checkpoints.Capture(startingWave));
         }
 
         gameManager.StartPlaying();
 
         if (restored)
         {
-            saveManager.SaveCheckpoint(CreateCheckpoint(startingWave, runData.PlayerLevel));
+            saveManager.SaveCheckpoint(checkpoints.Capture(startingWave, runData.PlayerLevel));
         }
 
         enemySpawner.BeginRun(startingWave);
@@ -88,12 +87,11 @@ public class RunManager : MonoBehaviour
         SaveCheckpointAndBeginNextWave();
     }
 
-    // 处理玩家死亡事件，结束当前游戏并触发游戏结束事件。
     private void HandlePlayerDied(PlayerController deadPlayer)
     {
         FinishRun(GameResult.Defeat);
     }
-    // 结束当前游戏，触发游戏结束事件，并防止重复结束。
+
     private void FinishRun(GameResult result)
     {
         if (isRunEnded || hasPendingResult)
@@ -145,23 +143,7 @@ public class RunManager : MonoBehaviour
 
         int nextWave = pendingNextWave;
         pendingNextWave = 0;
-        saveManager.SaveCheckpoint(CreateCheckpoint(nextWave, GetPlayerLevel()));
+        saveManager.SaveCheckpoint(checkpoints.Capture(nextWave));
         enemySpawner.BeginNextWave();
-    }
-
-    private RunSaveData CreateCheckpoint(int nextWave, int playerLevel)
-    {
-        return new RunSaveData(
-            nextWave,
-            playerLevel,
-            inventoryManager.CaptureSaveData(),
-            playerController.CaptureSaveData(),
-            power.CaptureSaveData(),
-            playerWeaponController.CaptureSaveData());
-    }
-
-    private int GetPlayerLevel()
-    {
-        return power != null ? power.Level : 1;
     }
 }

@@ -198,9 +198,9 @@ public class PlayerWeaponController : MonoBehaviour
             storedCardIds);
     }
 
-    public void RestoreSaveData(WeaponSaveData saveData, DataManager dataManager)
+    public void RestoreSaveData(WeaponSaveData saveData, IWeaponCatalog catalog)
     {
-        weaponCardInventory.RestoreSaveData(saveData.StoredCardIds, dataManager.WeaponCards);
+        weaponCardInventory.RestoreSaveData(saveData.StoredCardIds, catalog);
 
         if (string.IsNullOrEmpty(saveData.WeaponId))
         {
@@ -209,7 +209,7 @@ public class PlayerWeaponController : MonoBehaviour
             return;
         }
 
-        if (!dataManager.TryGetItem(saveData.WeaponId, out ItemsBase item)
+        if (!catalog.TryGetItem(saveData.WeaponId, out ItemsBase item)
             || !(item is WeaponInfo weaponInfo)
             || weaponInfo.RuntimePrefab == null)
         {
@@ -232,7 +232,7 @@ public class PlayerWeaponController : MonoBehaviour
         WeaponCardSlots slots = restoredWeapon.GetComponent<WeaponCardSlots>();
         if (slots != null)
         {
-            slots.RestoreSaveData(saveData.EquippedCards, dataManager.WeaponCards);
+            slots.RestoreSaveData(saveData.EquippedCards, catalog);
         }
 
         restoredWeapon.RefreshRuntimeStats();

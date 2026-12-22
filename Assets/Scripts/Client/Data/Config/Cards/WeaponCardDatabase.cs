@@ -2,56 +2,33 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "GameData/Database/Weapon Card Database")]
-public sealed class WeaponCardDatabase : ScriptableObject
+public sealed class WeaponCardDatabase : ScriptableObject, IWeaponCardLookup
 {
     [SerializeField] private List<WeaponCard> allCards = new List<WeaponCard>();
 
-    private Dictionary<string, WeaponCard> cardDictionary;
+    private WeaponCardIndex index;
+    private WeaponCardIndex Index => index ??= new WeaponCardIndex(allCards);
 
-    internal bool HasCompleteIndex => allCards.Count > 0 && cardDictionary.Count == allCards.Count;
+    internal bool HasCompleteIndex => Index.IsComplete;
 
     public void Init()
     {
-        BuildDictionary();
+        index = new WeaponCardIndex(allCards);
     }
 
     private void OnEnable()
     {
-        BuildDictionary();
+        Init();
+    }
+
+    public bool TryGetWeaponCard(string cardId, out WeaponCard card)
+    {
+        card = GetCardOrDefault(cardId);
+        return card != null;
     }
 
     public WeaponCard GetCardOrDefault(string id)
     {
-        if (cardDictionary == null)
-        {
-            BuildDictionary();
-        }
-
-        return !string.IsNullOrEmpty(id)
-            && cardDictionary.TryGetValue(id, out WeaponCard card)
-                ? card
-                : null;
-    }
-
-    private void BuildDictionary()
-    {
-        cardDictionary = new Dictionary<string, WeaponCard>();
-
-        for (int i = 0; i < allCards.Count; i++)
-        {
-            WeaponCard card = allCards[i];
-            if (card == null || string.IsNullOrEmpty(card.Id))
-            {
-                continue;
-            }
-
-            if (cardDictionary.ContainsKey(card.Id))
-            {
-                Debug.LogError($"发现重复武器卡牌 ID：{card.Id}，重复卡牌：{card.name}");
-                continue;
-            }
-
-            cardDictionary.Add(card.Id, card);
-        }
+        return Index.GetCardOrDefault(id);
     }
 }

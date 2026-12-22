@@ -1,6 +1,6 @@
 ---
 name: gogoghost-game-data
-description: "使用 GoGoGhost 的 ScriptableObject 查询物品、药水效果、武器与卡牌，比较理论 DPS，检查 ID、运行时预制体和数据库注册，批量调整配置或克隆新变体。"
+description: "使用 GoGoGhost 的 ScriptableObject 查询物品、药水效果、武器与卡牌，比较理论 DPS，检查 ID、数据库注册、运行时索引和预制体，批量调整配置或克隆新变体。"
 ---
 
 # GoGoGhost 游戏配置管理
@@ -19,6 +19,7 @@ uv run --no-project --script $tool data query --name AK
 
 - `type` 和 `id` 精确匹配，`name` 匹配显示名或资产名的部分文本。按 `type + id` 确认唯一对象。物品与卡牌分别使用 ItemID 和 Id，治疗效果按资产名定位。区分数据库注册、资源存在和能否通过玩法获得。
 - `rows` 包含路径、`registered`、`values`、`details` 和直接依赖。对比伤害、射速、弹丸数、弹药、卡槽和挂接情况。`nominalDps` 取正值伤害 × 每秒发射次数 × 每次弹丸数，任一缺失时不估算。要估算装填、卡牌和命中率对清波的影响，使用[战斗模拟](../gogoghost-combat-sim/SKILL.md)。修改前可做[数值对比](../gogoghost-balance/SKILL.md)。实际命中与运行时默认值需另测。
+- [配置资产](../../../Assets/Scripts/Client/Data/Config/) 的 `allItems`、`allCards` 记录注册列表。数据库在 `OnEnable` 和 `Init()` 中重建[运行时索引](../../../Assets/Scripts/Client/Data/Runtime/)。索引仅保留同一 ID 的首项。启动要求两个数据库非空且每个条目均可索引，缺项、空 ID 或重复 ID 都会阻止进入主菜单。
 - `validate` 检查条目、重复 ID、未注册、效果引用、武器数值与恢复预制体。先记录基线。检查 `issues` 的路径和原因，区别错误、警告与未验证。`--strict` 会让警告也返回 1，退出 2 需排查连接或请求。不得把警告自动改成猜测的配置。
 
 ## 准备批次

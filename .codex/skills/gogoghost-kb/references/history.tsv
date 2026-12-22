@@ -1,4 +1,5 @@
 commit	cards	evidence	scope
+c0a0b563e97751055f926d329650cf412b4c3ce6	start-flow,panel-binding,skill-tools	统一场景切换入口，选档面板显式绑定回调，覆盖重开、暂停和返回菜单	base
 07ee785126dbe5c321434084ba0ddfe97db1629f	start-flow,skill-tools	统一场景名，客户端程序集覆盖启动与编辑器试玩入口，补充结算重开和返回的场景回归	base
 086ab6d932bc1e5c15fc948603013cc6e12c27ef	skill-tools,start-flow,slot-recovery,settings-flow,panel-binding	拆分共享与框架程序集，注入存储和音量设置，客户端维护面板注册表	base
 5ae5fbbfebf902121f430d6e906da8dd54147a3e	asset-chain,skill-tools	第一阶段脚本与普通资源分层，更新检查工具及导航	base

@@ -6,6 +6,8 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerController))]
 public sealed class Power : MonoBehaviour
 {
+    internal static event Action<Power> Initializing;
+
     [Header("Experience")]
     [SerializeField, Min(1)] private int level = 1;
     [SerializeField, Min(0f)] private float currentExperience;
@@ -37,8 +39,16 @@ public sealed class Power : MonoBehaviour
 
     private void Awake()
     {
+        if (gameManager == null)
+            Initializing?.Invoke(this);
+
         ResolveReferences();
         SanitizeConfiguration();
+    }
+
+    internal void Init(GameManager game)
+    {
+        gameManager = game;
     }
 
     private void OnValidate()

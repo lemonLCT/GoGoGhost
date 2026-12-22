@@ -5,6 +5,8 @@ using Input = GoGoGhostInput;
 
 public class PlayerCameraFollow : MonoBehaviour
 {
+    internal static event System.Action<PlayerCameraFollow> Starting;
+
     private const float DefaultThirdPersonDistance = 4f;
 
     [Header("Follow Target")]
@@ -109,8 +111,7 @@ public class PlayerCameraFollow : MonoBehaviour
 
     private void Start()
     {
-        //
-        Init(GameRoot.Instance.Settings);
+        Starting?.Invoke(this);
 
         hasStarted = true;
         useDesignedViewOnStart = ShouldUseDesignedViewOnStart();
@@ -155,9 +156,6 @@ public class PlayerCameraFollow : MonoBehaviour
         }
     }
     
-    /// <summary>
-    /// 当对象被销毁时，取消订阅设置更改事件
-    /// </summary>
     private void OnDestroy()
     {
         if (settingsManager != null)
@@ -166,12 +164,11 @@ public class PlayerCameraFollow : MonoBehaviour
         }
     }
 
-
-    /// <summary>
-    /// 全局设置更改人物操作灵敏度和Y轴反转设置
-    /// </summary>
     public void Init(SettingsManager settingsManager)
     {
+        if (this.settingsManager != null)
+            this.settingsManager.SettingsChanged -= HandleSettingsChanged;
+
         this.settingsManager = settingsManager;
         mouseSensitivity = settingsManager.MouseSensitivity;
         invertY = settingsManager.InvertY;

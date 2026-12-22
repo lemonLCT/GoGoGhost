@@ -32,8 +32,21 @@ public sealed class CheckpointLifecycleTests
         Type runManagerType = RequireType("RunManager");
 
         AssertFieldType(runManagerType, "saveManager", RequireType("SaveManager"));
+        AssertFieldType(runManagerType, "checkpoints", RequireType("RunCheckpointService"));
         AssertFieldType(runManagerType, "power", RequireType("Power"));
         AssertFieldType(runManagerType, "pendingNextWave", typeof(int));
+    }
+
+    [Test]
+    public void CheckpointService_IsIndependentOfFlowAndSlotStorage()
+    {
+        Type service = RequireType("RunCheckpointService");
+        Assert.That(service.IsSubclassOf(typeof(UnityEngine.Object)), Is.False);
+        string[] flowAndStorage = { "GameManager", "SaveManager", "ISaveStore", "EnemySpawner", "GameRoot" };
+        foreach (FieldInfo field in service.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
+        {
+            Assert.That(flowAndStorage, Does.Not.Contain(field.FieldType.Name));
+        }
     }
 
     [Test]

@@ -11,7 +11,7 @@
 3. 开始按钮打开 SaveSlotPanel，菜单通过 BindSlotSelected 传入 MainMenuController.BeginGameFromSlot。菜单只接受首次选择并禁用按钮。SceneFlow.BeginGameFromSlot 依次选定槽号、关闭选档面板、进入 Loading。黑屏时先查当帧的 SelectedSlot 和游戏状态，再查菜单用 unscaledDeltaTime 淡出后是否调用 LoadGameplayAsync，最后查 RunManager.Start 能否读取本局。
 4. 暂停和结算按钮先关闭各自面板。返回时 SceneFlow.ReturnToMainMenu 先调用 EnterMainMenu，再同步加载 MainMenuScene，复用常驻实例。结算重开时 SceneFlow.RestartGame 先调用 BeginLoading，再同步加载 Scene_Demo。胜利、失败都要分别测重开和返回，核对时间恢复到 1。
 
-`07ee785` 将场景名集中到 `Assets/Scripts/Client/Flow/SceneNames.cs`。同目录的 SceneFlow 集中调用场景加载接口，不保存当前槽号、游戏状态或面板引用。追查波初快照和结算清档时查 RunManager。若只从编辑器单开战斗场景，先核对持久 GameRoot 及其序列化引用是否齐全。
+`c0a0b56` 统一场景加载和选档回调。`07ee785` 将场景名集中到 `Assets/Scripts/Client/Flow/SceneNames.cs`。同目录的 SceneFlow 集中调用场景加载接口，不保存当前槽号、游戏状态或面板引用。追查波初快照和结算清档时查 RunManager。若只从编辑器单开战斗场景，先核对持久 GameRoot 及其序列化引用是否齐全。
 
 入口　`Bootstrap.Start` `GameRoot.InitManagers` `GameRoot.MakePersistent` `SceneFlow.LoadMainMenuAsync` `MainMenuController.OnEnable` `SceneFlow.LoadBootstrapAsync` `MainMenuController.HandleStartButtonClicked` `SaveSlotPanel.BindSlotSelected` `MainMenuController.BeginGameFromSlot` `SceneFlow.BeginGameFromSlot` `MainMenuController.FadeAndLoadScene` `SceneFlow.LoadGameplayAsync` `RunManager.Start` `SaveManager.TryLoadActiveRun` `PausePanel.OnSaveAndReturnButtonClicked` `GameResultPanel.OnRestartButtonClicked` `SceneFlow.RestartGame` `GameResultPanel.OnMainMenuButtonClicked` `SceneFlow.ReturnToMainMenu`
 
@@ -33,17 +33,19 @@
 
 排查顺序是记录事件前后状态、时间、组件 enabled、鼠标锁定和面板。只在 Playing 打开背包、暂停、选择和结算。OnEnable 订阅状态变化，若订阅晚于事件，要单独验证首帧状态。输入穿透另查本帧谁已消费关闭动作。
 
-入口　`GameManager.ChangeState` `GameManager.OpenInventory` `GameManager.BeginUpgradeSelection` `GameManager.EndGame` `GameplayInputController.HandleGameStateChanged` `GameplayInputController.SetGameplayInputEnabled`
+常驻根通过组件初始化事件提供场景依赖，并在销毁时统一退订。输入在 Awake 绑定，再由 OnEnable 订阅状态，OnDisable 退订。核对旧根是否已销毁，避免多个根重复响应。
 
-验证　`GameManagerStateTest.GameplayInputController_WhenStateChanges_UpdatesGameplayInput` `GameManagerStateTest.OpenAndCloseInventory_ChangesStateAndTimeScale` `GameManagerStateTest.EndGame_FromPlaying_EntersGameOverAndRaisesDefeatOnce`
+入口　`GameRoot.InitGameplayInput` `GameplayInputController.Init` `GameManager.ChangeState` `GameManager.OpenInventory` `GameManager.BeginUpgradeSelection` `GameManager.EndGame` `GameplayInputController.HandleGameStateChanged` `GameplayInputController.SetGameplayInputEnabled`
+
+验证　`MainMenuSceneContractTests.Gameplay_DoesNotLookUpThePersistentRoot` `SaveLifecyclePlayModeTests.GameplayInput_PauseAndCameraSettingsSurviveSceneReload` `GameManagerStateTest.GameplayInputController_WhenStateChanges_UpdatesGameplayInput` `GameManagerStateTest.OpenAndCloseInventory_ChangesStateAndTimeScale` `GameManagerStateTest.EndGame_FromPlaying_EntersGameOverAndRaisesDefeatOnce`
 
 关联　`modal-input` `wave-checkpoint`
 
 ## wave-checkpoint 存档退出回到波初，最后一波选卡后才胜利
 
-检索词　存档退出 返回菜单 暂停返回 续局弹药 回到这一波开头 检查点 清波 下一波 最后一波 选卡 延迟结算 胜利 失败 刷怪
+检索词　存档退出 返回菜单 暂停返回 续局弹药 回到这一波开头 检查点 快照 新局重置 RunCheckpointService 清波 下一波 最后一波 选卡 延迟结算 胜利 失败 刷怪
 
-从 `e767e7f` 的刷怪入口到 `139f238` 的局内检查点，波次的持久化由 RunManager 决定。暂停页“保存并返回”关闭面板后调用 SceneFlow.ReturnToMainMenu，不会即时抓取快照。记录检查点弹药，波中耗弹后返回菜单，重选同一槽，核对恢复的是检查点弹药。
+从 `e767e7f` 的刷怪入口到 `139f238` 的局内检查点，RunManager 决定写入时机。RunCheckpointService 负责新局重置、采集和恢复，SaveManager 负责写槽与备份。暂停页“保存并返回”关闭面板后调用 SceneFlow.ReturnToMainMenu，不会即时抓取快照。记录检查点弹药，波中耗弹后返回菜单，重选同一槽，核对恢复的是检查点弹药。
 
 | 边界 | 执行顺序 | 应比较的证据 |
 | --- | --- | --- |
@@ -53,9 +55,9 @@
 
 EnemySpawner 只跟踪本波生成的敌人。另放一只场景怪死亡可能增加玩家击杀，不能据此认定推进了波次。用 [自主试玩](../../gogoghost-ai-playtest/SKILL.md) 分别在波中、清波后、最后一次选择后读档，比较同一独立会话中的前后值。
 
-入口　`PausePanel.OnSaveAndReturnButtonClicked` `RunManager.Start` `RunManager.CreateCheckpoint` `EnemySpawner.IsCurrentWaveFinished` `RunManager.HandleWaveCompleted` `RunManager.SaveCheckpointAndBeginNextWave` `RunManager.FinishRun` `RunManager.HandleGameStateChanged` `RunManager.CompleteRun`
+入口　`PausePanel.OnSaveAndReturnButtonClicked` `RunManager.Start` `RunCheckpointService.ResetForNewRun` `RunCheckpointService.Capture` `RunCheckpointService.Restore` `SaveManager.SaveCheckpoint` `EnemySpawner.IsCurrentWaveFinished` `RunManager.HandleWaveCompleted` `RunManager.SaveCheckpointAndBeginNextWave` `RunManager.FinishRun` `RunManager.HandleGameStateChanged` `RunManager.CompleteRun`
 
-验证　`CheckpointLifecycleTests.EnemySpawner_UsesExplicitRunAndWaveBoundaries` `SaveLifecyclePlayModeTests.Pause_ReturnKeepsCheckpointAndResumesSavedAmmo` `SaveLifecyclePlayModeTests.CheckpointReload_RestoresWaveWeaponAmmoAndCards_ThenVictoryClearsRun` `SaveLifecyclePlayModeTests.NewRun_PlayerDefeat_ClearsActiveRun`
+验证　`CheckpointLifecycleTests.EnemySpawner_UsesExplicitRunAndWaveBoundaries` `SaveLifecyclePlayModeTests.Pause_ReturnKeepsCheckpointAndResumesSavedAmmo` `SaveLifecyclePlayModeTests.CheckpointReload_RestoresWaveWeaponAmmoAndCards_ThenVictoryClearsRun` `SaveLifecyclePlayModeTests.NewRun_PlayerDefeat_ClearsActiveRun` `PlayerPowerSaveTests.Checkpoint_CapturesDetachedSnapshotWithoutWritingASlot` `SaveLifecyclePlayModeTests.WaveClear_OnlyLastUpgradeSavesAndStartsNextWave` `SaveLifecyclePlayModeTests.DeferredDefeat_PrecedesNextWaveAndClearsOnlyOnce`
 
 关联　`level-queue` `weapon-restore` `slot-recovery` `kill-credit` `start-flow`
 
@@ -67,10 +69,12 @@ EnemySpawner 只跟踪本波生成的敌人。另放一只场景怪死亡可能�
 
 - 死亡事件经 PowerExperienceReward 从最后伤害来源的父级找 Power。还要核对敌人是否挂载奖励、刷怪器设置的经验和来源。单次获得大量经验时按每级所需的 20 × 当前等级逐级扣减，保留余量。例，1 级从 0 获得 65，跨过 20 和 40，达到 3 级余 5，正常目录下待选两次。
 - SelectUpgrade 应用当前选项并记下等级，仍有次数就再次提供选项。队列清空才恢复游戏。没有可选项时也有结束选择的路径。末波同时升级要验证最终结算只来一次。
-- 读档先 ResetRunProgress 清玩家派生属性、选项和等级记录，按已知 UpgradeId 逐级重放，未知项告警跳过。再由 RunManager 恢复玩家当前血量与击杀，避免重置加成覆盖存档生命。强化重复恢复已有自动用例，不能把它当作武器卡牌的重复恢复测试。
+- 读档先 ResetRunProgress 清玩家派生属性、选项和等级记录，按已知 UpgradeId 逐级重放，未知项告警跳过。再由 RunCheckpointService 恢复玩家当前血量与击杀，避免重置加成覆盖存档生命。强化重复恢复已有自动用例，不能把它当作武器卡牌的重复恢复测试。
 
-入口　`EnemySpawner.ConfigureExperienceReward` `PowerExperienceReward.HandleEnemyDied` `Power.ProcessExperienceGain` `Power.GetExperienceRequiredForLevel` `Power.OfferUpgradeOptions` `Power.SelectUpgrade` `Power.RestoreSaveData` `PlayerController.RestoreSaveData`
+Power 优先使用 Inspector 已指定的 GameManager。没有指定时在 Awake 接收常驻实例，独立运行时仍可在场景查找。升级暂停及延迟结算的时机不变。
 
-验证　`PowerLevelingTests.Power_UsesTwentyTimesCurrentLevelAndPreservesOverflow` `PowerLevelingTests.Power_ContinuousSelectionsKeepGamePausedUntilQueueIsEmpty` `PlayerPowerSaveTests.PowerRestore_Twice_IsIdempotentAndPlayerHealthRestoresLast` `PowerUpgradePlayModeTests.TestScene_KillUpgradeChoiceAndDeferredVictoryFlowWorksEndToEnd`
+入口　`GameRoot.InitPower` `Power.Init` `Power.ResolveReferences` `EnemySpawner.ConfigureExperienceReward` `PowerExperienceReward.HandleEnemyDied` `Power.ProcessExperienceGain` `Power.GetExperienceRequiredForLevel` `Power.OfferUpgradeOptions` `Power.SelectUpgrade` `Power.RestoreSaveData` `PlayerController.RestoreSaveData`
+
+验证　`PowerLevelingTests.Power_UsesTwentyTimesCurrentLevelAndPreservesOverflow` `PowerLevelingTests.Power_ContinuousSelectionsKeepGamePausedUntilQueueIsEmpty` `PlayerPowerSaveTests.PowerRestore_Twice_IsIdempotentAndPlayerHealthRestoresLast` `PlayerPowerSaveTests.Checkpoint_RestoresBonusesBeforeHealthAndResetsNewRun` `PowerUpgradePlayModeTests.TestScene_KillUpgradeChoiceAndDeferredVictoryFlowWorksEndToEnd`
 
 关联　`game-state` `wave-checkpoint` `weapon-restore`
