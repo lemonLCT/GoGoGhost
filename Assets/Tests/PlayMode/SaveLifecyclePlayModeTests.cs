@@ -196,6 +196,32 @@ public sealed class SaveLifecyclePlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator MusicVolume_AppliesOnStartAndAfterReenteringCombat()
+    {
+        Component settings = ReadProperty<Component>(gameRoot, "Settings");
+        InvokePublic(settings, "Apply", 0.25f, 2f, false);
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        Component first = FindActiveComponent(ResolveType("AudioManager"));
+        AssertMusicVolume(first, 0.25f);
+
+        InvokePublic(settings, "Apply", 0.65f, 2f, false);
+        AssertMusicVolume(first, 0.65f);
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        Assert.That(first == null, Is.True);
+        Component second = FindActiveComponent(ResolveType("AudioManager"));
+        AssertMusicVolume(second, 0.65f);
+        InvokePublic(settings, "Apply", 0.4f, 2f, false);
+        AssertMusicVolume(second, 0.4f);
+    }
+
+    private static void AssertMusicVolume(Component audio, float expected)
+    {
+        Assert.That(audio, Is.Not.Null);
+        Assert.That(ReadProperty<float>(audio, "Volume"), Is.EqualTo(expected).Within(0.0001f));
+        Assert.That(ReadProperty<AudioSource>(audio, "MusicSource").volume, Is.EqualTo(expected).Within(0.0001f));
+    }
+
+    [UnityTest]
     public IEnumerator RestoreWeapon_EachWeaponKeepsItsItemIdAndAmmo()
     {
         yield return LoadCombatSceneAndWaitForCheckpoint(1);

@@ -7,12 +7,13 @@
 `20609de` 建立背包持久化，`139f238` 将本局、槽位和设置分开。先确认是选中的 slot_N.json 还是跨槽共享的 settings.json。只在隔离副本测试损坏和恢复，不要为复现删除用户存档。
 
 - 三个槽分别看主文件、备份。可反序列化且版本匹配、槽号正确、创建与更新时间非空才接纳。任一文件存在但都不可用时显示损坏，拒绝覆盖。两者都缺失才是空槽。通过这层检查仍可能有无法映射的物品 ID。
+- SaveManager 通过 ISaveStore 读写。默认 Init 使用 LocalSaveStore，受管试玩切到会话内的 saves 目录，测试可用 InitWithStore 注入单独的存储实例。
 - LocalSaveStore 先写临时文件，将旧主文件复制为 .bak，再以临时内容覆盖主文件并删临时文件。这里有多次文件操作，不能假设原子替换。读到备份后再保存会先回写可用数据，再写新数据，使最终备份也可用。
 - ClearActiveRun 写回没有活动局的槽位，保留创建信息和摘要。DeleteSlot 删除该槽的主、备、临时文件。设置加载失败经备份回落到默认值，Apply 则更新设置、保存、再发一次 SettingsChanged。换槽不应丢失音量、反转 Y 或灵敏度。
 
-入口　`SaveManager.ReadSlot` `SaveManager.TryDeserializeSlot` `SaveManager.WriteSelectedSlot` `LocalSaveStore.Write` `SaveManager.ClearActiveRun` `SaveManager.DeleteSlot` `SaveManager.LoadSettings` `SettingsManager.Apply`
+入口　`SaveManager.InitWithStore` `SaveManager.ReadSlot` `SaveManager.TryDeserializeSlot` `SaveManager.WriteSelectedSlot` `LocalSaveStore.Write` `SaveManager.ClearActiveRun` `SaveManager.DeleteSlot` `SaveManager.LoadSettings` `SettingsManager.Apply`
 
-验证　`SaveSlotTests.SaveManager_WithBrokenPrimaryAndBackup_MarksSlotCorrupted` `SaveSlotTests.SaveManager_SaveAfterBackupRecovery_KeepsRecoveredSaveAsBackup` `SaveSlotTests.SaveManager_ClearActiveRun_KeepsSlotSummary` `SettingsSaveTests.SettingsManager_Apply_PersistsValuesAndRaisesOneEvent`
+验证　`SettingsSaveTests.SaveManager_UsesInjectedStoreForSettings` `SaveSlotTests.SaveManager_WithBrokenPrimaryAndBackup_MarksSlotCorrupted` `SaveSlotTests.SaveManager_SaveAfterBackupRecovery_KeepsRecoveredSaveAsBackup` `SaveSlotTests.SaveManager_ClearActiveRun_KeepsSlotSummary` `SettingsSaveTests.SettingsManager_Apply_PersistsValuesAndRaisesOneEvent`
 
 关联　`start-flow` `wave-checkpoint` `modal-input` `settings-flow`
 
@@ -63,12 +64,12 @@ PlayMode 上述用例进入 TestScene。正式入口 Scene_Demo 的资源和 HUD
 
 `e767e7f` 加入背景音乐，`139f238` 让音乐和镜头读取全局设置。按控件值、已应用值、磁盘值、运行时消费者四处对照，先确认改变发生在哪一处。
 
-1. SettingsPanel 每次打开都从 GameRoot.Settings 回填。拖动滑条仅改变控件。取消或 Esc 关闭时不写盘。点击应用才创建新设置，音量限制到 0 至 1，灵敏度最低为 0，保存后广播 SettingsChanged。无有效文件时默认值为音量 1、灵敏度 2、反转关闭。
-2. AudioManager.Init 读取当时的音量，再订阅后续变化。比较该实例的 Volume、实际播放的 AudioSource.volume 和曲目播放状态。只看单例是否存在，无法排除场景中还有另一个音源。PlayerCameraFollow 同样先读再订阅。UpdateTargetAngles 将灵敏度乘到 Mouse X 和 Mouse Y 上，反转只改变纵向的符号。灵敏度为 0 或处在输入受限状态时，镜头不动不等于设置未保存。
+1. SettingsPanel 每次打开都从 GameRoot.Settings 回填。拖动滑条仅改变控件。取消或 Esc 关闭时不写盘。点击应用才创建新设置，音量限制到 0 至 1，灵敏度最低为 0，保存后广播 SettingsChanged 和 MusicVolumeChanged。无有效文件时默认值为音量 1、灵敏度 2、反转关闭。
+2. GameRoot 常驻后监听 AudioManager.Starting。每个战斗场景的音源在 Start 播放前由 GameRoot.InitSceneAudio 注入 IMusicSettings。AudioManager.Init 先读取音量，再通过 SetVolume 订阅 MusicVolumeChanged，销毁时退订。比较该实例的 Volume、实际播放的 AudioSource.volume 和曲目播放状态。只看单例是否存在，无法排除场景中还有另一个音源。PlayerCameraFollow 同样先读再订阅。UpdateTargetAngles 将灵敏度乘到 Mouse X 和 Mouse Y 上，反转只改变纵向的符号。灵敏度为 0 或处在输入受限状态时，镜头不动不等于设置未保存。
 3. 回归用隔离存档。先取消一次，重开确认原值。再应用一次，从暂停恢复后转动镜头，切场景、换槽并重启复查。若一次应用收到多次通知，查相同实例的 Init 次数、订阅与销毁。事件只发一次和每个消费者只收到一次需分别验证。
 
-入口　`SettingsPanel.OpenPanel` `SettingsPanel.HandleApplyButtonClicked` `SettingsManager.Init` `SettingsManager.Apply` `SaveManager.SaveSettings` `AudioManager.Init` `AudioManager.HandleSettingsChanged` `AudioManager.SetVolume` `PlayerCameraFollow.Init` `PlayerCameraFollow.HandleSettingsChanged` `PlayerCameraFollow.UpdateTargetAngles`
+入口　`SettingsPanel.OpenPanel` `SettingsPanel.HandleApplyButtonClicked` `SettingsManager.Init` `SettingsManager.Apply` `SaveManager.SaveSettings` `GameRoot.InitSceneAudio` `AudioManager.Start` `AudioManager.Init` `AudioManager.SetVolume` `PlayerCameraFollow.Init` `PlayerCameraFollow.HandleSettingsChanged` `PlayerCameraFollow.UpdateTargetAngles`
 
-验证　`SettingsSaveTests.SettingsManager_Apply_ClampsNumericValues` `SettingsSaveTests.SaveManager_LoadSettingsWithBrokenPrimary_LoadsBackup` `SettingsUiContractTests.AudioManager_WhenSettingsApplied_UpdatesSourceVolume` `SettingsUiContractTests.PlayerCameraFollow_WhenSettingsApplied_UpdatesLookSettings`
+验证　`SettingsSaveTests.SettingsManager_Apply_ClampsNumericValues` `SettingsSaveTests.SaveManager_LoadSettingsWithBrokenPrimary_LoadsBackup` `SettingsUiContractTests.AudioManager_WhenSettingsApplied_UpdatesSourceVolume` `SettingsUiContractTests.AudioManager_RebindOnlyListensToCurrentSettings` `SaveLifecyclePlayModeTests.MusicVolume_AppliesOnStartAndAfterReenteringCombat` `SettingsUiContractTests.PlayerCameraFollow_WhenSettingsApplied_UpdatesLookSettings`
 
 关联　`slot-recovery` `modal-input` `game-state` `start-flow`

@@ -19,8 +19,9 @@ uv run --no-project --script $verify compile
 
 1. 检查 `projectRoot` 与当前根目录一致、`pluginSource=Embedded`，记下 `processId`。同名项目按路径区分。忙碌、正在游玩或测试时先等它结束。
 2. `compile` 刷新磁盘改动，向 Unity 请求编译，跨域重载等待新编号，默认上限 300 秒。仅在同一进程、编号已变、导入与编译均结束、`compilationFailed=false`、`errorCount=0` 时通过。需要证明确实发生重编时用 `compile --require-rebuild`，未重编将返回 2。普通模式若 `assemblyCount=0`，注明本轮没有程序集需要重编。刚修改了代码却没有重编时，要核实文件已导入、编译缓存或此前的自动编译记录。无法解释就报告未验证。
-3. 失败时按程序集和首条根因分组，依据 `errors` 中的文件、行列和错误码检查代码。最多保留 20 条错误，`errorsTruncated=true` 时用 `read_console(action="get",types=["error"],filter_text="error CS",format="detailed")` 补证。保留用户日志。只修与任务有关的问题，再运行 `compile` 并核对新编号。
-4. 报告结果编号、程序集数量、错误与警告数、所修文件，仍失败时列首个阻塞点。编译通过后按需要使用 `unity-mcp-automated-tests`。
+3. 共享枚举位于 `GoGoGhost.Shared`，不可引用 Unity。`GoGoGhost.Framework` 引用 `UnityEngine.UI`，不可反向引用客户端。遇到面板键、设置实现或启动类找不到时，检查 `Assembly-CSharp` 中的注入和注册位置，详见 [脚本导航](../../../Assets/Scripts/README.md)。
+4. 失败时按程序集和首条根因分组，依据 `errors` 中的文件、行列和错误码检查代码。最多保留 20 条错误，`errorsTruncated=true` 时用 `read_console(action="get",types=["error"],filter_text="error CS",format="detailed")` 补证。保留用户日志。只修与任务有关的问题，再运行 `compile` 并核对新编号。
+5. 报告结果编号、程序集数量、错误与警告数、所修文件，仍失败时列首个阻塞点。编译通过后按需要使用 `unity-mcp-automated-tests`。
 
 ## 直接使用 MCP 时
 

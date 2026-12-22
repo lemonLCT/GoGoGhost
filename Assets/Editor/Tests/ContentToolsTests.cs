@@ -53,6 +53,19 @@ public class ContentToolsTests
     }
 
     [Test]
+    public void GeneratedPanelRegistrationExtendsClientRegistry()
+    {
+        var method = EditorType("PanelTools").GetMethod("RegistryCode", BindingFlags.Static | BindingFlags.NonPublic);
+        Assert.That(method, Is.Not.Null);
+        var source = (string)method.Invoke(null, new object[] { new[] { "TrialPanel" } });
+        Assert.That(source, Does.Contain("public static partial class UIConst"));
+        Assert.That(source, Does.Contain("public static partial class PanelRegistry"));
+        Assert.That(source, Does.Contain("static partial void RegisterGeneratedPanels(Dictionary<string, string> paths)"));
+        Assert.That(source, Does.Contain("paths.Add(UIConst.TrialPanel, \"Generated/TrialPanel\");"));
+        Assert.That(source, Does.Not.Contain("class UIManager"));
+    }
+
+    [Test]
     public void DialogPlanIsReadOnlyAndApplyBindsExactRequest()
     {
         string key = "Trial" + Guid.NewGuid().ToString("N") + "Panel";
@@ -60,7 +73,7 @@ public class ContentToolsTests
         var plan = Execute("PanelTools", "plan", request);
         string path = plan["plan"]["prefabs"][0].Value<string>();
         Assert.That(path, Is.EqualTo("Assets/Resources/Prefabs/Panel/Generated/" + key + ".prefab"));
-        Assert.That(plan["plan"].Value<string>("registry"), Is.EqualTo("Assets/Scripts/Framework/UI/GeneratedPanelRegistry.cs"));
+        Assert.That(plan["plan"].Value<string>("registry"), Is.EqualTo("Assets/Scripts/Client/UI/Registry/GeneratedPanelRegistry.cs"));
         Assert.That(plan.Value<bool>("applied"), Is.False);
         Assert.That(File.Exists(path), Is.False);
         var changed = new { panels = new[] { Dialog("Other" + key) } };

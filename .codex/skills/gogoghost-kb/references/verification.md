@@ -35,7 +35,7 @@
 
 ## skill-tools 区分 Skill 能被找到、命令可用和玩法已验证
 
-检索词　技能路由 证据验收 MCP 进程 PID 编译会话 重试 测试 试玩 输入序号 断连 回执
+检索词　技能路由 证据验收 MCP 进程 PID 编译会话 重试 测试 试玩 输入序号 断连 回执 程序集 GoGoGhost.Shared GoGoGhost.Framework RuntimeTestTypes
 
 `5029e35` 和 `cbd8777` 涉及项目 Skill，`f3af2fd` 集成 Embedded 插件及专用工具。出现“命令成功，游戏却没变化”时逐层检查。
 
@@ -47,7 +47,9 @@
 | 操作 | [状态](../../gogoghost-game-state/SKILL.md) 的场景、会话、帧、目标与 nextSequence，操作后看 [输入](../../gogoghost-input/SKILL.md) 回执和新快照 | 只操作自己创建的隔离会话，回执丢失先查询。追踪和性能读结果用启动时的序号，不能重发写操作 |
 | 效果 | [试玩](../../gogoghost-ai-playtest/SKILL.md) 的状态差异、真实扣弹、伤害、死亡、升级、读档和退出 | 保留失败和成功样本。参数一致、编译有别、逐项复核后才说原问题已解决。警告另列 |
 
-合并记录与行为变更应分开计数。基线之外的合并 `3f9d1fa` 和 `f3af2fd` 的文件树相同，不能据此再计一次修复或回归。
+程序集边界由 `RuntimeAssemblyTests.SharedEnumsHaveNoEngineOrClientDependencies` 和 `RuntimeAssemblyTests.FrameworkCompilesWithoutClientTypes` 验证。共享枚举不依赖 Unity，框架不引用客户端。启动、客户端和试玩保留在 Assembly-CSharp，编辑器测试通过 `RuntimeTestTypes.Require` 跨程序集定位。查不到类型时先核对所属程序集和完整类型名。
+
+合并记录与行为变更应分开计数。基线内的合并 `3f9d1fa` 和 `f3af2fd` 的文件树相同，基线外的合并 `8d942f2` 和 `0151930` 也同树，不能据此再计一次修复或回归。
 
 关闭域重载的历史变更见 `e282e6a`。连续两次进入 Play 时要复查订阅、静态状态与会话清理，不据此假设所有现象都由域重载引起。知识库的日常检索无须启动 Editor。
 

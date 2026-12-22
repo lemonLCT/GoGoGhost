@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 // 系统设置管理器，负责加载、保存和应用系统设置
-public class SettingsManager : MonoBehaviour
+public class SettingsManager : MonoBehaviour, IMusicSettings
 {
     private SaveManager saveManager;
     private SettingsSaveData currentSettings;
@@ -12,6 +12,7 @@ public class SettingsManager : MonoBehaviour
     public bool InvertY => currentSettings.InvertY;
 
     public event Action<SettingsSaveData> SettingsChanged;
+    public event Action<float> MusicVolumeChanged;
 
     public void Init(SaveManager saveManager)
     {
@@ -31,5 +32,6 @@ public class SettingsManager : MonoBehaviour
 
         saveManager.SaveSettings(currentSettings);
         SettingsChanged?.Invoke(currentSettings);
+        MusicVolumeChanged?.Invoke(currentSettings.MusicVolume);
     }
 }

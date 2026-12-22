@@ -19,7 +19,9 @@ uv run --no-project --script $verify test EditMode
 uv run --no-project --script $verify test PlayMode
 ```
 
-按需求选用。指定用例只能证明该用例。全量回归按顺序跑两个项目程序集，等待上一轮结束和编辑器空闲。若 EditMode 有断言失败但编辑器可用，继续独立验证 PlayMode 并分别报告。
+按需求选用。指定用例只能证明该用例。全量回归按顺序跑两个项目测试程序集，等待上一轮结束和编辑器空闲。若 EditMode 有断言失败但编辑器可用，继续独立验证 PlayMode 并分别报告。
+
+EditMode 测试可用 [RuntimeTestTypes](../../../Assets/Editor/Tests/RuntimeTestTypes.cs) 定位 `Assembly-CSharp`、`GoGoGhost.Shared` 和 `GoGoGhost.Framework` 中的类型。分层变动需运行 [RuntimeAssemblyTests](../../../Assets/Editor/Tests/RuntimeAssemblyTests.cs) 并检查真实场景加载。
 
 | 目的 | MCP 调用或参数 |
 | --- | --- |

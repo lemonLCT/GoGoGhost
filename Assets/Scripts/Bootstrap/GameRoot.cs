@@ -34,7 +34,7 @@ public class GameRoot : MonoBehaviour
         inventoryManager.Init(dataManager);
         saveManager.Init(dataManager, inventoryManager);
         settingsManager.Init(saveManager);
-        UIManager.Init();
+        UIManager.Init(PanelRegistry.CreatePanelPaths());
     }
 
     private void RequireManager(Component manager, string field)
@@ -48,10 +48,17 @@ public class GameRoot : MonoBehaviour
     {
         DontDestroyOnLoad(gameObject);
         Instance = this;
+        AudioManager.Starting += InitSceneAudio;
+    }
+
+    private void InitSceneAudio(AudioManager audio)
+    {
+        audio.Init(settingsManager);
     }
 
     private void OnDestroy()
     {
+        AudioManager.Starting -= InitSceneAudio;
         if (Instance == this)
             Instance = null;
     }

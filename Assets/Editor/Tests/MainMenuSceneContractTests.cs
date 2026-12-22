@@ -366,29 +366,7 @@ public class MainMenuSceneContractTests
         return null;
     }
 
-    private static Type ResolveComponentType(string typeName)
-    {
-        foreach (System.Reflection.Assembly assembly
-                 in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (assembly.GetName().Name != "Assembly-CSharp")
-            {
-                continue;
-            }
-
-            Type type = assembly.GetType(typeName);
-
-            Assert.That(
-                type,
-                Is.Not.Null,
-                $"{typeName} 未成功编译。");
-
-            return type;
-        }
-
-        Assert.Fail("Assembly-CSharp 尚未加载。");
-        return null;
-    }
+    private static Type ResolveComponentType(string typeName) => RuntimeTestTypes.Require(typeName);
 
     private static void AssertObjectReference(
         SerializedObject serializedObject,

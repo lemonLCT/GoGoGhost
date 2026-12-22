@@ -1,11 +1,11 @@
+using System;
 using UnityEngine;
 
 [DisallowMultipleComponent]
 public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
-
-
+    public static event Action<AudioManager> Starting;
 
     [Header("Music")]
     [SerializeField] private AudioClip[] musicTracks;
@@ -19,7 +19,7 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private bool useSingleton = true;
     [SerializeField] private bool dontDestroyOnLoad;
 
-    private SettingsManager settingsManager;
+    private IMusicSettings musicSettings;
     public AudioClip[] MusicTracks => musicTracks;
     public AudioSource MusicSource => musicSource;
 
@@ -34,7 +34,7 @@ public class AudioManager : MonoBehaviour
 
     private void Start()
     {
-        Init(GameRoot.Instance.Settings);
+        Starting?.Invoke(this);
         if (!playOnStart)
         {
             return;
@@ -65,31 +65,25 @@ public class AudioManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (settingsManager != null)
-        {
-            settingsManager.SettingsChanged -= HandleSettingsChanged;
-        }
-        
+        if (musicSettings != null)
+            musicSettings.MusicVolumeChanged -= SetVolume;
+
         if (Instance == this)
         {
             Instance = null;
         }
     }
 
-    // 初始化音频管理器，设置音量并订阅系统设置更改事件
-    public void Init(SettingsManager settingsManager)
+    public void Init(IMusicSettings settings)
     {
-        this.settingsManager = settingsManager;
-        ResolveMusicSource();
-        SetVolume(settingsManager.MusicVolume);
-        settingsManager.SettingsChanged += HandleSettingsChanged;
-    }
+        if (musicSettings != null)
+            musicSettings.MusicVolumeChanged -= SetVolume;
 
-    private void HandleSettingsChanged(SettingsSaveData settings)
-    {
+        musicSettings = settings;
+        ResolveMusicSource();
         SetVolume(settings.MusicVolume);
+        settings.MusicVolumeChanged += SetVolume;
     }
-    
 
     public void PlayMusic(int index)
     {

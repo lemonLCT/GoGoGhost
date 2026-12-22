@@ -3,7 +3,7 @@
 ## 常用入口
 
 - `Scenes/` 的主流程为 `Bootstrap` → `MainMenuScene` → 选档 → `Scene_Demo`。`TestScene` 用于回归测试。
-- [Scripts/](Scripts/README.md) 包含启动、共用枚举、框架、客户端业务和试玩接口。音频文件、场景和预制体均有独立的资源目录。
+- [Scripts/](Scripts/README.md) 按 `GoGoGhost.Shared`、`GoGoGhost.Framework` 和 `Assembly-CSharp` 的依赖关系组织共享枚举、基础组件和客户端业务。音频文件、场景和预制体均有独立的资源目录。
 - [Editor/](Editor/README.md) 收录编辑器菜单、独立试玩、资源与配置工具、战斗分析和 [EditMode 测试](Editor/Tests/README.md)。
 - [Tests/](Tests/README.md) 的 PlayMode 测试覆盖启动、选档、检查点恢复、击杀升级、HUD 和结算。
 - `InputSystem_Actions.inputactions` 定义菜单输入动作。
@@ -23,7 +23,7 @@
 `Resources.Load` 和 `Resources.LoadAsync` 使用相对于 `Resources/` 的路径。变更路径时需要同步核对代码、注册表与加载测试。
 
 - `Resources/GameData/` 保存物品数据库、武器配置、卡牌和背包测试表。
-- `Resources/Prefabs/` 保存可动态加载的武器和 UI 面板。面板路径见 [UI 框架](Scripts/Framework/UI/README.md)。
+- `Resources/Prefabs/` 保存可动态加载的武器和 UI 面板。面板路径见 [客户端注册表](Scripts/Client/UI/Registry/PanelRegistry.cs)。
 - `Resources/UI/` 保存玩家 HUD、武器图标和通用 UI 贴图。
 - `Resources/Animation/` 保存背包槽位的悬停与选中动画。
 

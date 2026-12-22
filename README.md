@@ -6,13 +6,13 @@ GoGoGhost 是一款基于 Unity 的 Roguelike 射击游戏 Demo。
 
 1. 在 Unity Hub 中用 `6000.4.3f1` 打开仓库根目录 `GoGoGhost/`。该目录同时包含 `Assets/`、`Packages/` 和 `ProjectSettings/`。
 2. 打开 `Assets/Scenes/Bootstrap.unity` 并运行。启动检查通过后进入 `MainMenuScene`，选择存档后进入 `Scene_Demo`。
-3. 从 Unity 打开 C# 工程。运行时和编辑器脚本分别编译到 `Assembly-CSharp` 和 `Assembly-CSharp-Editor`。
+3. 从 Unity 打开 C# 工程。共享枚举编译到纯 C# 程序集 `GoGoGhost.Shared`。音频、对象池、存储和 UI 基础组件编译到 `GoGoGhost.Framework`。启动、客户端和试玩脚本保留在 `Assembly-CSharp`，编辑器工具使用 `Assembly-CSharp-Editor`。
 
 ## 开发导航
 
 - [脚本](Assets/Scripts/README.md) 按启动、通用枚举、基础设施和客户端功能组织。`Assets/Scripts/Client/` 是脚本目录，工程根目录保持不变。
 - [资源](Assets/README.md) 按使用方式分开。`Assets/Res/` 存放普通资源，`Assets/Resources/` 保留动态加载路径，场景位于 `Assets/Scenes/`。
-- [UI 框架](Assets/Scripts/Framework/UI/README.md) 负责面板注册和生命周期，[具体界面](Assets/Scripts/Client/UI/README.md) 按功能查找。输入配置位于 `Assets/InputSystem_Actions.inputactions`。
+- [UI 框架](Assets/Scripts/Framework/UI/README.md) 负责加载和生命周期，面板注册和具体界面见 [客户端 UI](Assets/Scripts/Client/UI/README.md)。输入配置位于 `Assets/InputSystem_Actions.inputactions`。
 - [编辑器工具](Assets/Editor/README.md) 通过[内置 Unity MCP](Packages/com.coplaydev.unity-mcp/README.md) 提供资源检查和独立试玩。回归测试分为 [EditMode](Assets/Editor/Tests/README.md) 与 [PlayMode](Assets/Tests/README.md)。
 
 ## 根目录职责

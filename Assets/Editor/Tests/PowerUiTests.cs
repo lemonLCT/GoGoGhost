@@ -80,7 +80,7 @@ public class PowerUiTests
         {
             Component uiManager = managerObject.AddComponent(uiManagerType);
             FindField(uiManagerType, "uiRoot").SetValue(uiManager, canvasObject.transform);
-            uiManagerType.GetMethod("Init", BindingFlags.Instance | BindingFlags.Public).Invoke(uiManager, null);
+            uiManagerType.GetMethod("Init", BindingFlags.Instance | BindingFlags.Public).Invoke(uiManager, new[] { RuntimeTestTypes.CreatePanelPaths() });
 
             IDictionary panelPaths = (IDictionary)FindField(uiManagerType, "panelPathDict").GetValue(uiManager);
             string panelKey = (string)panelKeyField.GetValue(null);

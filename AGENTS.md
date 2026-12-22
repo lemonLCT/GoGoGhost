@@ -37,14 +37,14 @@
 Assets/
   Scripts/
     Bootstrap/       启动检查、GameRoot 和常驻管理器初始化
-    Shared/Common/   通用枚举
-    Framework/       Audio、Pool、Storage、UI 基础设施
+    Shared/Common/   通用枚举，编译到不引用 Unity 的 GoGoGhost.Shared
+    Framework/       GoGoGhost.Framework 包含 Audio、Pool、Storage、UI 基础设施
     Client/
       Flow/          游戏状态和单局流程
       Data/          Config 静态数据定义、Local/Save 存档结构
       Modules/       背包、存档、设置服务
       Gameplay/      玩家、相机、战斗、敌人、波次、武器、投射物、卡牌、拾取、状态和升级
-      UI/            主菜单、HUD、背包、升级、暂停、选档、设置和结算
+      UI/            Registry 面板注册、主菜单、HUD、背包、升级、暂停、选档、设置和结算
     Playtest/        受管试玩输入与战斗观测
   Res/               普通资源，含 Audio、Animation、Materials、Prefabs
   Resources/         按 Resources.Load 路径加载的配置、预制体、动画与 UI

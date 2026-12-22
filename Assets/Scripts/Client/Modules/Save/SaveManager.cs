@@ -19,7 +19,7 @@ public class SaveManager : MonoBehaviour
     [SerializeField] private DataManager dataManager;       // 数据映射管理器
     [SerializeField] private InventoryManager inventoryManager;     // 背包管理器
 
-    private LocalSaveStore saveStore;                       // 本地存档存储器，用于存储和读取游戏存档
+    private ISaveStore saveStore;
     private int selectedSlot = 1;
 
     public int SelectedSlot => selectedSlot;
@@ -42,9 +42,17 @@ public class SaveManager : MonoBehaviour
         InventoryManager inventoryManager,
         string saveDirectoryPath)
     {
+        InitWithStore(dataManager, inventoryManager, new LocalSaveStore(saveDirectoryPath));
+    }
+
+    public void InitWithStore(
+        DataManager dataManager,
+        InventoryManager inventoryManager,
+        ISaveStore store)
+    {
         this.dataManager = dataManager;
         this.inventoryManager = inventoryManager;
-        saveStore = new LocalSaveStore(saveDirectoryPath);
+        saveStore = store;
     }
 
     public SaveSlotSummary[] GetSlotSummaries()

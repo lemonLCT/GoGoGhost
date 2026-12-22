@@ -1,6 +1,12 @@
 # 客户端 UI 脚本
 
-路径相对于 `Assets/Scripts/Client/UI/`。各界面负责显示和输入转发，数据由对应的玩法或业务模块持有。面板键、路径注册和面板基类见 [UI 框架](../../Framework/UI/README.md)。
+路径相对于 `Assets/Scripts/Client/UI/`。各界面负责显示和输入转发，数据由对应的玩法或业务模块持有。面板加载和基类见 [UI 框架](../../Framework/UI/README.md)。
+
+## 面板注册
+
+- `Registry/UIConst.cs` 声明八个内置面板键。
+- `Registry/PanelRegistry.cs` 汇总内置与生成的相对路径，`GameRoot.InitManagers` 将路径表传给 `UIManager`。
+- `Registry/GeneratedPanelRegistry.cs` 由 [PanelTools.cs](../../../Editor/Content/PanelTools.cs) 首次生成面板时写入，扩展 `UIConst` 和 `PanelRegistry` 两个静态分部类。
 
 ## 主菜单与选档
 

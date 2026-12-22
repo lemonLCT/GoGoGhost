@@ -1,5 +1,8 @@
 # Editor Tests 导航
 
+- `RuntimeTestTypes.cs` 统一定位项目运行时类型。
+- `RuntimeAssemblyTests.cs` 检查共享枚举、框架和客户端类型所属程序集，防止框架反向依赖业务或共享层引入 Unity。
+
 - `GameManagerStateTest.cs`：验证游戏状态、输入切换、单局结算与相关运行时契约。
 - `MainMenuSceneContractTests.cs`：验证主菜单、战斗场景与 Build Profile 场景契约。
 - `PausePanelPrefabTests.cs`：验证暂停面板 Prefab 与继续按钮引用。
@@ -8,16 +11,16 @@
 - `PowerUiTests.cs`：验证经验 HUD 的事件刷新、三选一面板继承 `BasePanel`、升级状态控制器无轮询，以及 `UIManager` 路由。
 - `PowerTestSceneContractTests.cs`：验证 `TestScene` 的玩家 Power、敌人经验奖励、经验 HUD、升级面板 Prefab 与场景控制器引用契约。
 - `TestSencePanelReplacementTests.cs`：验证 `TestScene` 的玩家 HUD 结构与引用。
-- `SettingsSaveTests.cs`：验证全局设置 JSON 往返、备份恢复、默认值、持久化和数值边界。
+- `SettingsSaveTests.cs`：验证存储注入、全局设置 JSON 往返、备份恢复、默认值、持久化和数值边界。
 - `SaveSlotTests.cs`：验证三槽位 JSON、隔离、备份、损坏、清档、删除，以及连续 20 次读写的字段、耗时和文件大小目标。
 - `SaveSlotUiContractTests.cs`：验证选档面板脚本、三槽条目、删除确认、UI 路由与 Prefab 引用。
 - `CheckpointLifecycleTests.cs`：验证显式波次启动、单波边界、检查点编排依赖和暂停返回按钮。
 - `InventorySaveTests.cs`：验证背包 JSON、容量、槽位索引、实例 ID、缺失物品容错和默认背包重置。
 - `PlayerPowerSaveTests.cs`：验证生命、等级经验、强化稳定 ID、未知强化容错和重复恢复幂等性。
 - `WeaponCardSaveTests.cs`：验证武器与卡牌 JSON、稳定 ID 查询、卡槽顺序、弹药和运行时 Prefab 重建恢复。
-- `SettingsUiContractTests.cs`：验证设置面板、入口按钮、Prefab 引用与运行时设置消费接口。
+- `SettingsUiContractTests.cs`：验证设置面板、入口按钮、Prefab 引用、运行时设置消费接口及音量重绑退订。
 - `ThirdPersonAimCameraTests.cs`：验证本体触发器、遮挡与连续命中、相机中心瞄准方向、第三人称构图与安全碰撞，以及 Layer、Prefab 和 Scene_Demo 配置契约。
 - `AnalysisToolsTests.cs` 验证场景与资产只读、击杀弹数、装填与波次重叠、卡牌和倍率、固定种子复算、超时分位数、候选限制和连续帧统计。
-- `ContentToolsTests.cs` 验证面板查询、注册表生成路径、双栏与按钮绑定、换肤限制和配置计划摘要。资源用例检查默认扫描目录、普通资源读取、飞行敌人脚本到 Prefab 的反向引用，以及只读操作是否保留已打开场景。
+- `ContentToolsTests.cs` 验证面板查询、注册表生成路径和分部类模板、双栏与按钮绑定、换肤限制和配置计划摘要。资源用例检查默认扫描目录、普通资源读取、飞行敌人脚本到 Prefab 的反向引用，以及只读操作是否保留已打开场景。
 
 测试程序集由 `GoGoGhost.EditorTests.asmdef` 定义，仅在 Unity Editor 中编译和运行。

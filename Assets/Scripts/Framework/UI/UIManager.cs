@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
-public sealed partial class UIManager : MonoBehaviour
+public sealed class UIManager : MonoBehaviour
 {
     private const string PanelRoot = "Prefabs/Panel/";
 
@@ -27,7 +27,7 @@ public sealed partial class UIManager : MonoBehaviour
         }
     }
 
-    internal async Awaitable PreloadPanelAsync<T>(string panelName) where T : BasePanel
+    public async Awaitable PreloadPanelAsync<T>(string panelName) where T : BasePanel
     {
         string path = PanelRoot + panelPathDict[panelName];
         ResourceRequest request = Resources.LoadAsync<GameObject>(path);
@@ -119,34 +119,14 @@ public sealed partial class UIManager : MonoBehaviour
         return true;
     }
 
-    public void Init()
+    public void Init(Dictionary<string, string> panelPaths)
     {
         prefabDict = new Dictionary<string, GameObject>();
         panelDict = new Dictionary<string, BasePanel>();
         panelClosedFrameDict = new Dictionary<string, int>();
 
-        panelPathDict = CreatePanelPaths();
+        panelPathDict = panelPaths;
         Debug.Log("UIManager initialized.");
-    }
-
-    // 未生成过面板时，编译器会移除这次调用。生成器只维护独立的分部类文件。
-    static partial void RegisterGeneratedPanels(Dictionary<string, string> paths);
-
-    public static Dictionary<string, string> CreatePanelPaths()
-    {
-        var paths = new Dictionary<string, string>()
-        {
-            { UIConst.InventoryPanel, "Inventory/InventoryPanel" },
-            { UIConst.PlayerPanel, "Player/PlayerPanel" },
-            { UIConst.PausePanel, "Pause/PausePanel" },
-            { UIConst.PowerUpgradePanel, "PowerUpgrade/PowerUpgradePanel" },
-            { UIConst.DefeatPanel, "GameResult/DefeatPanel" },
-            { UIConst.VictoryPanel, "GameResult/VictoryPanel" },
-            { UIConst.SettingsPanel, "Settings/SettingsPanel" },
-            { UIConst.SaveSlotPanel, "SaveSlot/SaveSlotPanel" }
-        };
-        RegisterGeneratedPanels(paths);
-        return paths;
     }
 
     private Canvas ResolveCanvasRoot()

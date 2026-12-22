@@ -27,5 +27,5 @@ dialog.Selected += OnSupplyChoice;
 ## 自定义面板
 
 1. 在 `Assets/Scripts/Client/UI/<功能>/` 继承 `BasePanel`。视图持有 `[SerializeField] private` 的 Button、Image、TMP_Text 和子控件，按中文 Header 分组。控制器负责业务事件和生命周期，视图暴露显示与交互意图。
-2. 在 `Assets/Scripts/Framework/UI/UIConst.cs` 定义唯一键，在 `UIManager.CreatePanelPaths()` 的固定部分注册相对于 `Resources/Prefabs/Panel/` 的无扩展名路径。`GeneratedPanelRegistry.cs` 由生成器维护。通过 Unity Editor 的预制体 API 创建或修改，绑定 Inspector 并检查序列化结果。不要手写 Prefab、场景或 meta。
+2. 在 `Assets/Scripts/Client/UI/Registry/UIConst.cs` 定义唯一键，在同目录 `PanelRegistry.cs` 的 `CreatePanelPaths()` 中登记相对于 `Resources/Prefabs/Panel/` 的无扩展名路径。`GeneratedPanelRegistry.cs` 由生成器维护。`GameRoot.InitManagers()` 调用 `UIManager.Init(PanelRegistry.CreatePanelPaths())` 注入完整路径表。通过 Unity Editor 的预制体 API 创建或修改，绑定 Inspector 并检查序列化结果。不要手写 Prefab、场景或 meta。
 3. 按[编译修复](../unity-mcp-csharp-compile-fix/SKILL.md)和[UI 排错](../gogoghost-ui-debug/SKILL.md)核查键、组件、布局和引用。用[自动化测试](../unity-mcp-automated-tests/SKILL.md)覆盖打开、取消、确认、关闭、重开、重复订阅与状态变化。实际业务路径要通过[受管试玩](../gogoghost-ai-playtest/SKILL.md)或专用 PlayMode 用例验证。报告实际跑过的入口、数据前后值和待绑定项。

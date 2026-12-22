@@ -1,7 +1,7 @@
 using System.IO;
 
 // 本地 JSON 文件存储器，负责主文件、临时文件、备份读取和删除
-public sealed class LocalSaveStore
+public sealed class LocalSaveStore : ISaveStore
 {
     private readonly string rootDirectory;      // 根目录
 

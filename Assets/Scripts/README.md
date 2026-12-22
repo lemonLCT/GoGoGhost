@@ -1,6 +1,6 @@
 # Scripts 目录导航
 
-以下路径相对于 `Assets/Scripts/`。目录按脚本职责划分，当前运行时代码仍使用同一程序集。资源位置见 [Assets 导航](../README.md)。
+以下路径相对于 `Assets/Scripts/`。目录按脚本职责划分，`Shared` 单独编译为不引用 Unity 的 `GoGoGhost.Shared`。`Framework` 编译为 `GoGoGhost.Framework`，显式引用 `UnityEngine.UI`。`Bootstrap`、`Client` 和 `Playtest` 保留在 `Assembly-CSharp`，可使用前两个程序集。资源位置见 [Assets 导航](../README.md)。
 
 | 要查的功能 | 从这里开始 |
 | --- | --- |
@@ -9,6 +9,8 @@
 | 敌人、波次、武器、投射物、拾取、经验 | [玩法脚本](Client/Gameplay/README.md) 和 [武器卡牌](Client/Gameplay/Card/README.md) |
 | 面板注册、加载、缓存与界面交互 | [UI 框架](Framework/UI/README.md) 和 [客户端 UI](Client/UI/README.md) |
 | 内容检查、独立试玩、回归测试 | [编辑器](../Editor/README.md)、[EditMode](../Editor/Tests/README.md)、[PlayMode](../Tests/README.md) |
+
+[EditMode 测试](../Editor/Tests/README.md) 中的 `RuntimeTestTypes.cs` 负责跨程序集定位类型，`RuntimeAssemblyTests.cs` 校验三层的依赖方向。
 
 ## Bootstrap 启动
 
@@ -59,16 +61,18 @@
 
 ## Framework 音频、对象池与文件存储
 
-- `Framework/Audio/AudioManager.cs` 在战斗场景中播放背景音乐并监听常驻 `SettingsManager` 的音量设置。
+- `Framework/Audio/IMusicSettings.cs` 定义背景音乐音量和变更通知，由 `SettingsManager` 实现。
+- `Framework/Audio/AudioManager.cs` 在战斗场景中播放背景音乐，播放前由 `GameRoot.InitSceneAudio` 注入音量设置。
 
 - `Framework/Pool/IPoolable.cs` 对象池对象生命周期接口。
 - `Framework/Pool/ObjectPoolManager.cs` 按战斗场景的配置预热和管理对象池。
 - `Framework/Pool/PoolConfig.cs` 对象池配置数据。
 - `Framework/Pool/PooledObject.cs` 池化对象辅助组件。
 
+- `Framework/Storage/ISaveStore.cs` 定义主档、备份和删除操作，`SaveManager.InitWithStore` 接受存储实现。
 - `Framework/Storage/LocalSaveStore.cs` 负责本地 JSON 主文件、临时文件、备份的读写和删除。
 
-面板键、加载器与面板基类见 [Framework/UI/](Framework/UI/README.md)。
+面板加载器与基类见 [Framework/UI/](Framework/UI/README.md)。`Client/UI/Registry/PanelRegistry.cs` 汇总内置与生成的资源路径，面板键见 [客户端 UI](Client/UI/README.md)。
 
 ## Shared/Common 通用枚举
 
