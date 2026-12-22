@@ -6,11 +6,11 @@
 
 - `Registry/UIConst.cs` 声明八个内置面板键。
 - `Registry/PanelRegistry.cs` 汇总内置与生成的相对路径，`GameRoot.InitManagers` 将路径表传给 `UIManager`。
-- `Registry/GeneratedPanelRegistry.cs` 由 [PanelTools.cs](../../../Editor/Content/PanelTools.cs) 首次生成面板时写入，扩展 `UIConst` 和 `PanelRegistry` 两个静态分部类。
+- `Registry/GeneratedPanelRegistry.cs` 由 [PanelTools.cs](../../../Editor/Content/PanelTools.cs) 首次生成面板时写入，扩展 `UIConst` 和 `PanelRegistry` 两个静态分部类。三个文件需同属 `GoGoGhost.Client`。
 
 ## 主菜单与选档
 
-- `MainMenu/MainMenuController.cs` 处理开始、选档和设置入口，选档后淡出并异步加载战斗场景。直接运行主菜单时先跳转至 `Bootstrap`。
+- `MainMenu/MainMenuController.cs` 处理开始、选档和设置入口，选档后淡出并异步加载战斗场景。直接运行主菜单时先跳转至 `Bootstrap`。与暂停、结算面板共用 [SceneNames](../Flow/SceneNames.cs)。
 
 - `SaveSlot/SaveSlotEntry.cs` 单个存档槽位视图，显示状态、更新时间、下一波和玩家等级。
 - `SaveSlot/SaveSlotPanel.cs` 主菜单选档面板，刷新三槽摘要并处理选择、删除确认和关闭。

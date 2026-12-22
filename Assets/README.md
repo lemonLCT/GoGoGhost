@@ -3,7 +3,7 @@
 ## 常用入口
 
 - `Scenes/` 的主流程为 `Bootstrap` → `MainMenuScene` → 选档 → `Scene_Demo`。`TestScene` 用于回归测试。
-- [Scripts/](Scripts/README.md) 按 `GoGoGhost.Shared`、`GoGoGhost.Framework` 和 `Assembly-CSharp` 的依赖关系组织共享枚举、基础组件和客户端业务。音频文件、场景和预制体均有独立的资源目录。
+- [Scripts/](Scripts/README.md) 的 `GoGoGhost.Client` 引用 `GoGoGhost.Shared` 和 `GoGoGhost.Framework`。音频文件、场景和预制体均有独立的资源目录。
 - [Editor/](Editor/README.md) 收录编辑器菜单、独立试玩、资源与配置工具、战斗分析和 [EditMode 测试](Editor/Tests/README.md)。
 - [Tests/](Tests/README.md) 的 PlayMode 测试覆盖启动、选档、检查点恢复、击杀升级、HUD 和结算。
 - `InputSystem_Actions.inputactions` 定义菜单输入动作。

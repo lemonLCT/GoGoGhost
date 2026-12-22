@@ -1,0 +1,11 @@
+{
+  "name": "GoGoGhost.Client",
+  "references": [
+    "GoGoGhost.Shared",
+    "GoGoGhost.Framework",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro",
+    "Unity.InputSystem"
+  ],
+  "overrideReferences": true
+}

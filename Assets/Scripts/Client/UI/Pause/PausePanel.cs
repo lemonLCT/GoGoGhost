@@ -62,6 +62,6 @@ public class PausePanel : BasePanel
     {
         GameRoot.Instance.UI.ClosePanel(UIConst.PausePanel);
         GameRoot.Instance.Game.EnterMainMenu();
-        SceneManager.LoadScene(Bootstrap.MenuScene);
+        SceneManager.LoadScene(SceneNames.MainMenu);
     }
 }

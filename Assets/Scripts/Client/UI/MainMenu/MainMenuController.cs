@@ -22,7 +22,7 @@ public class MainMenuController : MonoBehaviour
         {
             fadeCanvasGroup.alpha = 1f;
             startButton.interactable = settingsButton.interactable = false;
-            SceneManager.LoadSceneAsync(nameof(Bootstrap), LoadSceneMode.Single);
+            SceneManager.LoadSceneAsync(SceneNames.Bootstrap, LoadSceneMode.Single);
             return;
         }
 
@@ -79,7 +79,7 @@ public class MainMenuController : MonoBehaviour
             yield return null; // 等待下一帧
         }
         fadeCanvasGroup.alpha = 1f; // 确保最终透明度为1
-        yield return SceneManager.LoadSceneAsync(Bootstrap.GameplayScene, LoadSceneMode.Single);
+        yield return SceneManager.LoadSceneAsync(SceneNames.Gameplay, LoadSceneMode.Single);
     }
 }
 

@@ -31,7 +31,7 @@ public class  GameResultPanel: BasePanel
         CloseCurrentPanel();
 
         GameRoot.Instance.Game.BeginLoading();
-        SceneManager.LoadScene(Bootstrap.GameplayScene);
+        SceneManager.LoadScene(SceneNames.Gameplay);
     }
 
     private void OnMainMenuButtonClicked()
@@ -40,7 +40,7 @@ public class  GameResultPanel: BasePanel
 
         GameRoot.Instance.Game.EnterMainMenu();
 
-        SceneManager.LoadScene(Bootstrap.MenuScene);
+        SceneManager.LoadScene(SceneNames.MainMenu);
     }
 
     private void CloseCurrentPanel()

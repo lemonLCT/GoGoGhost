@@ -32,7 +32,7 @@
 
 按 [UI 排错](../../gogoghost-ui-debug/SKILL.md) 取同尺寸前后图。生成用 [面板创建](../../gogoghost-ui-create/SKILL.md)，接入逻辑用 [UI 编码](../../gogoghost-ui-coding/SKILL.md)，只改样式用 [换肤](../../gogoghost-ui-reskin/SKILL.md)。换肤还要复核绑定、点击与禁用状态没变。
 
-面板键和路径都在 `Assets/Scripts/Client/UI/Registry/`。自定义面板查 `UIConst.cs` 和 `PanelRegistry.cs`。生成弹窗另查同目录的 `GeneratedPanelRegistry.cs`，首次生成前可以没有该文件。确认生成器通过 `RegisterGeneratedPanels` 补齐路径，启动时由 GameRoot 调用 `UIManager.Init(PanelRegistry.CreatePanelPaths())`。
+面板键和路径都在 `Assets/Scripts/Client/UI/Registry/`。自定义面板查 `UIConst.cs` 和 `PanelRegistry.cs`。生成弹窗另查同目录的 `GeneratedPanelRegistry.cs`，首次生成前可以没有该文件。三个文件应同属 `GoGoGhost.Client`，分部类不能跨程序集。确认生成器通过 `RegisterGeneratedPanels` 补齐路径，启动时由 GameRoot 调用 `UIManager.Init(PanelRegistry.CreatePanelPaths())`。
 
 入口　`PanelRegistry.CreatePanelPaths` `GameRoot.InitManagers` `UIManager.Init` `UIManager.OpenPanel` `BasePanel.ClosePanel` `Panel.OpenPanel` `PlayerPresenter.Bind` `PanelTools.Inspect` `PanelSkin.Process`
 

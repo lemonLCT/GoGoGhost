@@ -14,11 +14,26 @@ public class RuntimeAssemblyTests
         foreach (string name in frameworkTypes)
             Assert.That(RuntimeTestTypes.Require(name).Assembly.GetName().Name, Is.EqualTo("GoGoGhost.Framework"), name);
 
-        var references = RuntimeTestTypes.Require("UIManager").Assembly.GetReferencedAssemblies();
-        Assert.That(references.Select(a => a.Name), Does.Not.Contain("Assembly-CSharp"));
-        string[] clientTypes = { "GameRoot", "SaveManager", "SettingsManager", "UIConst", "PanelRegistry", "GoGoGhostInput" };
+        var references = RuntimeTestTypes.Require("UIManager").Assembly.GetReferencedAssemblies().Select(a => a.Name);
+        Assert.That(references, Does.Not.Contain("Assembly-CSharp"));
+        Assert.That(references, Does.Not.Contain("GoGoGhost.Client"));
+    }
+
+    [Test]
+    public void ClientContainsBootstrapGameplayAndPlaytestHooks()
+    {
+        string[] clientTypes =
+        {
+            "Bootstrap", "GameRoot", "RunManager", "DataManager", "SaveManager", "SettingsManager",
+            "PlayerController", "UIConst", "PanelRegistry", "GoGoGhostInput", "CombatTelemetry"
+        };
         foreach (string name in clientTypes)
-            Assert.That(RuntimeTestTypes.Require(name).Assembly.GetName().Name, Is.EqualTo("Assembly-CSharp"), name);
+            Assert.That(RuntimeTestTypes.Require(name).Assembly.GetName().Name, Is.EqualTo("GoGoGhost.Client"), name);
+
+        var references = RuntimeTestTypes.Require("GameRoot").Assembly.GetReferencedAssemblies().Select(a => a.Name);
+        Assert.That(references, Does.Contain("GoGoGhost.Shared"));
+        Assert.That(references, Does.Contain("GoGoGhost.Framework"));
+        Assert.That(references, Does.Not.Contain("Assembly-CSharp"));
     }
 
     [Test]

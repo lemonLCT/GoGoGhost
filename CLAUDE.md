@@ -11,11 +11,12 @@
 ```
 Assets/
   Scripts/
+    GoGoGhost.Client.asmdef  编译 Bootstrap、Client 和仅在编辑器内生效的 Playtest
     Bootstrap/       启动检查、GameRoot 和常驻管理器初始化
     Shared/Common/   通用枚举，编译到不引用 Unity 的 GoGoGhost.Shared
     Framework/       GoGoGhost.Framework 包含 Audio、Pool、Storage、UI 基础设施
     Client/
-      Flow/          游戏状态和单局流程
+      Flow/          SceneNames 统一场景名、游戏状态和单局流程
       Data/          Config 静态数据定义、Local/Save 存档结构
       Modules/       背包、存档、设置服务
       Gameplay/      玩家、相机、战斗、敌人、波次、武器、投射物、卡牌、拾取、状态和升级

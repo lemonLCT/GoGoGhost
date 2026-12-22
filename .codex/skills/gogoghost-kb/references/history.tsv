@@ -1,4 +1,5 @@
 commit	cards	evidence	scope
+086ab6d932bc1e5c15fc948603013cc6e12c27ef	skill-tools,start-flow,slot-recovery,settings-flow,panel-binding	拆分共享与框架程序集，注入存储和音量设置，客户端维护面板注册表	base
 5ae5fbbfebf902121f430d6e906da8dd54147a3e	asset-chain,skill-tools	第一阶段脚本与普通资源分层，更新检查工具及导航	base
 5c2d7afb272884b0240d54e87b8489d16beaa630	start-flow	校正 Bootstrap 知识条目、主菜单测试入口和样例	base
 e1d78aab80d7510329410fb5b69aa1a0f4fba27b	font-glyph,skill-tools	开启后台运行，清空 TMP 回退字库动态缓存	base

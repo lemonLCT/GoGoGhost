@@ -12,7 +12,7 @@ internal static class RuntimeTestTypes
 
     public static Type Require(string name)
     {
-        Type type = Type.GetType(name + ", Assembly-CSharp")
+        Type type = Type.GetType(name + ", GoGoGhost.Client")
             ?? Type.GetType(name + ", GoGoGhost.Shared")
             ?? Type.GetType(name + ", GoGoGhost.Framework");
         Assert.That(type, Is.Not.Null, $"未找到项目运行时类型 {name}");

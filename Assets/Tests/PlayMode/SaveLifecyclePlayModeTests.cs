@@ -196,6 +196,44 @@ public sealed class SaveLifecyclePlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator GameResult_DefeatRestartsAndVictoryReturnsToMenu()
+    {
+        Click("StartButton");
+        Click("SlotEntry1/SelectButton");
+        yield return WaitForScene("Scene_Demo");
+
+        Component game = ReadProperty<Component>(gameRoot, "Game");
+        Component player = FindActiveComponent(ResolveType("PlayerController"));
+        InvokeExact(player, "TakeDamage", new[] { typeof(float) }, 100000f);
+        yield return null;
+        Assert.That(TryLoadActiveRun(out _), Is.False);
+        Type resultPanel = ResolveType("GameResultPanel");
+        Assert.That(ReadProperty<string>(FindActiveComponent(resultPanel), "PanelName"), Is.EqualTo("DefeatPanel"));
+        Click("RestartButton");
+
+        // 重开前后场景同名，需确认旧玩家已随场景卸载。
+        yield return null;
+        yield return WaitForScene("Scene_Demo");
+        Assert.That(player == null, Is.True);
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("Playing"));
+        Assert.That(TryLoadActiveRun(out object run), Is.True);
+        Assert.That(ReadProperty<int>(run, "NextWave"), Is.EqualTo(1));
+
+        Component spawner = FindActiveComponent(ResolveType("EnemySpawner"));
+        Component runManager = FindActiveComponent(ResolveType("RunManager"));
+        InvokePrivate(runManager, "HandleWaveCompleted", ReadProperty<int>(spawner, "TotalWaves"));
+        yield return null;
+        Assert.That(TryLoadActiveRun(out _), Is.False);
+        Assert.That(ReadProperty<string>(FindActiveComponent(resultPanel), "PanelName"), Is.EqualTo("VictoryPanel"));
+        Click("MainMenuButton");
+
+        yield return WaitForScene("MainMenuScene");
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("MainMenu"));
+        Assert.That(Time.timeScale, Is.EqualTo(1f));
+        Assert.That(FindActiveComponent(ResolveType("GameRoot")), Is.SameAs(gameRoot));
+    }
+
+    [UnityTest]
     public IEnumerator MusicVolume_AppliesOnStartAndAfterReenteringCombat()
     {
         Component settings = ReadProperty<Component>(gameRoot, "Settings");

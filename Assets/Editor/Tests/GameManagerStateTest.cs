@@ -249,7 +249,7 @@ public class GameManagerStateTests : MonoBehaviour
         Assert.That(
             playerControllerType,
             Is.Not.Null,
-            "未能从 Assembly-CSharp 找到 PlayerController。");
+            "未能从 GoGoGhost.Client 找到 PlayerController。");
 
         gameManagerObject = new GameObject("PlayerDeathTest");
 
@@ -342,7 +342,7 @@ public class GameManagerStateTests : MonoBehaviour
         Assert.That(
             gameManagerType,
             Is.Not.Null,
-            "未能从 Assembly-CSharp 找到 GameManager。");
+            "未能从 GoGoGhost.Client 找到 GameManager。");
 
         Type gameResultType =
             ResolveComponentType("GameResult");
@@ -461,7 +461,7 @@ public class GameManagerStateTests : MonoBehaviour
         Assert.That(
             gameManagerType,
             Is.Not.Null,
-            "未能从 Assembly-CSharp 找到 GameManager。");
+            "未能从 GoGoGhost.Client 找到 GameManager。");
 
         Type gameResultType =
             ResolveComponentType("GameResult");

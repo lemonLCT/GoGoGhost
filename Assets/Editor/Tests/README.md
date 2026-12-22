@@ -1,7 +1,7 @@
 # Editor Tests 导航
 
-- `RuntimeTestTypes.cs` 统一定位项目运行时类型。
-- `RuntimeAssemblyTests.cs` 检查共享枚举、框架和客户端类型所属程序集，防止框架反向依赖业务或共享层引入 Unity。
+- `RuntimeTestTypes.cs` 按完整类型名在 GoGoGhost.Client、GoGoGhost.Shared 和 GoGoGhost.Framework 中定位运行时类型。
+- `RuntimeAssemblyTests.cs` 校验启动、玩法与编辑器试玩接口归属客户端程序集，客户端引用共享层和框架，框架不反向引用业务，共享层不引入 Unity。
 
 - `GameManagerStateTest.cs`：验证游戏状态、输入切换、单局结算与相关运行时契约。
 - `MainMenuSceneContractTests.cs`：验证主菜单、战斗场景与 Build Profile 场景契约。

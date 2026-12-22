@@ -1,6 +1,12 @@
 # Scripts 目录导航
 
-以下路径相对于 `Assets/Scripts/`。目录按脚本职责划分，`Shared` 单独编译为不引用 Unity 的 `GoGoGhost.Shared`。`Framework` 编译为 `GoGoGhost.Framework`，显式引用 `UnityEngine.UI`。`Bootstrap`、`Client` 和 `Playtest` 保留在 `Assembly-CSharp`，可使用前两个程序集。资源位置见 [Assets 导航](../README.md)。
+以下路径相对于 `Assets/Scripts/`。资源位置见 [Assets 导航](../README.md)。
+
+| 程序集定义 | 目录与依赖 |
+| --- | --- |
+| [GoGoGhost.Client](GoGoGhost.Client.asmdef) | 覆盖 Bootstrap、Client 和 Playtest。引用 Shared、Framework、UnityEngine.UI、Unity.TextMeshPro 和 Unity.InputSystem。Playtest 中的输入和战斗观测接口仅在 `UNITY_EDITOR` 下编译。 |
+| [GoGoGhost.Shared](Shared/GoGoGhost.Shared.asmdef) | Shared 下的纯 C# 枚举，不依赖 Unity 或客户端。 |
+| [GoGoGhost.Framework](Framework/GoGoGhost.Framework.asmdef) | Framework 下的基础组件，引用 UnityEngine.UI，不引用客户端。 |
 
 | 要查的功能 | 从这里开始 |
 | --- | --- |
@@ -20,6 +26,7 @@
 ## Client/Flow 流程
 
 - `Client/Flow/GameManager.cs` 游戏整体状态管理，维护游玩、暂停、背包、升级选择与结算状态。
+- `Client/Flow/SceneNames.cs` 统一维护启动、主菜单和战斗场景名，供启动检查、选档、暂停返回与结算跳转使用。
 - `Client/Flow/Run/RunManager.cs` 单局流程协调器，按背包、强化、玩家、武器顺序恢复检查点，显式推进波次并在结算时清档。
 
 ## Client/Modules 功能模块
