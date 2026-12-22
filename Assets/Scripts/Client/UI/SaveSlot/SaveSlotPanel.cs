@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,7 +17,7 @@ public sealed class SaveSlotPanel : BasePanel
     [SerializeField] private Button backButton;
 
     private SaveManager saveManager;
-    private MainMenuController mainMenuController;
+    private Action<int> slotSelected;
     private int pendingDeleteSlot;
 
     private void OnEnable()
@@ -33,13 +34,18 @@ public sealed class SaveSlotPanel : BasePanel
         cancelDeleteButton.onClick.RemoveListener(HandleCancelDeleteButtonClicked);
         closeButton.onClick.RemoveListener(HandleCloseButtonClicked);
         backButton.onClick.RemoveListener(HandleCloseButtonClicked);
+        slotSelected = null;
+    }
+
+    internal void BindSlotSelected(Action<int> onSelected)
+    {
+        slotSelected = onSelected;
     }
 
     public override void OpenPanel(string panelName)
     {
         base.OpenPanel(panelName);
         saveManager = GameRoot.Instance.Save;
-        mainMenuController = GetComponentInParent<MainMenuController>();
         HideDeleteConfirmation();
         RefreshEntries();
     }
@@ -58,7 +64,7 @@ public sealed class SaveSlotPanel : BasePanel
 
     private void HandleSlotSelected(int slotNumber)
     {
-        mainMenuController.BeginGameFromSlot(slotNumber);
+        slotSelected(slotNumber);
     }
 
     private void HandleDeleteRequested(int slotNumber)

@@ -1,6 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 主菜单控制器，负责管理主菜单界面和相关交互逻辑
@@ -22,7 +21,7 @@ public class MainMenuController : MonoBehaviour
         {
             fadeCanvasGroup.alpha = 1f;
             startButton.interactable = settingsButton.interactable = false;
-            SceneManager.LoadSceneAsync(SceneNames.Bootstrap, LoadSceneMode.Single);
+            SceneFlow.LoadBootstrapAsync();
             return;
         }
 
@@ -45,7 +44,8 @@ public class MainMenuController : MonoBehaviour
     // 开始按钮点击事件处理
     private void HandleStartButtonClicked()
     {
-        GameRoot.Instance.UI.OpenPanel(UIConst.SaveSlotPanel);
+        var panel = (SaveSlotPanel)GameRoot.Instance.UI.OpenPanel(UIConst.SaveSlotPanel);
+        panel.BindSlotSelected(BeginGameFromSlot);
     }
 
     public void BeginGameFromSlot(int slotNumber)
@@ -57,9 +57,7 @@ public class MainMenuController : MonoBehaviour
 
         isLoading = true;
         startButton.interactable = settingsButton.interactable = false;
-        GameRoot.Instance.Save.SelectSlot(slotNumber);
-        GameRoot.Instance.UI.ClosePanel(UIConst.SaveSlotPanel);
-        GameRoot.Instance.Game.BeginLoading();
+        SceneFlow.BeginGameFromSlot(slotNumber);
         StartCoroutine(FadeAndLoadScene());
     }
     // 设置按钮点击事件处理
@@ -79,7 +77,7 @@ public class MainMenuController : MonoBehaviour
             yield return null; // 等待下一帧
         }
         fadeCanvasGroup.alpha = 1f; // 确保最终透明度为1
-        yield return SceneManager.LoadSceneAsync(SceneNames.Gameplay, LoadSceneMode.Single);
+        yield return SceneFlow.LoadGameplayAsync();
     }
 }
 

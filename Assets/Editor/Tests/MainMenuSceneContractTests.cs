@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -18,6 +19,15 @@ public class MainMenuSceneContractTests
 
     private const string TestScenePath =
         "Assets/Scenes/TestScene.unity";
+
+    [Test]
+    public void RuntimeSceneLoads_OnlyUseSceneFlow()
+    {
+        string[] scripts = Directory.GetFiles("Assets/Scripts", "*.cs", SearchOption.AllDirectories);
+        string[] loaders = Array.FindAll(scripts, path => File.ReadAllText(path).Contains("SceneManager.LoadScene"));
+        Assert.That(Array.ConvertAll(loaders, path => path.Replace('\\', '/')),
+            Is.EquivalentTo(new[] { "Assets/Scripts/Client/Flow/SceneFlow.cs" }));
+    }
 
     [Test]
     public void Bootstrap_OwnsTheConfiguredGameRootAndStartupView()

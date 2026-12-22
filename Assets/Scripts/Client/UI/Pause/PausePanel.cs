@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class PausePanel : BasePanel
@@ -61,7 +60,6 @@ public class PausePanel : BasePanel
     private void OnSaveAndReturnButtonClicked()
     {
         GameRoot.Instance.UI.ClosePanel(UIConst.PausePanel);
-        GameRoot.Instance.Game.EnterMainMenu();
-        SceneManager.LoadScene(SceneNames.MainMenu);
+        SceneFlow.ReturnToMainMenu();
     }
 }

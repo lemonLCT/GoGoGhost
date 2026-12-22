@@ -4,7 +4,7 @@
 - `RuntimeAssemblyTests.cs` 校验启动、玩法与编辑器试玩接口归属客户端程序集，客户端引用共享层和框架，框架不反向引用业务，共享层不引入 Unity。
 
 - `GameManagerStateTest.cs`：验证游戏状态、输入切换、单局结算与相关运行时契约。
-- `MainMenuSceneContractTests.cs`：验证主菜单、战斗场景与 Build Profile 场景契约。
+- `MainMenuSceneContractTests.cs` 验证启动、菜单、战斗场景与构建顺序，检查运行时脚本只有 `SceneFlow` 直接调用场景加载接口。
 - `PausePanelPrefabTests.cs`：验证暂停面板 Prefab 与继续按钮引用。
 - `DamageAttributionTests.cs`：验证伤害数据契约、最后伤害来源、对象池生命周期、穿透去重、追踪弹与爆炸及近战过滤感应区、灼烧归属、击杀和旧档兼容。
 - `PowerLevelingTests.cs`：验证经验曲线、连续升级、无限强化目录和升级选择状态。
@@ -13,7 +13,7 @@
 - `TestSencePanelReplacementTests.cs`：验证 `TestScene` 的玩家 HUD 结构与引用。
 - `SettingsSaveTests.cs`：验证存储注入、全局设置 JSON 往返、备份恢复、默认值、持久化和数值边界。
 - `SaveSlotTests.cs`：验证三槽位 JSON、隔离、备份、损坏、清档、删除，以及连续 20 次读写的字段、耗时和文件大小目标。
-- `SaveSlotUiContractTests.cs`：验证选档面板脚本、三槽条目、删除确认、UI 路由与 Prefab 引用。
+- `SaveSlotUiContractTests.cs` 验证三槽条目、删除确认、路由和 Prefab 引用，检查重复绑定替换旧回调及禁用时清理。
 - `CheckpointLifecycleTests.cs`：验证显式波次启动、单波边界、检查点编排依赖和暂停返回按钮。
 - `InventorySaveTests.cs`：验证背包 JSON、容量、槽位索引、实例 ID、缺失物品容错和默认背包重置。
 - `PlayerPowerSaveTests.cs`：验证生命、等级经验、强化稳定 ID、未知强化容错和重复恢复幂等性。

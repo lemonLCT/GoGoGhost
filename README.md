@@ -10,7 +10,7 @@ GoGoGhost 是一款基于 Unity 的 Roguelike 射击游戏 Demo。
 
 ## 开发导航
 
-- [脚本](Assets/Scripts/README.md) 按启动、通用枚举、基础设施和客户端功能组织。运行时场景名集中在 [SceneNames.cs](Assets/Scripts/Client/Flow/SceneNames.cs)，修改名称时同步核对构建列表和场景测试。
+- [脚本](Assets/Scripts/README.md) 按启动、通用枚举、基础设施和客户端功能组织。[SceneNames.cs](Assets/Scripts/Client/Flow/SceneNames.cs) 定义场景名，[SceneFlow.cs](Assets/Scripts/Client/Flow/SceneFlow.cs) 统一加载场景。修改名称时同步核对构建列表和场景测试。
 - [资源](Assets/README.md) 按使用方式分开。`Assets/Res/` 存放普通资源，`Assets/Resources/` 保留动态加载路径，场景位于 `Assets/Scenes/`。
 - [UI 框架](Assets/Scripts/Framework/UI/README.md) 负责加载和生命周期，面板注册和具体界面见 [客户端 UI](Assets/Scripts/Client/UI/README.md)。输入配置位于 `Assets/InputSystem_Actions.inputactions`。
 - [编辑器工具](Assets/Editor/README.md) 通过[内置 Unity MCP](Packages/com.coplaydev.unity-mcp/README.md) 提供资源检查和独立试玩。回归测试分为 [EditMode](Assets/Editor/Tests/README.md) 与 [PlayMode](Assets/Tests/README.md)。

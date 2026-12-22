@@ -10,17 +10,17 @@
 
 ## 主菜单与选档
 
-- `MainMenu/MainMenuController.cs` 处理开始、选档和设置入口，选档后淡出并异步加载战斗场景。直接运行主菜单时先跳转至 `Bootstrap`。与暂停、结算面板共用 [SceneNames](../Flow/SceneNames.cs)。
+- `MainMenu/MainMenuController.cs` 打开选档和设置面板，防止重复选档并控制淡出。启动、选档、暂停和结算统一通过 [SceneFlow](../Flow/SceneFlow.cs) 切换场景。单开菜单且没有常驻实例时先回到 `Bootstrap`。
 
 - `SaveSlot/SaveSlotEntry.cs` 单个存档槽位视图，显示状态、更新时间、下一波和玩家等级。
-- `SaveSlot/SaveSlotPanel.cs` 主菜单选档面板，刷新三槽摘要并处理选择、删除确认和关闭。
+- `SaveSlot/SaveSlotPanel.cs` 刷新三槽摘要，处理删除确认和关闭。菜单每次打开面板后调用 `BindSlotSelected` 传入选档回调，面板禁用时清理。
 
 ## 设置与暂停
 
 - `Settings/SettingsPanel.cs` 全局设置面板，展示当前值，并在应用按钮点击后统一保存和广播设置。
 
 - `Pause/PauseMenuController.cs` 监听 Esc 和游戏状态，在游玩与暂停之间切换并打开或关闭暂停面板。
-- `Pause/PausePanel.cs` 暂停面板视图，处理继续游戏和打开设置面板。
+- `Pause/PausePanel.cs` 处理继续、打开设置和返回主菜单。返回时先关面板，保留最近的波初检查点。
 
 ## 战斗 HUD
 
@@ -46,7 +46,7 @@
 
 ## 结算
 
-- `Settlement/GameResultPanel.cs` 胜负结果面板视图，处理重新开始和返回主菜单按钮。
+- `Settlement/GameResultPanel.cs` 胜负面板在关闭后调用 `SceneFlow.RestartGame` 或 `SceneFlow.ReturnToMainMenu`。结算清档由 `RunManager` 负责。
 - `Settlement/GameResultUIController.cs` 监听全局结算事件，并根据胜利或失败打开对应结果面板。
 
 ## 通用对话框

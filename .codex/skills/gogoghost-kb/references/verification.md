@@ -55,6 +55,6 @@
 
 入口　`GoGoGhostPlaySession.HandleCommand` `GoGoGhostPlaySession.AcceptInput` `GoGoGhostPlaySession.OnModeChanged` `GoGoGhostGameState.HandleCommand`
 
-验证　按 [本地评测](../../gogoghost-skill-eval/SKILL.md) 分开报告离线路由、在线契约和真实会话。固定靶案例见下方关联。
+验证　按 [本地评测](../../gogoghost-skill-eval/SKILL.md) 分开报告离线路由、在线契约和真实会话。切换场景后还要核对常驻实例和时间倍率，重开同名场景需验证旧玩家已经销毁。跨版本续局使用隔离目录内的旧存档副本，核对波次、击杀、弹药、强化以及回写前的备份。固定靶案例见下方关联。
 
 关联　`trace-evidence` `frame-cost` `data-change`

@@ -42,19 +42,20 @@
 
 ## rebind-list 复用列表后点错项，或一次点击执行两次
 
-检索词　动态列表 复用 选项错位 回调 重复订阅 选择强化 删档 选项键 按钮事件
+检索词　动态列表 复用 选项错位 回调 重复订阅 选择强化 删档 槽位回调 选项键 按钮事件
 
 从 `80639c1` 的升级选择与 `139f238` 的存档入口看两个不同的标识。借鉴成熟项目列表复用的排查方法，每次刷新后都从当前可见实例反查业务对象。
 
 - 强化页 Show 按这次选项数量显示或隐藏节点，写标题和描述，为当前选项捕获下标并更新监听。Select 交给 Power。连续升级可立即换一批选项，确认第二次选择取新列表。不要把一次展示的下标当成跨局 ID。
-- 槽位页 RefreshEntries 按摘要重新 Configure，SaveSlotEntry 保存真实槽号。删除先记录 pendingDeleteSlot，确认后才操作。测试空槽、损坏槽、取消后再选另一槽时，使用隔离存档，核对槽号、可交互状态和回调次数。
+- 槽位页 RefreshEntries 按摘要重新 Configure，SaveSlotEntry 保存真实槽号。删除先记录 pendingDeleteSlot，确认后才操作。用隔离存档检查空槽和损坏槽，删除或取消后再选另一槽，核对槽号和可交互状态。
+- 选档面板每次打开由当前菜单通过 BindSlotSelected 绑定回调，OnDisable 清除回调。关开后点选无响应时，先查当前面板实例绑定了谁，再查按钮传出的槽号。返回主菜单重选时，确认只有当前菜单收到一次选择，旧菜单没有响应。
 - 通用对话框按稳定选项键分支。若选项配置为关闭，Select 先关闭旧窗口，再发出所选的键，订阅者可在回调里重开同名窗口。控制器退出时解除自己的监听，不要把强化按钮清除运行时监听的做法套到共享按钮上。
 
-入口　`PowerUpgradePanel.Show` `PowerUpgradePanel.Select` `Power.SelectUpgrade` `SaveSlotPanel.RefreshEntries` `SaveSlotEntry.Configure` `SaveSlotPanel.HandleConfirmDeleteButtonClicked` `GeneratedDialogPanel.Select`
+入口　`PowerUpgradePanel.Show` `PowerUpgradePanel.Select` `Power.SelectUpgrade` `SaveSlotPanel.RefreshEntries` `SaveSlotEntry.Configure` `SaveSlotEntry.HandleSelectButtonClicked` `SaveSlotPanel.OnDisable` `SaveSlotPanel.HandleConfirmDeleteButtonClicked` `GeneratedDialogPanel.Select`
 
-验证　`SaveSlotUiContractTests.SaveSlotPanelPrefab_HasThreeEntriesAndCompleteBindings` `PowerLevelingTests.Power_ContinuousSelectionsKeepGamePausedUntilQueueIsEmpty` `ContentToolsTests.DialogRequiresExitAndUniqueKeys`
+验证　`SaveSlotUiContractTests.SaveSlotPanelPrefab_HasThreeEntriesAndCompleteBindings` `SaveSlotUiContractTests.SaveSlotPanel_RebindingReplacesPreviousSelectionHandler` `PowerLevelingTests.Power_ContinuousSelectionsKeepGamePausedUntilQueueIsEmpty` `ContentToolsTests.DialogRequiresExitAndUniqueKeys`
 
-关联　`panel-binding` `level-queue` `slot-recovery`
+关联　`panel-binding` `level-queue` `slot-recovery` `start-flow`
 
 ## enemy-health 敌人掉血了，头顶血条没动或方向不对
 

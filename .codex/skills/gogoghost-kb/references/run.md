@@ -2,20 +2,22 @@
 
 ## start-flow 从 Bootstrap 启动到主菜单选档、战斗和重开
 
-检索词　菜单 选档 加载 进不去 重开 黑屏 初始化 启动失败 构建顺序 GameRoot Bootstrap MainMenuScene Scene_Demo TestScene SceneNames 失败重开 胜利返回
+检索词　菜单 选档 加载 进不去 重开 黑屏 初始化 启动失败 构建顺序 GameRoot Bootstrap MainMenuScene Scene_Demo TestScene SceneNames SceneFlow 场景切换 重复选档 失败重开 胜利返回 胜利重开 失败返回
 
 `9eb35fc` 引入主菜单，`139f238` 接入槽位，`4a62497` 将结算重开目标从 TestScene 改为 Scene_Demo。`0151930` 将常驻管理器移到 Bootstrap。构建场景顺序为 Bootstrap → MainMenuScene → Scene_Demo → TestScene。主菜单开始和结算重开要分别回归。
 
 1. Bootstrap.Start 检查主菜单与战斗场景能否加载。没有常驻实例时，GameRoot.InitManagers 检查管理器绑定，依次初始化 Game → Data → Inventory → Save → Settings → UI。初始化 UI 时将客户端 PanelRegistry 创建的路径表传给框架层的 UIManager。选档和设置面板预加载成功后，GameRoot.MakePersistent 才保留根节点并公开实例。启动失败时查看启动界面和异常日志，旧提交 `ddc72b1` 的 UI 兜底已移除。
-2. MainMenuScene 自身不放 GameRoot。直接运行主菜单且没有常驻实例时，MainMenuController.OnEnable 禁用按钮并加载 Bootstrap。已有实例时进入主菜单状态并绑定按钮。
-3. 开始按钮打开 SaveSlotPanel。点击槽位经 HandleSlotSelected 进入 BeginGameFromSlot，防重入、禁按钮、选档、关窗、切 Loading，用 unscaledDeltaTime 淡出，再加载 Scene_Demo。RunManager.Start 调用 SaveManager.TryLoadActiveRun 恢复本局。黑屏时依次检查选档、淡出和战斗场景初始化。
-4. 运行时的启动、菜单、战斗场景名来自 `Assets/Scripts/Client/Flow/SceneNames.cs`。启动与选档使用异步加载，暂停返回和结算按钮保留同步加载。结算重开直接关面板、BeginLoading 和加载 Scene_Demo。返回主菜单时复用常驻实例。若只从编辑器单开战斗场景，先核对持久 GameRoot 及其序列化引用是否齐全。
+2. 启动检查通过后由 SceneFlow.LoadMainMenuAsync 异步进入 MainMenuScene。菜单场景自身不放 GameRoot。直接运行主菜单且没有常驻实例时，MainMenuController.OnEnable 禁用按钮，经 SceneFlow.LoadBootstrapAsync 补走启动检查。已有实例时进入主菜单状态并绑定按钮。
+3. 开始按钮打开 SaveSlotPanel，菜单通过 BindSlotSelected 传入 MainMenuController.BeginGameFromSlot。菜单只接受首次选择并禁用按钮。SceneFlow.BeginGameFromSlot 依次选定槽号、关闭选档面板、进入 Loading。黑屏时先查当帧的 SelectedSlot 和游戏状态，再查菜单用 unscaledDeltaTime 淡出后是否调用 LoadGameplayAsync，最后查 RunManager.Start 能否读取本局。
+4. 暂停和结算按钮先关闭各自面板。返回时 SceneFlow.ReturnToMainMenu 先调用 EnterMainMenu，再同步加载 MainMenuScene，复用常驻实例。结算重开时 SceneFlow.RestartGame 先调用 BeginLoading，再同步加载 Scene_Demo。胜利、失败都要分别测重开和返回，核对时间恢复到 1。
 
-入口　`Bootstrap.Start` `GameRoot.InitManagers` `GameRoot.MakePersistent` `MainMenuController.OnEnable` `MainMenuController.HandleStartButtonClicked` `SaveSlotPanel.HandleSlotSelected` `MainMenuController.BeginGameFromSlot` `MainMenuController.FadeAndLoadScene` `PausePanel.OnSaveAndReturnButtonClicked` `GameResultPanel.OnRestartButtonClicked` `GameResultPanel.OnMainMenuButtonClicked` `RunManager.Start` `SaveManager.TryLoadActiveRun`
+`07ee785` 将场景名集中到 `Assets/Scripts/Client/Flow/SceneNames.cs`。同目录的 SceneFlow 集中调用场景加载接口，不保存当前槽号、游戏状态或面板引用。追查波初快照和结算清档时查 RunManager。若只从编辑器单开战斗场景，先核对持久 GameRoot 及其序列化引用是否齐全。
 
-验证　`MainMenuSceneContractTests.Bootstrap_OwnsTheConfiguredGameRootAndStartupView` `MainMenuSceneContractTests.MainMenuScene_HasCanvasEventSystemAndBindingsWithoutGameRoot` `MainMenuSceneContractTests.BuildSettings_StartsAtBootstrapThenMenuDemoAndTestScene` `SaveLifecyclePlayModeTests.MainMenu_WithoutRoot_RunsBootstrapBeforeEnablingStart` `SaveLifecyclePlayModeTests.Bootstrap_StartFromSlotAndReturn_KeepsOneRootAndRebindsMenuPanels` `SaveLifecyclePlayModeTests.GameResult_DefeatRestartsAndVictoryReturnsToMenu` `SaveSlotUiContractTests.SaveSlotPanelPrefab_HasThreeEntriesAndCompleteBindings`
+入口　`Bootstrap.Start` `GameRoot.InitManagers` `GameRoot.MakePersistent` `SceneFlow.LoadMainMenuAsync` `MainMenuController.OnEnable` `SceneFlow.LoadBootstrapAsync` `MainMenuController.HandleStartButtonClicked` `SaveSlotPanel.BindSlotSelected` `MainMenuController.BeginGameFromSlot` `SceneFlow.BeginGameFromSlot` `MainMenuController.FadeAndLoadScene` `SceneFlow.LoadGameplayAsync` `RunManager.Start` `SaveManager.TryLoadActiveRun` `PausePanel.OnSaveAndReturnButtonClicked` `GameResultPanel.OnRestartButtonClicked` `SceneFlow.RestartGame` `GameResultPanel.OnMainMenuButtonClicked` `SceneFlow.ReturnToMainMenu`
 
-关联　`slot-recovery` `wave-checkpoint` `panel-binding`
+验证　`MainMenuSceneContractTests.Bootstrap_OwnsTheConfiguredGameRootAndStartupView` `MainMenuSceneContractTests.MainMenuScene_HasCanvasEventSystemAndBindingsWithoutGameRoot` `MainMenuSceneContractTests.BuildSettings_StartsAtBootstrapThenMenuDemoAndTestScene` `MainMenuSceneContractTests.RuntimeSceneLoads_OnlyUseSceneFlow` `SaveLifecyclePlayModeTests.MainMenu_WithoutRoot_RunsBootstrapBeforeEnablingStart` `SaveLifecyclePlayModeTests.Bootstrap_StartFromSlotAndReturn_KeepsOneRootAndRebindsMenuPanels` `SaveLifecyclePlayModeTests.MainMenu_RepeatedSelectionKeepsFirstSlot` `SaveLifecyclePlayModeTests.SceneFlow_RestartAndReturnRestoreTimeBeforeSceneChange` `SaveLifecyclePlayModeTests.GameResult_DefeatRestartsAndVictoryReturnsToMenu` `SaveLifecyclePlayModeTests.GameResult_VictoryRestartsAndDefeatReturnsToMenu` `SaveSlotUiContractTests.UiRouting_DeclaresSaveSlotPanelAndMainMenuSlotEntry`
+
+关联　`slot-recovery` `wave-checkpoint` `panel-binding` `rebind-list` `game-state`
 
 ## game-state 时间恢复了，为什么人物、枪或相机还被锁住
 
@@ -39,9 +41,9 @@
 
 ## wave-checkpoint 存档退出回到波初，最后一波选卡后才胜利
 
-检索词　存档退出 返回菜单 回到这一波开头 检查点 清波 下一波 最后一波 选卡 延迟结算 胜利 失败 刷怪
+检索词　存档退出 返回菜单 暂停返回 续局弹药 回到这一波开头 检查点 清波 下一波 最后一波 选卡 延迟结算 胜利 失败 刷怪
 
-从 `e767e7f` 的刷怪入口到 `139f238` 的局内检查点，波次的持久化由 RunManager 决定。暂停页“保存并返回”没有即时抓取快照。中途退出应恢复上次检查点，不能用离开瞬间的弹药断言存档错误。
+从 `e767e7f` 的刷怪入口到 `139f238` 的局内检查点，波次的持久化由 RunManager 决定。暂停页“保存并返回”关闭面板后调用 SceneFlow.ReturnToMainMenu，不会即时抓取快照。记录检查点弹药，波中耗弹后返回菜单，重选同一槽，核对恢复的是检查点弹药。
 
 | 边界 | 执行顺序 | 应比较的证据 |
 | --- | --- | --- |
@@ -53,9 +55,9 @@ EnemySpawner 只跟踪本波生成的敌人。另放一只场景怪死亡可能�
 
 入口　`PausePanel.OnSaveAndReturnButtonClicked` `RunManager.Start` `RunManager.CreateCheckpoint` `EnemySpawner.IsCurrentWaveFinished` `RunManager.HandleWaveCompleted` `RunManager.SaveCheckpointAndBeginNextWave` `RunManager.FinishRun` `RunManager.HandleGameStateChanged` `RunManager.CompleteRun`
 
-验证　`CheckpointLifecycleTests.EnemySpawner_UsesExplicitRunAndWaveBoundaries` `SaveLifecyclePlayModeTests.CheckpointReload_RestoresWaveWeaponAmmoAndCards_ThenVictoryClearsRun` `SaveLifecyclePlayModeTests.NewRun_PlayerDefeat_ClearsActiveRun`
+验证　`CheckpointLifecycleTests.EnemySpawner_UsesExplicitRunAndWaveBoundaries` `SaveLifecyclePlayModeTests.Pause_ReturnKeepsCheckpointAndResumesSavedAmmo` `SaveLifecyclePlayModeTests.CheckpointReload_RestoresWaveWeaponAmmoAndCards_ThenVictoryClearsRun` `SaveLifecyclePlayModeTests.NewRun_PlayerDefeat_ClearsActiveRun`
 
-关联　`level-queue` `weapon-restore` `slot-recovery` `kill-credit`
+关联　`level-queue` `weapon-restore` `slot-recovery` `kill-credit` `start-flow`
 
 ## level-queue 连续升级时保持暂停，恢复强化时先清旧值
 

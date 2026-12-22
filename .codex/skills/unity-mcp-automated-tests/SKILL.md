@@ -21,7 +21,9 @@ uv run --no-project --script $verify test PlayMode
 
 按需求选用。指定用例只能证明该用例。全量回归按顺序跑两个项目测试程序集，等待上一轮结束和编辑器空闲。若 EditMode 有断言失败但编辑器可用，继续独立验证 PlayMode 并分别报告。
 
-EditMode 测试可用 [RuntimeTestTypes](../../../Assets/Editor/Tests/RuntimeTestTypes.cs) 定位 `GoGoGhost.Client`、`GoGoGhost.Shared` 和 `GoGoGhost.Framework` 中的类型。分层变动需运行 [RuntimeAssemblyTests](../../../Assets/Editor/Tests/RuntimeAssemblyTests.cs) 并检查真实场景加载。编辑器工具仍在 `Assembly-CSharp-Editor`。修改 `SceneNames` 后，核对构建列表以及 `SaveLifecyclePlayModeTests` 的选档、暂停返回和结算重开用例。
+EditMode 测试可用 [RuntimeTestTypes](../../../Assets/Editor/Tests/RuntimeTestTypes.cs) 定位 `GoGoGhost.Client`、`GoGoGhost.Shared` 和 `GoGoGhost.Framework` 中的类型。分层变动需运行 [RuntimeAssemblyTests](../../../Assets/Editor/Tests/RuntimeAssemblyTests.cs) 并检查真实场景加载。编辑器工具仍在 `Assembly-CSharp-Editor`。
+
+修改 `SceneNames`、`SceneFlow` 或菜单跳转时，先跑 `MainMenuSceneContractTests` 和 `SaveSlotUiContractTests`，核对构建顺序、加载入口和回调解绑。再跑 [SaveLifecyclePlayModeTests](../../../Assets/Tests/PlayMode/SaveLifecyclePlayModeTests.cs)，覆盖重复选档、暂停返回后读档、胜负两种重开与返回。重开需核对旧玩家销毁、新场景首波和时间倍率。
 
 | 目的 | MCP 调用或参数 |
 | --- | --- |

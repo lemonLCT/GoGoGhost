@@ -10,7 +10,7 @@
 
 | 要查的功能 | 从这里开始 |
 | --- | --- |
-| 启动、进菜单、选档进局 | [Bootstrap/](Bootstrap/) → [主菜单](Client/UI/MainMenu/MainMenuController.cs) → [单局流程](Client/Flow/Run/RunManager.cs) |
+| 启动、进菜单、选档进局 | [Bootstrap/](Bootstrap/) → [主菜单](Client/UI/MainMenu/MainMenuController.cs) → [场景切换](Client/Flow/SceneFlow.cs) → [单局流程](Client/Flow/Run/RunManager.cs) |
 | 存档读写与恢复 | [存档服务](Client/Modules/Save/SaveManager.cs)、[文件存储](Framework/Storage/LocalSaveStore.cs)、[存档结构](Client/Data/Local/Save/) |
 | 敌人、波次、武器、投射物、拾取、经验 | [玩法脚本](Client/Gameplay/README.md) 和 [武器卡牌](Client/Gameplay/Card/README.md) |
 | 面板注册、加载、缓存与界面交互 | [UI 框架](Framework/UI/README.md) 和 [客户端 UI](Client/UI/README.md) |
@@ -26,7 +26,8 @@
 ## Client/Flow 流程
 
 - `Client/Flow/GameManager.cs` 游戏整体状态管理，维护游玩、暂停、背包、升级选择与结算状态。
-- `Client/Flow/SceneNames.cs` 统一维护启动、主菜单和战斗场景名，供启动检查、选档、暂停返回与结算跳转使用。
+- `Client/Flow/SceneNames.cs` 维护启动、主菜单和战斗场景名，供启动检查和场景加载使用。
+- [Client/Flow/SceneFlow.cs](Client/Flow/SceneFlow.cs) 统一调用 Unity 场景加载接口。启动和选档异步切换，结算重开、暂停或结算返回菜单同步切换。
 - `Client/Flow/Run/RunManager.cs` 单局流程协调器，按背包、强化、玩家、武器顺序恢复检查点，显式推进波次并在结算时清档。
 
 ## Client/Modules 功能模块

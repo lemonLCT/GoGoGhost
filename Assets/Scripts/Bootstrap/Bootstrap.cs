@@ -1,7 +1,6 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -38,7 +37,7 @@ public sealed class Bootstrap : MonoBehaviour
             }
 
             ShowProgress(3, "正在进入主菜单");
-            await SceneManager.LoadSceneAsync(SceneNames.MainMenu, LoadSceneMode.Single);
+            await SceneFlow.LoadMainMenuAsync();
         }
         catch (Exception error)
         {

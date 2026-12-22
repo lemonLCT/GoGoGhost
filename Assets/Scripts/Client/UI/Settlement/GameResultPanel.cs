@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class  GameResultPanel: BasePanel
@@ -29,18 +28,13 @@ public class  GameResultPanel: BasePanel
     private void OnRestartButtonClicked()
     {
         CloseCurrentPanel();
-
-        GameRoot.Instance.Game.BeginLoading();
-        SceneManager.LoadScene(SceneNames.Gameplay);
+        SceneFlow.RestartGame();
     }
 
     private void OnMainMenuButtonClicked()
     {
         CloseCurrentPanel();
-
-        GameRoot.Instance.Game.EnterMainMenu();
-
-        SceneManager.LoadScene(SceneNames.MainMenu);
+        SceneFlow.ReturnToMainMenu();
     }
 
     private void CloseCurrentPanel()
