@@ -1,4 +1,6 @@
 commit	cards	evidence	scope
+01519302371296c7c5ccd5d0300e46e018ece652	start-flow	Bootstrap 初始化常驻管理器并预加载面板，主菜单移除 GameRoot，更新场景顺序测试	base
+3f9d1fa2c7475bbc15bebc0e1251c624d34e0754	skill-tools	合并 c750850 + f3af2fd，文件树与 f3af2fd 相同	base
 f3af2fda3f968e4848c56e57b4a64aa9ded3251b	hit-query,kill-credit,skill-tools,trace-evidence,combat-model,frame-cost,data-change,asset-chain,enemy-animation,ui-layout,font-glyph	飞行本体命中与玩家击杀计数修复，集成项目工具与试玩证据	base
 c75085075ac3e5890d3c3c9d781e8b276a7b1da7	-	合并 00c7fe5 + 5017d90	base
 5017d907eb8ff26ee7fb311bb8ce7d576441cb64	asset-chain	UI 图片及配套元文件改英文名，复查动态路径	base
@@ -79,6 +81,5 @@ d2cf020a6d3452f9c30b15e96b3eb7515ffada6c	-	渲染配置、依赖锁与引擎版�
 4be43bf4b8a53dbcadb58aad3e08e3dba65162d6	-	工程忽略规则	base
 0fa7efe8541c0f59b8f2f02d43ad21061f149688	-	Unity 工程和 LFS 初始化	base
 21b4a19fdce01a1be283e4637236075eb434d458	-	仓库初始说明与许可	base
-3f9d1fa2c7475bbc15bebc0e1251c624d34e0754	skill-tools	合并 c750850 + f3af2fd，文件树与 f3af2fd 相同	other
 ac39b76a4eed98847f469a1d1d65dd0b66f6ece9	swap-weapon	旧 HighFrequencyHudController 图标与弹量显示，现行使用 PlayerPresenter	other
 747f6b7133831ba2729250993755c0a19304ebdd	enemy-health	敌人血条外观字段和 ConfigureAppearance，当前祖先链无此提交	other

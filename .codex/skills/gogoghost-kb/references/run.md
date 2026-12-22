@@ -1,18 +1,19 @@
 # 开局、状态与波次
 
-## start-flow 从主菜单选档，到战斗和重开
+## start-flow 从 Bootstrap 启动到主菜单选档、战斗和重开
 
-检索词　菜单 选档 加载 进不去 重开 黑屏 初始化 MainMenuScene Scene_Demo TestScene
+检索词　菜单 选档 加载 进不去 重开 黑屏 初始化 启动失败 构建顺序 GameRoot Bootstrap MainMenuScene Scene_Demo TestScene
 
-`9eb35fc` 引入主菜单，`139f238` 接入槽位，`4a62497` 将结算重开目标从 TestScene 改为 Scene_Demo。看到旧测试名先确认实际加载的场景。主菜单开始和结算重开是两条入口，回归要分别走。
+`9eb35fc` 引入主菜单，`139f238` 接入槽位，`4a62497` 将结算重开目标从 TestScene 改为 Scene_Demo。`0151930` 将常驻管理器移到 Bootstrap。构建场景顺序为 Bootstrap → MainMenuScene → Scene_Demo → TestScene。主菜单开始和结算重开要分别回归。
 
-1. 主菜单的 GameRoot 在 Awake 去重并跨场景存活。依次初始化 Data → Inventory → Save → Settings → UI，调用 Save.LoadGame 后才初始化 Game。当前 LoadGame 方法体为空，实际读取本局在 RunManager.Start。旧提交 `ddc72b1` 中的 UI 兜底不能作为现有保障，当前 EnsureUIManager 调用已注释。
-2. 开始按钮打开 SaveSlotPanel。点击槽位经 HandleSlotSelected 进入 BeginGameFromSlot，防重入、禁按钮、选档、关窗、切 Loading，用 unscaledDeltaTime 淡出，再加载 Scene_Demo。黑屏先区分未选择、重复点击被挡、过渡未完成和进入战斗场景后初始化失败。
-3. 结算重开直接关面板、BeginLoading 和加载 Scene_Demo。返回主菜单走 EnterMainMenu。若只从编辑器单开战斗场景，先核对持久 GameRoot 及其序列化引用是否齐全。
+1. Bootstrap.Start 检查主菜单与战斗场景能否加载。没有常驻实例时，GameRoot.InitManagers 检查管理器绑定，依次初始化 Game → Data → Inventory → Save → Settings → UI。选档和设置面板预加载成功后，GameRoot.MakePersistent 才保留根节点并公开实例。启动失败时查看启动界面和异常日志，旧提交 `ddc72b1` 的 UI 兜底已移除。
+2. MainMenuScene 自身不放 GameRoot。直接运行主菜单且没有常驻实例时，MainMenuController.OnEnable 禁用按钮并加载 Bootstrap。已有实例时进入主菜单状态并绑定按钮。
+3. 开始按钮打开 SaveSlotPanel。点击槽位经 HandleSlotSelected 进入 BeginGameFromSlot，防重入、禁按钮、选档、关窗、切 Loading，用 unscaledDeltaTime 淡出，再加载 Scene_Demo。RunManager.Start 调用 SaveManager.TryLoadActiveRun 恢复本局。黑屏时依次检查选档、淡出和战斗场景初始化。
+4. 结算重开直接关面板、BeginLoading 和加载 Scene_Demo。返回主菜单时复用常驻实例。若只从编辑器单开战斗场景，先核对持久 GameRoot 及其序列化引用是否齐全。
 
-入口　`GameRoot.Awake` `GameRoot.InitManagers` `SaveManager.LoadGame` `MainMenuController.HandleStartButtonClicked` `SaveSlotPanel.HandleSlotSelected` `MainMenuController.BeginGameFromSlot` `MainMenuController.FadeAndLoadScene` `GameResultPanel.OnRestartButtonClicked` `RunManager.Start`
+入口　`Bootstrap.Start` `GameRoot.InitManagers` `GameRoot.MakePersistent` `MainMenuController.OnEnable` `MainMenuController.HandleStartButtonClicked` `SaveSlotPanel.HandleSlotSelected` `MainMenuController.BeginGameFromSlot` `MainMenuController.FadeAndLoadScene` `GameResultPanel.OnRestartButtonClicked` `RunManager.Start` `SaveManager.TryLoadActiveRun`
 
-验证　`MainMenuSceneContractTests.MainMenuScene_HasGameRootCanvasEventSystemAndBindings` `MainMenuSceneContractTests.BuildSettings_HasMainMenuThenSceneDemoThenTestScene` `SaveSlotUiContractTests.SaveSlotPanelPrefab_HasThreeEntriesAndCompleteBindings`
+验证　`MainMenuSceneContractTests.Bootstrap_OwnsTheConfiguredGameRootAndStartupView` `MainMenuSceneContractTests.MainMenuScene_HasCanvasEventSystemAndBindingsWithoutGameRoot` `MainMenuSceneContractTests.BuildSettings_StartsAtBootstrapThenMenuDemoAndTestScene` `SaveLifecyclePlayModeTests.MainMenu_WithoutRoot_RunsBootstrapBeforeEnablingStart` `SaveLifecyclePlayModeTests.Bootstrap_StartFromSlotAndReturn_KeepsOneRootAndRebindsMenuPanels` `SaveSlotUiContractTests.SaveSlotPanelPrefab_HasThreeEntriesAndCompleteBindings`
 
 关联　`slot-recovery` `wave-checkpoint` `panel-binding`
 
