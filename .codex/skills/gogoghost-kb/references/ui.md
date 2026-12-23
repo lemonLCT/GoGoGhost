@@ -18,13 +18,13 @@
 
 ## panel-binding 打不开、看不见、TMP 缺字或按钮被遮挡
 
-检索词　UIManager 界面 面板黑屏 打不开 预制体 绑定 TMP 缺字 遮挡 文字不显示 点击无效 换肤 分辨率 Raycast
+检索词　UIManager UIConst PanelRegistry 面板注册表 界面 面板黑屏 打不开 预制体 绑定 TMP 缺字 遮挡 文字不显示 点击无效 换肤 分辨率 Raycast
 
 `187f551` 处理面板开关，`71ded94` 调整玩家面板，`ef4b370` 让强化选择接入 UI 框架，`2a1c417` 补心形字形。先分开判断资源、实例、渲染、交互和业务变化，避免看到一张正常截图就结束。
 
 | 症状 | 定位顺序 |
 | --- | --- |
-| 找不到窗口 | UIConst 键 → CreatePanelPaths 固定项与生成项 → Resources/Prefabs/Panel/ 下相对路径 → 根节点 BasePanel → 当前 Canvas 和 UIRoot。PlayerPanel 键对应的 HUD 实现查 Panel 与 PlayerPresenter |
+| 找不到窗口 | UIConst 键 → PanelRegistry.CreatePanelPaths 固定项与生成项 → GameRoot.InitManagers 注入的路径表 → Resources/Prefabs/Panel/ 下相对路径 → 根节点 BasePanel → 当前 Canvas 和 UIRoot。PlayerPanel 键对应的 HUD 实现查 Panel 与 PlayerPresenter |
 | 首次正常，重开不刷新 | OpenPanel 优先复用有效实例。BasePanel 默认禁用并销毁，子类可覆盖，ClosePanel 按 IsRemove 决定是否移出字典。关开前后比较实例、订阅和最新数据 |
 | 个别字符方框或全段空白 | 先读取实际 TMP 文本。个别缺字检查字形与 fallback，动态 SetContent 不保证静态补字库已覆盖。整段空白查父级激活、透明度、裁剪、材质、排序和文字区域 |
 | 看见却点不到 | 在实际分辨率核对 Canvas 缩放、遮罩、上层装饰的 Raycast Target、CanvasGroup、按钮 interactable 与 EventSystem。用真实点击验证，直接调用回调会绕过命中 |
@@ -32,27 +32,30 @@
 
 按 [UI 排错](../../gogoghost-ui-debug/SKILL.md) 取同尺寸前后图。生成用 [面板创建](../../gogoghost-ui-create/SKILL.md)，接入逻辑用 [UI 编码](../../gogoghost-ui-coding/SKILL.md)，只改样式用 [换肤](../../gogoghost-ui-reskin/SKILL.md)。换肤还要复核绑定、点击与禁用状态没变。
 
-入口　`UIManager.CreatePanelPaths` `UIManager.OpenPanel` `BasePanel.ClosePanel` `Panel.OpenPanel` `PlayerPresenter.Bind` `PanelTools.Inspect` `PanelSkin.Process`
+面板键和路径都在 `Assets/Scripts/Client/UI/Registry/`。自定义面板查 `UIConst.cs` 和 `PanelRegistry.cs`。生成弹窗另查同目录的 `GeneratedPanelRegistry.cs`，首次生成前可以没有该文件。三个文件应同属 `GoGoGhost.Client`，分部类不能跨程序集。确认生成器通过 `RegisterGeneratedPanels` 补齐路径，启动时由 GameRoot 调用 `UIManager.Init(PanelRegistry.CreatePanelPaths())`。
 
-验证　`TestSencePanelReplacementTests.PlayerPanelRoot_UsesNewPanelOnly` `PowerUiTests.UIManager_RegistersPowerUpgradePanelRoute` `ContentToolsTests.SkinPlanPreservesBindingsAndAlpha` `ContentToolsTests.GeneratedTemplateBindsButtonsAndLabelsInPreview`
+入口　`PanelRegistry.CreatePanelPaths` `GameRoot.InitManagers` `UIManager.Init` `UIManager.OpenPanel` `BasePanel.ClosePanel` `Panel.OpenPanel` `PlayerPresenter.Bind` `PanelTools.Inspect` `PanelSkin.Process`
+
+验证　`TestSencePanelReplacementTests.PlayerPanelRoot_UsesNewPanelOnly` `PowerUiTests.UIManager_RegistersPowerUpgradePanelRoute` `ContentToolsTests.SkinPlanPreservesBindingsAndAlpha` `ContentToolsTests.GeneratedPanelRegistrationExtendsClientRegistry` `ContentToolsTests.GeneratedTemplateBindsButtonsAndLabelsInPreview`
 
 关联　`modal-input` `rebind-list` `asset-chain` `kill-credit` `ui-layout` `font-glyph`
 
 ## rebind-list 复用列表后点错项，或一次点击执行两次
 
-检索词　动态列表 复用 选项错位 回调 重复订阅 选择强化 删档 选项键 按钮事件
+检索词　动态列表 复用 选项错位 回调 重复订阅 选择强化 删档 槽位回调 选项键 按钮事件
 
 从 `80639c1` 的升级选择与 `139f238` 的存档入口看两个不同的标识。借鉴成熟项目列表复用的排查方法，每次刷新后都从当前可见实例反查业务对象。
 
 - 强化页 Show 按这次选项数量显示或隐藏节点，写标题和描述，为当前选项捕获下标并更新监听。Select 交给 Power。连续升级可立即换一批选项，确认第二次选择取新列表。不要把一次展示的下标当成跨局 ID。
-- 槽位页 RefreshEntries 按摘要重新 Configure，SaveSlotEntry 保存真实槽号。删除先记录 pendingDeleteSlot，确认后才操作。测试空槽、损坏槽、取消后再选另一槽时，使用隔离存档，核对槽号、可交互状态和回调次数。
+- 槽位页 RefreshEntries 按摘要重新 Configure，SaveSlotEntry 保存真实槽号。删除先记录 pendingDeleteSlot，确认后才操作。用隔离存档检查空槽和损坏槽，删除或取消后再选另一槽，核对槽号和可交互状态。
+- 选档面板每次打开由当前菜单通过 BindSlotSelected 绑定回调，OnDisable 清除回调。关开后点选无响应时，先查当前面板实例绑定了谁，再查按钮传出的槽号。返回主菜单重选时，确认只有当前菜单收到一次选择，旧菜单没有响应。
 - 通用对话框按稳定选项键分支。若选项配置为关闭，Select 先关闭旧窗口，再发出所选的键，订阅者可在回调里重开同名窗口。控制器退出时解除自己的监听，不要把强化按钮清除运行时监听的做法套到共享按钮上。
 
-入口　`PowerUpgradePanel.Show` `PowerUpgradePanel.Select` `Power.SelectUpgrade` `SaveSlotPanel.RefreshEntries` `SaveSlotEntry.Configure` `SaveSlotPanel.HandleConfirmDeleteButtonClicked` `GeneratedDialogPanel.Select`
+入口　`PowerUpgradePanel.Show` `PowerUpgradePanel.Select` `Power.SelectUpgrade` `SaveSlotPanel.RefreshEntries` `SaveSlotEntry.Configure` `SaveSlotEntry.HandleSelectButtonClicked` `SaveSlotPanel.OnDisable` `SaveSlotPanel.HandleConfirmDeleteButtonClicked` `GeneratedDialogPanel.Select`
 
-验证　`SaveSlotUiContractTests.SaveSlotPanelPrefab_HasThreeEntriesAndCompleteBindings` `PowerLevelingTests.Power_ContinuousSelectionsKeepGamePausedUntilQueueIsEmpty` `ContentToolsTests.DialogRequiresExitAndUniqueKeys`
+验证　`SaveSlotUiContractTests.SaveSlotPanelPrefab_HasThreeEntriesAndCompleteBindings` `SaveSlotUiContractTests.SaveSlotPanel_RebindingReplacesPreviousSelectionHandler` `PowerLevelingTests.Power_ContinuousSelectionsKeepGamePausedUntilQueueIsEmpty` `ContentToolsTests.DialogRequiresExitAndUniqueKeys`
 
-关联　`panel-binding` `level-queue` `slot-recovery`
+关联　`panel-binding` `level-queue` `slot-recovery` `start-flow`
 
 ## enemy-health 敌人掉血了，头顶血条没动或方向不对
 
@@ -102,6 +105,6 @@
 
 入口　`PanelTools.Execute` `PanelTools.Missing` `PanelTools.Supplement` `PanelTools.Inspect` `GeneratedDialogPanel.SetContent` `GeneratedDialogPanel.SetColumn` `PowerUpgradePanel.Show`
 
-验证　`ContentToolsTests.GeneratedTemplateBindsButtonsAndLabelsInPreview` `ContentToolsTests.DialogPlanIsReadOnlyAndApplyBindsExactRequest` 只覆盖模板绑定与计划约束。用 [面板创建](../../gogoghost-ui-create/SKILL.md) 核对原始字符集合，按 [UI 排错](../../gogoghost-ui-debug/SKILL.md) 验证动态内容和实际截图。字体资产交由 Unity 管理。
+验证　`ContentToolsTests.GeneratedPanelRegistrationExtendsClientRegistry` `ContentToolsTests.GeneratedTemplateBindsButtonsAndLabelsInPreview` `ContentToolsTests.DialogPlanIsReadOnlyAndApplyBindsExactRequest` 只覆盖模板绑定与计划约束。用 [面板创建](../../gogoghost-ui-create/SKILL.md) 核对原始字符集合，按 [UI 排错](../../gogoghost-ui-debug/SKILL.md) 验证动态内容和实际截图。字体资产交由 Unity 管理。
 
 关联　`panel-binding` `rebind-list` `ui-layout` `asset-chain`

@@ -1,5 +1,13 @@
 commit	cards	evidence	scope
-01519302371296c7c5ccd5d0300e46e018ece652	start-flow	Bootstrap 初始化常驻管理器并预加载面板，主菜单移除 GameRoot，更新场景顺序测试	base
+c0a0b563e97751055f926d329650cf412b4c3ce6	start-flow,panel-binding,skill-tools	统一场景切换入口，选档面板显式绑定回调，覆盖重开、暂停和返回菜单	base
+07ee785126dbe5c321434084ba0ddfe97db1629f	start-flow,skill-tools	统一场景名，客户端程序集覆盖启动与编辑器试玩入口，补充结算重开和返回的场景回归	base
+086ab6d932bc1e5c15fc948603013cc6e12c27ef	skill-tools,start-flow,slot-recovery,settings-flow,panel-binding	拆分共享与框架程序集，注入存储和音量设置，客户端维护面板注册表	base
+5ae5fbbfebf902121f430d6e906da8dd54147a3e	asset-chain,skill-tools	第一阶段脚本与普通资源分层，更新检查工具及导航	base
+5c2d7afb272884b0240d54e87b8489d16beaa630	start-flow	校正 Bootstrap 知识条目、主菜单测试入口和样例	base
+e1d78aab80d7510329410fb5b69aa1a0f4fba27b	font-glyph,skill-tools	开启后台运行，清空 TMP 回退字库动态缓存	base
+df1f7f47b9cb73fbcb111c67893e6514e80d7421	skill-tools	引入本地知识库、检索脚本与 Skill 路由样例	base
+abc25202438e0dd42ca76d53606e92dd1bf076fd	-	忽略 output 与 Python 缓存，停止跟踪本地 Claude 配置	base
+01519302371296c7c5ccd5d0300e46e018ece652	start-flow,skill-tools	Bootstrap 初始化常驻管理器并预加载面板，主菜单移除 GameRoot，更新场景顺序测试	base
 3f9d1fa2c7475bbc15bebc0e1251c624d34e0754	skill-tools	合并 c750850 + f3af2fd，文件树与 f3af2fd 相同	base
 f3af2fda3f968e4848c56e57b4a64aa9ded3251b	hit-query,kill-credit,skill-tools,trace-evidence,combat-model,frame-cost,data-change,asset-chain,enemy-animation,ui-layout,font-glyph	飞行本体命中与玩家击杀计数修复，集成项目工具与试玩证据	base
 c75085075ac3e5890d3c3c9d781e8b276a7b1da7	-	合并 00c7fe5 + 5017d90	base
@@ -81,5 +89,6 @@ d2cf020a6d3452f9c30b15e96b3eb7515ffada6c	-	渲染配置、依赖锁与引擎版�
 4be43bf4b8a53dbcadb58aad3e08e3dba65162d6	-	工程忽略规则	base
 0fa7efe8541c0f59b8f2f02d43ad21061f149688	-	Unity 工程和 LFS 初始化	base
 21b4a19fdce01a1be283e4637236075eb434d458	-	仓库初始说明与许可	base
+8d942f2090c997dfb809056d99cece83376a8c82	start-flow,skill-tools	合并 3f9d1fa + 0151930，文件树与 0151930 相同	other
 ac39b76a4eed98847f469a1d1d65dd0b66f6ece9	swap-weapon	旧 HighFrequencyHudController 图标与弹量显示，现行使用 PlayerPresenter	other
 747f6b7133831ba2729250993755c0a19304ebdd	enemy-health	敌人血条外观字段和 ConfigureAppearance，当前祖先链无此提交	other

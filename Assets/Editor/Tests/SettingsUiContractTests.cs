@@ -146,7 +146,7 @@ public sealed class SettingsUiContractTests
             BindingFlags.Instance | BindingFlags.NonPublic);
         uiRootField.SetValue(uiManager, canvasObject.transform);
         uiManagerType.GetMethod("Init", BindingFlags.Instance | BindingFlags.Public)
-            .Invoke(uiManager, null);
+            .Invoke(uiManager, new[] { RuntimeTestTypes.CreatePanelPaths() });
 
         GameObject settingsObject = new GameObject("SettingsUiTest_SettingsPanelProxy");
         Component settingsPanelProxy = settingsObject.AddComponent(playerPanelType);
@@ -222,7 +222,9 @@ public sealed class SettingsUiContractTests
         Assert.That(cameraSensitivity, Is.Not.Null, "PlayerCameraFollow.MouseSensitivity 尚未公开。");
         Assert.That(cameraInvertY, Is.Not.Null, "PlayerCameraFollow.InvertY 尚未公开。");
         Assert.That(audioManagerType.GetProperty("Volume"), Is.Not.Null);
-        AssertPublicInit(audioManagerType, settingsManagerType);
+        Type musicSettings = RequireType("IMusicSettings");
+        Assert.That(musicSettings.IsInterface && musicSettings.IsAssignableFrom(settingsManagerType), Is.True);
+        AssertPublicInit(audioManagerType, musicSettings);
         AssertPublicInit(cameraType, settingsManagerType);
     }
 
@@ -250,11 +252,47 @@ public sealed class SettingsUiContractTests
         GameObject audioObject = new GameObject("SettingsUiTest_AudioManager");
         Component audioManager = audioObject.AddComponent(audioManagerType);
 
-        InvokeInit(audioManager, settingsManager);
+        InvokeInit(audioManager, settingsManager, RequireType("IMusicSettings"));
         InvokeApply(settingsManager, 0.3f, 3f, false);
 
         Assert.That(ReadProperty<float>(audioManager, "Volume"), Is.EqualTo(0.3f).Within(0.0001f));
         Assert.That(audioObject.GetComponent<AudioSource>().volume, Is.EqualTo(0.3f).Within(0.0001f));
+    }
+
+    [Test]
+    public void AudioManager_RebindOnlyListensToCurrentSettings()
+    {
+        Component first = CreateSettingsManager();
+        Component second = CreateSettingsManager();
+        InvokeApply(second, 0.4f, 2f, false);
+        Type contract = RequireType("IMusicSettings");
+        Component audio = new GameObject("SettingsUiTest_Rebind").AddComponent(RequireType("AudioManager"));
+
+        InvokeInit(audio, first, contract);
+        InvokeInit(audio, second, contract);
+        InvokeApply(first, 0.8f, 2f, false);
+        Assert.That(ReadProperty<float>(audio, "Volume"), Is.EqualTo(0.4f).Within(0.0001f));
+
+        InvokeApply(second, 0.2f, 2f, false);
+        Assert.That(ReadProperty<AudioSource>(audio, "MusicSource").volume, Is.EqualTo(0.2f).Within(0.0001f));
+    }
+
+    [Test]
+    public void PlayerCameraFollow_RebindOnlyListensToCurrentSettings()
+    {
+        Component first = CreateSettingsManager();
+        Component second = CreateSettingsManager();
+        InvokeApply(second, 0.5f, 2f, false);
+        Component camera = new GameObject("SettingsUiTest_RebindCamera").AddComponent(RequireType("PlayerCameraFollow"));
+
+        InvokeInit(camera, first, first.GetType());
+        InvokeInit(camera, second, second.GetType());
+        InvokeApply(first, 0.8f, 4f, true);
+        Assert.That(ReadProperty<float>(camera, "MouseSensitivity"), Is.EqualTo(2f));
+        Assert.That(ReadProperty<bool>(camera, "InvertY"), Is.False);
+        InvokeApply(second, 0.3f, 3f, true);
+        Assert.That(ReadProperty<float>(camera, "MouseSensitivity"), Is.EqualTo(3f));
+        Assert.That(ReadProperty<bool>(camera, "InvertY"), Is.True);
     }
 
     [Test]
@@ -265,7 +303,7 @@ public sealed class SettingsUiContractTests
         GameObject cameraObject = new GameObject("SettingsUiTest_Camera");
         Component camera = cameraObject.AddComponent(cameraType);
 
-        InvokeInit(camera, settingsManager);
+        InvokeInit(camera, settingsManager, settingsManager.GetType());
         InvokeApply(settingsManager, 0.5f, 4.25f, true);
 
         Assert.That(ReadProperty<float>(camera, "MouseSensitivity"), Is.EqualTo(4.25f).Within(0.0001f));
@@ -303,15 +341,15 @@ public sealed class SettingsUiContractTests
         return settingsManager;
     }
 
-    private static void InvokeInit(Component consumer, Component settingsManager)
+    private static void InvokeInit(Component consumer, Component settingsManager, Type contract)
     {
         MethodInfo init = consumer.GetType().GetMethod(
             "Init",
             BindingFlags.Instance | BindingFlags.Public,
             null,
-            new[] { settingsManager.GetType() },
+            new[] { contract },
             null);
-        Assert.That(init, Is.Not.Null, $"{consumer.GetType().Name}.Init(SettingsManager) 尚未实现。");
+        Assert.That(init, Is.Not.Null, $"{consumer.GetType().Name}.Init({contract.Name}) 尚未实现。");
         init.Invoke(consumer, new object[] { settingsManager });
     }
 
@@ -356,7 +394,7 @@ public sealed class SettingsUiContractTests
             null,
             new[] { settingsManagerType },
             null);
-        Assert.That(init, Is.Not.Null, $"{consumerType.Name}.Init(SettingsManager) 尚未实现。");
+        Assert.That(init, Is.Not.Null, $"{consumerType.Name}.Init({settingsManagerType.Name}) 尚未实现。");
     }
 
     private static void AssertFieldType(Type ownerType, string fieldName, Type expectedType)

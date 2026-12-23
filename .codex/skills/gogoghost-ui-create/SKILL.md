@@ -1,6 +1,6 @@
 ---
 name: gogoghost-ui-create
-description: "在 GoGoGhost 新建 uGUI 弹窗、确认框、选项面板，批量生成 Prefab、自动绑定 TMP 和 Button、注册 UIConst 与 UIManager，或预览 UI 生成计划时使用。"
+description: "在 GoGoGhost 新建 uGUI 弹窗、确认框、选项面板，批量生成 Prefab、自动绑定 TMP 和 Button、注册 UIConst 与 PanelRegistry，或预览 UI 生成计划时使用。"
 ---
 
 # GoGoGhost 批量创建 UI
@@ -35,6 +35,6 @@ if ($LASTEXITCODE) { throw '先核对文件与 Unity 状态' }
 uv run --no-project --script Packages/com.coplaydev.unity-mcp/Server~/verify.py compile
 ```
 
-- 检查 `Assets/Resources/Prefabs/Panel/Generated/` 的新 Prefab 和 `Assets/Scripts/UI/Core/GeneratedPanelRegistry.cs` 的分部类。生成器维护注册文件。只有原字库缺字时才在 `Assets/Fonts/DialogGlyphs/` 复用或生成静态补字字库。不要手改 Unity 序列化文件或 `.meta`。
+- 检查 `Assets/Resources/Prefabs/Panel/Generated/` 的新 Prefab。生成器在 `Assets/Scripts/Client/UI/Registry/GeneratedPanelRegistry.cs` 中扩展 `UIConst` 和 `PanelRegistry` 两个静态分部类，通过 `RegisterGeneratedPanels` 补充路径。首次生成前可以没有该文件。生成文件和两个分部类定义必须同属 `GoGoGhost.Client`，检查 Registry 下是否有额外的程序集定义。只有原字库缺字时才在 `Assets/Fonts/DialogGlyphs/` 复用或生成静态补字字库。不要手改 Unity 序列化文件或 `.meta`。
 - 按[编译修复](../unity-mcp-csharp-compile-fix/SKILL.md)确认新注册生效。逐张运行 `ui inspect --key <面板键>`，核对绑定、按钮和字形。按[UI 排错](../gogoghost-ui-debug/SKILL.md)执行 `preview <面板键>` 并看截图。
 - 交付生成路径、每个按钮的关闭规则、编译及实测结果。需要业务效果时继续接入控制器并验证真实入口。新增脚本按项目约定更新导航并提醒生成 `.meta`。

@@ -66,6 +66,40 @@ public sealed class SaveSlotUiContractTests
     }
 
     [Test]
+    public void SaveSlotPanel_RebindingReplacesPreviousSelectionHandler()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        GameObject instance = UnityEngine.Object.Instantiate(prefab);
+        try
+        {
+            Type panelType = RequireType("SaveSlotPanel");
+            Component panel = instance.GetComponent(panelType);
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            MethodInfo bind = panelType.GetMethod("BindSlotSelected", flags);
+            Assert.That(bind, Is.Not.Null);
+            int calls = 0;
+            int selected = 0;
+            Action<int> first = slot => calls++;
+            Action<int> second = slot =>
+            {
+                calls++;
+                selected = slot;
+            };
+            bind.Invoke(panel, new object[] { first });
+            bind.Invoke(panel, new object[] { second });
+            panelType.GetMethod("HandleSlotSelected", flags).Invoke(panel, new object[] { 2 });
+            Assert.That(calls, Is.EqualTo(1));
+            Assert.That(selected, Is.EqualTo(2));
+            panelType.GetMethod("OnDisable", flags).Invoke(panel, null);
+            Assert.That(ReadField<Action<int>>(panel, "slotSelected"), Is.Null);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
     public void UiRouting_DeclaresSaveSlotPanelAndMainMenuSlotEntry()
     {
         Type uiConstType = RequireType("UIConst");

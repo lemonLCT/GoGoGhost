@@ -36,16 +36,23 @@
 ```
 Assets/
   Scripts/
-    Audio/      —— 音频 (AudioManager 等)
-    Combat/     —— 战斗通用接口/数据 (IDamageable 等)
-    Enemies/    —— 敌人逻辑 (EnemyBase, BasicMeleeEnemy, EnemySpawner, EnemyStatus*)
-    Player/     —— 玩家逻辑 (PlayerController, PlayerCameraFollow, PlayerWeaponController)
-    UI/         —— UI 控件 (EnemyHealthBar, HighFrequencyHudController)
-    Weapons/    —— 武器 (WeaponBase, AutomaticRifle, Bullet, IWeapon, FireMode)
-  Editor/       —— 仅 Editor 程序集可见的脚本 (BakeNavMeshByLayer)
-  Prefab/       —— 预制体（二进制 YAML，禁止手写）
-  Scenes/       —— 场景（同上）
-  Settings/     —— URP 渲染管线配置
+    GoGoGhost.Client.asmdef  编译 Bootstrap、Client 和仅在编辑器内生效的 Playtest
+    Bootstrap/       启动检查、GameRoot 和常驻管理器初始化
+    Shared/Common/   通用枚举，编译到不引用 Unity 的 GoGoGhost.Shared
+    Framework/       GoGoGhost.Framework 包含 Audio、Pool、Storage、UI 基础设施
+    Client/
+      Flow/          SceneNames 与 SceneFlow 管理切场，GameManager 管状态，RunManager 控制单局时机，RunCheckpointService 处理快照
+      Data/          Config 静态配置、Runtime 查询接口与只读索引、Local/Save 存档结构
+      Modules/       背包、存档、设置服务
+      Gameplay/      战斗、波次与角色等玩法。输入、相机、拾取和升级由 GameRoot 绑定依赖，武器恢复只用查询接口
+      UI/            Registry 面板注册、主菜单、HUD、背包、升级、暂停、选档、设置和结算
+    Playtest/        受管试玩输入与战斗观测
+  Res/               普通资源，含 Audio、Animation、Materials、Prefabs
+  Resources/         按 Resources.Load 路径加载的配置、预制体、动画与 UI
+  Scenes/            启动、菜单、战斗和测试场景
+  Settings/          URP 渲染管线配置
+  Editor/            编辑器工具与 EditMode 测试
+  Tests/PlayMode/    运行时流程回归
 ```
 
 新增脚本必须放进对应 feature 目录；不确定属于哪个时先问。

@@ -73,16 +73,5 @@ public class PausePanelPrefabTests
             "PausePanel 的 Settings Button 引用尚未绑定。");
     }
 
-    private static Type ResolveComponentType(string typeName)
-    {
-        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (assembly.GetName().Name == "Assembly-CSharp")
-            {
-                return assembly.GetType(typeName);
-            }
-        }
-
-        return null;
-    }
+    private static Type ResolveComponentType(string typeName) => RuntimeTestTypes.Require(typeName);
 }

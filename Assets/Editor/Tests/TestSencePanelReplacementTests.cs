@@ -71,23 +71,7 @@ public class TestSencePanelReplacementTests
         Assert.That(property.objectReferenceValue, Is.Not.Null, $"{propertyName} is not bound.");
     }
 
-    private static Type ResolveComponentType(string typeName)
-    {
-        foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (assembly.GetName().Name != "Assembly-CSharp")
-            {
-                continue;
-            }
-
-            Type type = assembly.GetType(typeName);
-            Assert.That(type, Is.Not.Null, $"{typeName} is missing from Assembly-CSharp.");
-            return type;
-        }
-
-        Assert.Fail("Assembly-CSharp is not loaded.");
-        return null;
-    }
+    private static Type ResolveComponentType(string typeName) => RuntimeTestTypes.Require(typeName);
 
     private static Scene LoadTestScene(out bool openedByTest)
     {

@@ -19,9 +19,11 @@ $kb = '.codex/skills/gogoghost-kb/scripts/kb.py'
 python $kb list
 python $kb search '换枪 读档 重复给卡牌效果'
 python $kb read weapon-restore
+python $kb search RunCheckpointService.Capture
+python $kb read wave-checkpoint
 python $kb search '击杀没算 HUD' --domain combat --limit 3
 python $kb search PlayerWeaponController.RestoreSaveData
-python $kb search Assets/Scripts/Managers/SaveManager.cs
+python $kb search Assets/Scripts/Client/Modules/Save/SaveManager.cs
 python $kb search f3af2fd
 python $kb history '法杖'
 python $kb check
@@ -29,7 +31,7 @@ python $kb check
 
 | 主题 | 先看哪一段 |
 | --- | --- |
-| [run](references/run.md) | 选档进场、暂停与控制权、波初快照、升级队列和结算 |
+| [run](references/run.md) | SceneFlow 场景切换、选档进场、暂停返回、波初快照、升级队列和结算 |
 | [save](references/save.md) | 主备损坏、背包实例、换枪读档、全局音量和相机设置 |
 | [combat](references/combat.md) | 飞行怪命中、击杀归属与 HUD、三组修复前后样本 |
 | [weapons](references/weapons.md) | 武器参数来源、法杖与持续伤害、捡枪换绑 |

@@ -1,42 +1,39 @@
 # Assets 目录导航
 
-本文档用于快速定位 Unity 资源目录。若本文与真实资源树不一致，以真实文件为准，并优先更新本文档。
+## 常用入口
 
-## 顶层目录与文件
+- `Scenes/` 的主流程为 `Bootstrap` → `MainMenuScene` → 选档 → `Scene_Demo`。运行时加载入口见 [SceneFlow](Scripts/Client/Flow/SceneFlow.cs)。`TestScene` 用于回归测试。单局的保存时机和快照处理分别见 [RunManager](Scripts/Client/Flow/Run/RunManager.cs) 和 [RunCheckpointService](Scripts/Client/Flow/Run/RunCheckpointService.cs)。
+- [Scripts/](Scripts/README.md) 的 `GoGoGhost.Client` 引用 `GoGoGhost.Shared` 和 `GoGoGhost.Framework`。音频文件、场景和预制体均有独立的资源目录。
+- [Editor/](Editor/README.md) 收录编辑器菜单、独立试玩、资源与配置工具、战斗分析和 [EditMode 测试](Editor/Tests/README.md)。
+- [Tests/](Tests/README.md) 的 PlayMode 测试覆盖启动、选档、检查点恢复、击杀升级、HUD 和结算。
+- `InputSystem_Actions.inputactions` 定义菜单输入动作。
+- `Settings/` 保存 URP 管线、渲染器和 Volume 配置。
 
-- `_Recovery/`：Unity 自动恢复产生的场景文件，通常不主动修改。
-- `Art/`：美术与 UI 图片资源。
-- `Audio/`：音频文件与相关资源。
-- [Editor/](Editor/README.md) 收录编辑器菜单、独立试玩、内容工具、战斗与性能分析以及 EditMode 测试。
-- `Fonts/`：字体资源。
-- `Importer/`：资源导入预设，当前保存 UI 纹理的 `UITextureImporter.preset`。
-- `Materials/`：运行时材质资源，例如子弹、法杖、弹道等材质。
-- `Plugins/`：第三方或本地插件内容。
-- `Prefab/`：Unity 预制体资源。禁止手写编辑 `.prefab` 文件，必须通过 Unity Editor 修改。
-- `PureNature/`：自然场景相关资源包。
-- `Resources/`：运行时通过 `Resources.Load` 路径加载的资源。
-- `RPGMonsterWave02PBR/`：怪物模型与贴图资源包。
-- `Scenes/` 的启动顺序为 `Bootstrap` → `MainMenuScene` → 选档 → `Scene_Demo`。禁止手写编辑 `.unity` 文件，必须通过 Unity Editor 修改。
-- `Screenshots/`：开发过程截图与 HUD 检查截图。
-- `Scripts/`：游戏逻辑脚本，详见 `Assets/Scripts/README.md`。
-- `Settings/`：URP、渲染器、Volume、NavMesh 等项目资源配置，改动前需要确认影响范围。
-- `TextMesh Pro/`：TextMesh Pro 资源与示例脚本。
-- `Tests/`：项目自动化测试，当前包含局内杀敌升级 PlayMode 验收。
-- `TutorialInfo/`：Unity 示例 Readme 与教程辅助资源。
-- `InputSystem_Actions.inputactions`：新输入系统动作配置。
-- `Readme.asset`：Unity 项目内置 Readme 资源。
+## 普通资源 Res
 
-## Resources 子目录
+使用场景、Prefab 或配置中的对象引用。移动已有资源时通过 Unity Editor 保留 GUID。
 
-- `Resources/GameData/`：运行时可加载的静态数据资产，例如物品数据库、武器配置和背包测试表。
-- `Resources/Prefabs/`：运行时可加载的 Prefab，例如地面武器和 UI 面板 Prefab。
-- `Resources/UI/`：运行时可加载的 UI 图片资源，例如玩家 HUD、武器图标、通用圆角贴图。
+- `Res/Audio/BGM/` 保存背景音乐，播放逻辑见 [AudioManager.cs](Scripts/Framework/Audio/AudioManager.cs)。
+- `Res/Animation/Enemy/` 保存敌人动画控制器，驱动脚本在 [Gameplay/Enemy/](Scripts/Client/Gameplay/Enemy/)。
+- `Res/Materials/` 保存弹药、弹道、法杖等材质。
+- `Res/Prefabs/` 按 `Characters/`、`Enemy/`、`Weapon/`、`Projectile/` 和 `Card/` 存放预制体。
 
-当前真实资源树没有 `Assets/GameData/` 目录；静态数据资产位于 `Assets/Resources/GameData/`。如果后续移动资源位置，需要同步更新这里和依赖 `Resources.Load` 的代码。
+## 运行时加载资源 Resources
 
-## 测试脚本
+`Resources.Load` 和 `Resources.LoadAsync` 使用相对于 `Resources/` 的路径。变更路径时需要同步核对代码、注册表与加载测试。
 
-- `Tests/PlayMode/PowerUpgradePlayModeTests.cs`：从真实 `TestScene` 流程验证击杀经验、升级暂停、三选一、强化生效和延后结算；详见 `Assets/Tests/README.md`。
+- `Resources/GameData/` 保存物品数据库、武器配置、卡牌和背包测试表。注册列表由配置资产保存，[查询索引](Scripts/Client/Data/Runtime/) 加载时在内存中重建。
+- `Resources/Prefabs/` 保存可动态加载的武器和 UI 面板。面板路径见 [客户端注册表](Scripts/Client/UI/Registry/PanelRegistry.cs)。
+- `Resources/UI/` 保存玩家 HUD、武器图标和通用 UI 贴图。
+- `Resources/Animation/` 保存背包槽位的悬停与选中动画。
+
+## 其他目录
+
+- `Fonts/`、`TextMesh Pro/` 提供字体、文本资源与示例脚本。
+- `Importer/` 保存 UI 纹理导入预设。
+- `Plugins/`、`PureNature/`、`RPGMonsterWave02PBR/` 保留各自的插件与资源包结构。
+- `Screenshots/` 保存开发截图，`_Recovery/` 保存 Unity 场景恢复文件。
+- `TutorialInfo/` 和 `Readme.asset` 属于 Unity 示例说明。
 
 ## 资源编辑规则
 

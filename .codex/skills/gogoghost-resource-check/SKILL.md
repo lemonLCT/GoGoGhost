@@ -12,12 +12,12 @@ $tool = 'Packages/com.coplaydev.unity-mcp/Server~/content.py'
 uv run --no-project --script $tool resources scan --report
 uv run --no-project --script $tool resources scan --root Assets/Scenes/MainMenuScene.unity --root Assets/Resources/Prefabs/Panel --report
 uv run --no-project --script $tool resources scan --changed --strict --report
-uv run --no-project --script $tool resources scan --root Assets/Scripts/Enemies/FlyingRanged/FlyingRangedEnemy.cs --dependents --report
+uv run --no-project --script $tool resources scan --root Assets/Scripts/Client/Gameplay/Enemy/FlyingRanged/FlyingRangedEnemy.cs --dependents --report
 ```
 
 ## 划定范围
 
-- 默认查 `Assets/Resources`、`Assets/Scenes`、`Assets/Prefab` 和 `Assets/Materials`。这不覆盖全部工程。其他目录要显式设置 `--root`，可重复。根路径上限 256 个，每次最多检查 3000 个文件，必要时按子目录拆分。
+- 默认查 `Assets/Resources`、`Assets/Scenes` 和 `Assets/Res`，覆盖动态加载资源、场景及普通预制体、材质、动画和音频。其他目录要显式设置 `--root`，可重复。根路径上限 256 个，每次最多检查 3000 个文件，必要时按子目录拆分。
 - `--changed` 仅在 Git 工作副本用，包含 Assets 下相对 HEAD 的改动和未跟踪且未忽略的文件。meta 映射回资源路径。检查 `missingPaths` 以及删除和移动的资源，增量扫描无法覆盖未改动的引用方。涉及删除、改名或重用资源时，补扫相关场景与预制体。空范围和路径错误都要报告未验证。
 - 不直接编辑或删除资产、meta 和导入文件。资源改动按用户范围使用 Unity Editor。导入风险需要结合目标平台、实际用途和运行时数据判断。
 

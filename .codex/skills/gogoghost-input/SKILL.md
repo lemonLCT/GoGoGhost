@@ -17,6 +17,8 @@ description: "Use when simulating GoGoGhost 玩家移动、转向、跳跃、开
 
 ## 操作和结果
 
+暂停或升级后无法恢复操作时，核对 `GameplayInputController` 在 `Awake` 收到游戏状态管理器、启用后订阅了状态事件。切场后对比玩家、武器和相机是否同时恢复输入，再查 `PlayerCameraFollow` 绑定的设置。
+
 | action | 参数 | 验收依据 |
 | --- | --- | --- |
 | click | `target` 为刚读到的唯一可点击按钮 ID，字符串 | 场景、面板或状态变化。重名时用完整路径或唯一后缀，如 `SlotEntry1/SelectButton` |

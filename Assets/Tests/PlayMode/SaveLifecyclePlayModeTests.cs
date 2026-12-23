@@ -80,6 +80,14 @@ public sealed class SaveLifecyclePlayModeTests
         UnityEngine.Object.Destroy(gameRoot.gameObject);
         yield return null;
 
+        foreach (string name in new[] { "GameplayInputController", "Power", "ItemPickup", "PlayerCameraFollow" })
+        {
+            string hook = name == "PlayerCameraFollow" ? "Starting" : "Initializing";
+            FieldInfo field = ResolveType(name).GetField(hook, BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null, name);
+            Assert.That(field.GetValue(null), Is.Null, name);
+        }
+
         bool sawBootstrap = false;
         void TrackEntry(Scene scene, LoadSceneMode mode)
         {
@@ -196,6 +204,265 @@ public sealed class SaveLifecyclePlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator MainMenu_RepeatedSelectionKeepsFirstSlot()
+    {
+        Component menu = FindActiveComponent(ResolveType("MainMenuController"));
+        Component game = ReadProperty<Component>(gameRoot, "Game");
+        Click("StartButton");
+        Click("CloseButton");
+        Click("StartButton");
+        Click("SlotEntry2/SelectButton");
+        InvokePublic(menu, "BeginGameFromSlot", 3);
+        Assert.That(ReadProperty<int>(saveManager, "SelectedSlot"), Is.EqualTo(2));
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("Loading"));
+
+        yield return WaitForScene("Scene_Demo");
+        Array summaries = (Array)InvokePublic(saveManager, "GetSlotSummaries");
+        string State(int index) => ReadProperty<object>(summaries.GetValue(index), "State").ToString();
+        Assert.That(State(0), Is.EqualTo("Empty"));
+        Assert.That(State(1), Is.EqualTo("ActiveRun"));
+        Assert.That(State(2), Is.EqualTo("Empty"));
+    }
+
+    [UnityTest]
+    public IEnumerator Pause_ReturnKeepsCheckpointAndResumesSavedAmmo()
+    {
+        Click("StartButton");
+        Click("SlotEntry1/SelectButton");
+        yield return WaitForScene("Scene_Demo");
+
+        Component Weapon() => ReadProperty<Component>(
+            FindActiveComponent(ResolveType("PlayerWeaponController")), "CurrentWeapon");
+        Assert.That(TryLoadActiveRun(out object run), Is.True);
+        object savedWeapon = ReadProperty<object>(run, "Weapon");
+        int savedAmmo = ReadProperty<int>(savedWeapon, "CurrentAmmo") == 7 ? 3 : 7;
+        SetPrivateField(savedWeapon, "currentAmmo", savedAmmo);
+        InvokePublic(saveManager, "SaveCheckpoint", run);
+        string path = Path.Combine(saveDirectory, "slot_1.json");
+        byte[] checkpoint = File.ReadAllBytes(path);
+        byte[] backup = File.ReadAllBytes(path + ".bak");
+        Component weapon = Weapon();
+        InvokePublic(weapon, "RestoreAmmo", 1);
+        Assert.That(ReadProperty<int>(weapon, "CurrentAmmoCount"), Is.EqualTo(1));
+
+        Component game = ReadProperty<Component>(gameRoot, "Game");
+        InvokePublic(game, "Pause");
+        Click("SaveAndReturnButton");
+        yield return WaitForScene("MainMenuScene");
+
+        // 续局时会重写检查点，必须在重新选档前核对磁盘内容。
+        Assert.That(File.ReadAllBytes(path), Is.EqualTo(checkpoint));
+        Assert.That(File.ReadAllBytes(path + ".bak"), Is.EqualTo(backup));
+        Click("StartButton");
+        Click("SlotEntry1/DeleteButton");
+        Click("CancelDeleteButton");
+        AssertFirstSlotState("ActiveRun");
+        Assert.That(File.ReadAllBytes(path), Is.EqualTo(checkpoint));
+        Click("SlotEntry1/SelectButton");
+        yield return WaitForScene("Scene_Demo");
+        Assert.That(ReadProperty<int>(Weapon(), "CurrentAmmoCount"), Is.EqualTo(savedAmmo));
+
+        InvokePublic(game, "Pause");
+        Click("SaveAndReturnButton");
+        yield return WaitForScene("MainMenuScene");
+        Click("StartButton");
+        Click("SlotEntry1/DeleteButton");
+        Click("ConfirmDeleteButton");
+        AssertFirstSlotState("Empty");
+        Click("SlotEntry3/SelectButton");
+        yield return WaitForScene("Scene_Demo");
+        Assert.That(ReadProperty<int>(saveManager, "SelectedSlot"), Is.EqualTo(3));
+        Assert.That(TryLoadActiveRun(out _), Is.True);
+        AssertFirstSlotState("Empty");
+    }
+
+    [UnityTest]
+    public IEnumerator SceneFlow_RestartAndReturnRestoreTimeBeforeSceneChange()
+    {
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
+        Type flow = ResolveType("SceneFlow");
+        Component game = ReadProperty<Component>(gameRoot, "Game");
+        Component ui = ReadProperty<Component>(gameRoot, "UI");
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        yield return FinishRun(true, FindActiveComponent(ResolveType("PlayerController")));
+        InvokePublic(ui, "ClosePanel", "DefeatPanel");
+        Assert.That(Time.timeScale, Is.Zero);
+        flow.GetMethod("RestartGame", flags).Invoke(null, null);
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("Loading"));
+        Assert.That(Time.timeScale, Is.EqualTo(1f));
+        yield return WaitForScene("Scene_Demo");
+
+        InvokePublic(game, "Pause");
+        InvokePublic(ui, "ClosePanel", "PausePanel");
+        Assert.That(Time.timeScale, Is.Zero);
+        flow.GetMethod("ReturnToMainMenu", flags).Invoke(null, null);
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("MainMenu"));
+        Assert.That(Time.timeScale, Is.EqualTo(1f));
+        yield return WaitForScene("MainMenuScene");
+    }
+
+    [UnityTest]
+    public IEnumerator GameResult_DefeatRestartsAndVictoryReturnsToMenu()
+    {
+        yield return CheckResultRoutes(true);
+    }
+
+    [UnityTest]
+    public IEnumerator GameResult_VictoryRestartsAndDefeatReturnsToMenu()
+    {
+        yield return CheckResultRoutes(false);
+    }
+
+    private IEnumerator CheckResultRoutes(bool defeatFirst)
+    {
+        Click("StartButton");
+        Click("SlotEntry1/SelectButton");
+        yield return WaitForScene("Scene_Demo");
+
+        Component game = ReadProperty<Component>(gameRoot, "Game");
+        Component player = FindActiveComponent(ResolveType("PlayerController"));
+        yield return FinishRun(defeatFirst, player);
+        var previousScene = SceneManager.GetActiveScene();
+        Click("RestartButton");
+
+        // 重开前后场景同名，需确认旧玩家已随场景卸载。
+        float timeout = Time.realtimeSinceStartup + 30f;
+        while (SceneManager.GetActiveScene() == previousScene && Time.realtimeSinceStartup < timeout)
+            yield return null;
+        Assert.That(SceneManager.GetActiveScene(), Is.Not.EqualTo(previousScene));
+        yield return WaitForScene("Scene_Demo");
+        Assert.That(player == null, Is.True);
+        Assert.That(ReadProperty<int>(saveManager, "SelectedSlot"), Is.EqualTo(1));
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("Playing"));
+        Assert.That(TryLoadActiveRun(out object run), Is.True);
+        Assert.That(ReadProperty<int>(run, "NextWave"), Is.EqualTo(1));
+
+        Component newPlayer = FindActiveComponent(ResolveType("PlayerController"));
+        Assert.That(newPlayer, Is.Not.Null);
+        yield return FinishRun(!defeatFirst, newPlayer);
+        Click("MainMenuButton");
+
+        yield return WaitForScene("MainMenuScene");
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("MainMenu"));
+        Assert.That(Time.timeScale, Is.EqualTo(1f));
+        Assert.That(UnityEngine.Object.FindObjectsByType(ResolveType("GameRoot")), Is.EqualTo(new[] { gameRoot }));
+        AssertFirstSlotState("NoActiveRun");
+    }
+
+    private IEnumerator FinishRun(bool defeat, Component player)
+    {
+        if (defeat)
+        {
+            InvokeExact(player, "TakeDamage", new[] { typeof(float) }, 100000f);
+        }
+        else
+        {
+            Component spawner = FindActiveComponent(ResolveType("EnemySpawner"));
+            Component runManager = FindActiveComponent(ResolveType("RunManager"));
+            InvokePrivate(runManager, "HandleWaveCompleted", ReadProperty<int>(spawner, "TotalWaves"));
+        }
+        yield return null;
+        Assert.That(TryLoadActiveRun(out _), Is.False);
+        AssertFirstSlotState("NoActiveRun");
+        Component panel = FindActiveComponent(ResolveType("GameResultPanel"));
+        Assert.That(ReadProperty<string>(panel, "PanelName"), Is.EqualTo(defeat ? "DefeatPanel" : "VictoryPanel"));
+    }
+
+    [UnityTest]
+    public IEnumerator GameplayInput_PauseAndCameraSettingsSurviveSceneReload()
+    {
+        Component settings = ReadProperty<Component>(gameRoot, "Settings");
+        Component game = ReadProperty<Component>(gameRoot, "Game");
+        InvokePublic(settings, "Apply", 0.5f, 3f, true);
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        var camera = (Behaviour)FindActiveComponent(ResolveType("PlayerCameraFollow"));
+        var player = (Behaviour)FindActiveComponent(ResolveType("PlayerController"));
+        var weapons = (Behaviour)FindActiveComponent(ResolveType("PlayerWeaponController"));
+        Assert.That(ReadProperty<float>(camera, "MouseSensitivity"), Is.EqualTo(3f));
+        Assert.That(ReadProperty<bool>(camera, "InvertY"), Is.True);
+
+        InvokePublic(game, "Pause");
+        Assert.That(player.enabled || weapons.enabled || camera.enabled, Is.False);
+        InvokePublic(game, "Resume");
+        Assert.That(player.enabled && weapons.enabled && camera.enabled, Is.True);
+        InvokePublic(settings, "Apply", 0.5f, 2f, false);
+        Assert.That(ReadProperty<float>(camera, "MouseSensitivity"), Is.EqualTo(2f));
+
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        Assert.That(camera == null, Is.True);
+        var nextCamera = (Behaviour)FindActiveComponent(ResolveType("PlayerCameraFollow"));
+        Assert.That(ReadProperty<float>(nextCamera, "MouseSensitivity"), Is.EqualTo(2f));
+        Assert.That(ReadProperty<bool>(nextCamera, "InvertY"), Is.False);
+        InvokePublic(game, "Pause");
+        Assert.That(nextCamera.enabled, Is.False);
+        InvokePublic(game, "Resume");
+        Assert.That(nextCamera.enabled, Is.True);
+    }
+
+    [UnityTest]
+    public IEnumerator ItemPickup_OnlyPlayerTakesWhatFitsAndHidesWhenEmpty()
+    {
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        Component inventory = ReadProperty<Component>(gameRoot, "Inventory");
+        object empty = Activator.CreateInstance(ResolveType("InventorySave"));
+        SetPrivateField(empty, "capacity", 1);
+        InvokePublic(inventory, "RestoreSaveData", empty);
+        Component player = FindActiveComponent(ResolveType("PlayerController"));
+        Collider playerCollider = player.GetComponent<CharacterController>();
+        GameObject drop = new GameObject("TestPickup");
+        drop.SetActive(false);
+        Collider other = drop.AddComponent<BoxCollider>();
+        Component pickup = drop.AddComponent(ResolveType("ItemPickup"));
+        var item = Resources.Load<ScriptableObject>("GameData/Items/Weapon/AK47");
+        Assert.That(item, Is.Not.Null);
+        SetPrivateField(pickup, "itemInfo", item);
+        SetPrivateField(pickup, "quantity", 2);
+        drop.SetActive(true);
+
+        InvokePrivate(pickup, "OnTriggerEnter", other);
+        Assert.That(ReadProperty<int>(inventory, "Count"), Is.Zero);
+        InvokePrivate(pickup, "OnTriggerEnter", playerCollider);
+        Assert.That(ReadProperty<int>(inventory, "Count"), Is.EqualTo(1));
+        Assert.That(ReadProperty<int>(pickup, "Quantity"), Is.EqualTo(1));
+        InvokePrivate(pickup, "OnTriggerEnter", playerCollider);
+        Assert.That(ReadProperty<int>(pickup, "Quantity"), Is.EqualTo(1));
+        Assert.That(drop.activeSelf, Is.True);
+
+        InvokePublic(inventory, "RestoreSaveData", empty);
+        InvokePrivate(pickup, "OnTriggerEnter", playerCollider);
+        Assert.That(ReadProperty<int>(inventory, "Count"), Is.EqualTo(1));
+        Assert.That(ReadProperty<int>(pickup, "Quantity"), Is.Zero);
+        Assert.That(drop.activeSelf, Is.False);
+        UnityEngine.Object.Destroy(drop);
+    }
+
+    [UnityTest]
+    public IEnumerator MusicVolume_AppliesOnStartAndAfterReenteringCombat()
+    {
+        Component settings = ReadProperty<Component>(gameRoot, "Settings");
+        InvokePublic(settings, "Apply", 0.25f, 2f, false);
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        Component first = FindActiveComponent(ResolveType("AudioManager"));
+        AssertMusicVolume(first, 0.25f);
+
+        InvokePublic(settings, "Apply", 0.65f, 2f, false);
+        AssertMusicVolume(first, 0.65f);
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        Assert.That(first == null, Is.True);
+        Component second = FindActiveComponent(ResolveType("AudioManager"));
+        AssertMusicVolume(second, 0.65f);
+        InvokePublic(settings, "Apply", 0.4f, 2f, false);
+        AssertMusicVolume(second, 0.4f);
+    }
+
+    private static void AssertMusicVolume(Component audio, float expected)
+    {
+        Assert.That(audio, Is.Not.Null);
+        Assert.That(ReadProperty<float>(audio, "Volume"), Is.EqualTo(expected).Within(0.0001f));
+        Assert.That(ReadProperty<AudioSource>(audio, "MusicSource").volume, Is.EqualTo(expected).Within(0.0001f));
+    }
+
+    [UnityTest]
     public IEnumerator RestoreWeapon_EachWeaponKeepsItsItemIdAndAmmo()
     {
         yield return LoadCombatSceneAndWaitForCheckpoint(1);
@@ -256,14 +523,7 @@ public sealed class SaveLifecyclePlayModeTests
         object fatal = Activator.CreateInstance(damageType, 10000f, player.gameObject);
         enemyType.GetMethod("TakeDamage", new[] { damageType }).Invoke(victim, new[] { fatal });
         Assert.That(ReadProperty<int>(player, "KillCount"), Is.EqualTo(1));
-        GameObject[] sceneObjects = UnityEngine.Object.FindObjectsByType<GameObject>();
-        for (int i = 0; i < sceneObjects.Length; i++)
-        {
-            if (sceneObjects[i].GetComponent(enemyType) != null)
-            {
-                sceneObjects[i].SetActive(false);
-            }
-        }
+        DeactivateEnemies();
 
         for (int frame = 0; frame < 180; frame++)
         {
@@ -349,6 +609,96 @@ public sealed class SaveLifecyclePlayModeTests
         Assert.That(Text(), Is.EqualTo("击杀 2"));
         InvokePublic(player, "ResetRunStats");
         Assert.That(Text(), Is.EqualTo("击杀 0"));
+    }
+
+    [UnityTest]
+    public IEnumerator WaveClear_OnlyLastUpgradeSavesAndStartsNextWave()
+    {
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        yield return WaitForActiveEnemies();
+        Component spawner = FindActiveComponent(ResolveType("EnemySpawner"));
+        Component power = FindActiveComponent(ResolveType("Power"));
+        string path = Path.Combine(saveDirectory, "slot_1.json");
+        byte[] waveOne = File.ReadAllBytes(path);
+
+        InvokePublic(power, "AddExperience", 65f);
+        yield return CompleteWaveDuringUpgrade(spawner);
+        Assert.That(File.ReadAllBytes(path), Is.EqualTo(waveOne));
+        Assert.That((bool)InvokePublic(power, "SelectUpgrade", 0), Is.True);
+        Assert.That(ReadProperty<bool>(power, "IsChoosingUpgrade"), Is.True);
+        Assert.That(ReadProperty<int>(spawner, "CurrentWave"), Is.EqualTo(1));
+        Assert.That(File.ReadAllBytes(path), Is.EqualTo(waveOne));
+
+        Assert.That((bool)InvokePublic(power, "SelectUpgrade", 0), Is.True);
+        Assert.That(ReadProperty<int>(spawner, "CurrentWave"), Is.EqualTo(2));
+        Assert.That(TryLoadActiveRun(out object run), Is.True);
+        Assert.That(ReadProperty<int>(run, "NextWave"), Is.EqualTo(2));
+        Assert.That(ReadProperty<int>(run, "PlayerLevel"), Is.EqualTo(3));
+        object savedPower = ReadProperty<object>(run, "Power");
+        Assert.That(ReadProperty<float>(savedPower, "CurrentExperience"), Is.EqualTo(5f));
+        int ranks = 0;
+        foreach (object upgrade in ReadListProperty(savedPower, "UpgradeRanks"))
+            ranks += ReadProperty<int>(upgrade, "Rank");
+        Assert.That(ranks, Is.EqualTo(2));
+        Assert.That(File.ReadAllBytes(path + ".bak"), Is.EqualTo(waveOne));
+    }
+
+    [UnityTest]
+    public IEnumerator DeferredDefeat_PrecedesNextWaveAndClearsOnlyOnce()
+    {
+        yield return LoadCombatSceneAndWaitForCheckpoint(1);
+        yield return WaitForActiveEnemies();
+        Component spawner = FindActiveComponent(ResolveType("EnemySpawner"));
+        Component power = FindActiveComponent(ResolveType("Power"));
+        Component game = ReadProperty<Component>(gameRoot, "Game");
+        string path = Path.Combine(saveDirectory, "slot_1.json");
+        byte[] waveOne = File.ReadAllBytes(path);
+
+        InvokePublic(power, "AddExperience", 20f);
+        yield return CompleteWaveDuringUpgrade(spawner);
+        Component player = FindActiveComponent(ResolveType("PlayerController"));
+        InvokeExact(player, "TakeDamage", new[] { typeof(float) }, 100000f);
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("ChoosingUpgrade"));
+        Assert.That(File.ReadAllBytes(path), Is.EqualTo(waveOne));
+
+        Assert.That((bool)InvokePublic(power, "SelectUpgrade", 0), Is.True);
+        Assert.That(ReadProperty<object>(game, "CurrentState").ToString(), Is.EqualTo("GameOver"));
+        Assert.That(ReadProperty<int>(spawner, "CurrentWave"), Is.EqualTo(1));
+        Assert.That(TryLoadActiveRun(out _), Is.False);
+        Component run = FindActiveComponent(ResolveType("RunManager"));
+        InvokePrivate(run, "HandleWaveCompleted", ReadProperty<int>(spawner, "TotalWaves"));
+        Assert.That(File.ReadAllBytes(path + ".bak"), Is.EqualTo(waveOne));
+        AssertFirstSlotState("NoActiveRun");
+    }
+
+    private static IEnumerator CompleteWaveDuringUpgrade(Component spawner)
+    {
+        int completedWave = 0;
+        Action<int> onCompleted = wave => completedWave = wave;
+        EventInfo completed = spawner.GetType().GetEvent("WaveCompleted");
+        completed.AddEventHandler(spawner, onCompleted);
+        try
+        {
+            DeactivateEnemies();
+            for (int frame = 0; frame < 180 && completedWave == 0; frame++)
+                yield return null;
+            Assert.That(completedWave, Is.EqualTo(1));
+            Assert.That(Time.timeScale, Is.Zero);
+        }
+        finally
+        {
+            completed.RemoveEventHandler(spawner, onCompleted);
+        }
+    }
+
+    private static void DeactivateEnemies()
+    {
+        Type enemyType = ResolveType("EnemyBase");
+        foreach (GameObject target in UnityEngine.Object.FindObjectsByType<GameObject>())
+        {
+            if (target.GetComponent(enemyType) != null)
+                target.SetActive(false);
+        }
     }
 
     [UnityTest]

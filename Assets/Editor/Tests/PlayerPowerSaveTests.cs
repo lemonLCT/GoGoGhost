@@ -108,6 +108,57 @@ public sealed class PlayerPowerSaveTests
         Assert.That(ReadProperty<float>(player, "OutgoingDamageMultiplier"), Is.EqualTo(1f).Within(0.0001f));
     }
 
+    [Test]
+    public void Checkpoint_CapturesDetachedSnapshotWithoutWritingASlot()
+    {
+        object service = CreateCheckpointService(out Component player, out Component power);
+        Invoke(power, "RestoreSaveData", CreatePowerSave(3, 7f, CreateUpgradeRank("max_health", 2)));
+        Invoke(player, "RestoreSaveData", CreatePlayerSave(117f));
+
+        object run = Invoke(service, "Capture", 2, 3);
+        Invoke(power, "ResetRunProgress");
+        Assert.That(ReadProperty<int>(run, "NextWave"), Is.EqualTo(2));
+        Assert.That(ReadProperty<int>(run, "PlayerLevel"), Is.EqualTo(3));
+        Assert.That(ReadProperty<float>(ReadProperty<object>(run, "Player"), "CurrentHealth"), Is.EqualTo(117f));
+        Assert.That(ReadProperty<float>(ReadProperty<object>(run, "Power"), "CurrentExperience"), Is.EqualTo(7f));
+        Assert.That(ReadProperty<int>(ReadProperty<object>(run, "Inventory"), "Capacity"), Is.EqualTo(20));
+        Assert.That(ReadProperty<string>(ReadProperty<object>(run, "Weapon"), "WeaponId"), Is.Empty);
+    }
+
+    [Test]
+    public void Checkpoint_RestoresBonusesBeforeHealthAndResetsNewRun()
+    {
+        object service = CreateCheckpointService(out Component player, out Component power);
+        Invoke(power, "RestoreSaveData", CreatePowerSave(3, 7f, CreateUpgradeRank("max_health", 2)));
+        Invoke(player, "RestoreSaveData", CreatePlayerSave(117f));
+        object run = Invoke(service, "Capture", 2, 3);
+
+        Invoke(service, "ResetForNewRun");
+        Assert.That(ReadProperty<int>(power, "Level"), Is.EqualTo(1));
+        Assert.That(ReadProperty<float>(player, "MaxHealth"), Is.EqualTo(100f));
+        Invoke(service, "Restore", run);
+        Invoke(service, "Restore", run);
+        Assert.That(ReadProperty<float>(player, "MaxHealth"), Is.EqualTo(140f));
+        Assert.That(ReadProperty<float>(player, "CurrentHealth"), Is.EqualTo(117f));
+        Assert.That(ReadProperty<int>(power, "Level"), Is.EqualTo(3));
+        Assert.That(ReadProperty<float>(power, "CurrentExperience"), Is.EqualTo(7f));
+    }
+
+    private static object CreateCheckpointService(out Component player, out Component power)
+    {
+        Type service = RequireType("RunCheckpointService");
+        Assert.That(typeof(UnityEngine.Object).IsAssignableFrom(service), Is.False);
+        CreatePlayerAndPower(out player, out power);
+        GameObject owner = player.gameObject;
+        Component data = owner.AddComponent(RequireType("DataManager"));
+        Component inventory = owner.AddComponent(RequireType("InventoryManager"));
+        Invoke(inventory, "Init", data);
+        Component weapons = owner.AddComponent(RequireType("PlayerWeaponController"));
+        weapons.GetType().GetField("weaponCardInventory", BindingFlags.Instance | BindingFlags.NonPublic)
+            .SetValue(weapons, owner.GetComponent(RequireType("WeaponCardInventory")));
+        return Activator.CreateInstance(service, inventory, player, power, weapons, data);
+    }
+
     private static void CreatePlayerAndPower(out Component player, out Component power)
     {
         GameObject gameObject = new GameObject("PlayerPowerSaveTest_Player");

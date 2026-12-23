@@ -142,23 +142,7 @@ public class PowerTestSceneContractTests
         return null;
     }
 
-    private static Type ResolveComponentType(string typeName)
-    {
-        foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (assembly.GetName().Name != "Assembly-CSharp")
-            {
-                continue;
-            }
-
-            Type type = assembly.GetType(typeName);
-            Assert.That(type, Is.Not.Null, $"Assembly-CSharp 中缺少 {typeName}。");
-            return type;
-        }
-
-        Assert.Fail("Assembly-CSharp 未加载。");
-        return null;
-    }
+    private static Type ResolveComponentType(string typeName) => RuntimeTestTypes.Require(typeName);
 
     private static void CloseTestScene(Scene scene, bool openedByTest)
     {

@@ -109,7 +109,7 @@ namespace MCPForUnity.Editor.Tools.Vfx
     /// COMMON PARAMETERS:
     /// - target (string): GameObject identifier
     /// - searchMethod (string): "by_id" | "by_name" | "by_path" | "by_tag" | "by_layer"
-    /// - materialPath (string): Asset path to material (e.g., "Assets/Materials/Fire.mat")
+    /// - materialPath (string): Asset path to material (e.g., "Assets/Res/Materials/Fire.mat")
     /// - color (array): Color as [r, g, b, a] with values 0-1
     /// - position (array): 3D position as [x, y, z]
     /// - gradient (object): {colorKeys: [{color: [r,g,b,a], time: 0-1}], alphaKeys: [{alpha: 0-1, time: 0-1}]}

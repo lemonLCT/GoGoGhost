@@ -35,7 +35,7 @@
 
 ## skill-tools 区分 Skill 能被找到、命令可用和玩法已验证
 
-检索词　技能路由 证据验收 MCP 进程 PID 编译会话 重试 测试 试玩 输入序号 断连 回执
+检索词　技能路由 证据验收 MCP 进程 PID 编译会话 重试 测试 试玩 输入序号 断连 回执 程序集 GoGoGhost.Shared GoGoGhost.Framework GoGoGhost.Client RuntimeTestTypes
 
 `5029e35` 和 `cbd8777` 涉及项目 Skill，`f3af2fd` 集成 Embedded 插件及专用工具。出现“命令成功，游戏却没变化”时逐层检查。
 
@@ -47,12 +47,18 @@
 | 操作 | [状态](../../gogoghost-game-state/SKILL.md) 的场景、会话、帧、目标与 nextSequence，操作后看 [输入](../../gogoghost-input/SKILL.md) 回执和新快照 | 只操作自己创建的隔离会话，回执丢失先查询。追踪和性能读结果用启动时的序号，不能重发写操作 |
 | 效果 | [试玩](../../gogoghost-ai-playtest/SKILL.md) 的状态差异、真实扣弹、伤害、死亡、升级、读档和退出 | 保留失败和成功样本。参数一致、编译有别、逐项复核后才说原问题已解决。警告另列 |
 
-合并记录与行为变更应分开计数。基线之外的合并 `3f9d1fa` 和 `f3af2fd` 的文件树相同，不能据此再计一次修复或回归。
+程序集边界由 `RuntimeAssemblyTests.SharedEnumsHaveNoEngineOrClientDependencies` 和 `RuntimeAssemblyTests.FrameworkCompilesWithoutClientTypes` 验证。共享枚举不依赖 Unity，框架不引用客户端。`RuntimeAssemblyTests.ClientContainsBootstrapGameplayAndPlaytestHooks` 校验 `GoGoGhost.Client` 的类型归属与依赖。根定义 `Assets/Scripts/GoGoGhost.Client.asmdef` 覆盖 Bootstrap、Client 和 Playtest，后者仅在编辑器下生效。编辑器测试通过 `RuntimeTestTypes.Require` 跨程序集定位。查不到类型时先核对所属程序集和完整类型名。
+
+配置索引由 `WeaponCardSaveTests.DataManager_RebuildUsesNewEntriesWithoutChangingIds` 验证重建前后同一稳定 ID 的对象引用，再用真实配置跑启动和续局。游戏存档只记录 ID 和本局进度。
+
+检查点服务属于客户端。`CheckpointLifecycleTests.CheckpointService_IsIndependentOfFlowAndSlotStorage` 核对依赖边界。比较旧档时在隔离目录保留读档前的主档和续局后的备份，逐项核对波次、背包、强化、生命、击杀、武器、弹药和卡牌，时间戳单独核对。
+
+合并记录与行为变更应分开计数。基线内的合并 `3f9d1fa` 和 `f3af2fd` 的文件树相同，基线外的合并 `8d942f2` 和 `0151930` 也同树，不能据此再计一次修复或回归。
 
 关闭域重载的历史变更见 `e282e6a`。连续两次进入 Play 时要复查订阅、静态状态与会话清理，不据此假设所有现象都由域重载引起。知识库的日常检索无须启动 Editor。
 
 入口　`GoGoGhostPlaySession.HandleCommand` `GoGoGhostPlaySession.AcceptInput` `GoGoGhostPlaySession.OnModeChanged` `GoGoGhostGameState.HandleCommand`
 
-验证　按 [本地评测](../../gogoghost-skill-eval/SKILL.md) 分开报告离线路由、在线契约和真实会话。固定靶案例见下方关联。
+验证　按 [本地评测](../../gogoghost-skill-eval/SKILL.md) 分开报告离线路由、在线契约和真实会话。切换场景后还要核对常驻实例和时间倍率，重开同名场景需验证旧玩家已经销毁。跨版本续局使用隔离目录内的旧存档副本，核对波次、击杀、弹药、强化以及回写前的备份。固定靶案例见下方关联。
 
 关联　`trace-evidence` `frame-cost` `data-change`

@@ -48,19 +48,7 @@ public class GameManagerStateTests : MonoBehaviour
             currentState.GetValue(gameManager).ToString(),
             Is.EqualTo("Playing"));
     }
-    // 通过反射从程序集获取 GameManager 类型，以便在测试中使用
-    private static Type ResolveComponentType(string typeName)
-    {
-        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (assembly.GetName().Name == "Assembly-CSharp")
-            {
-                return assembly.GetType(typeName);
-            }
-        }
-
-        return null;
-    }
+    private static Type ResolveComponentType(string typeName) => RuntimeTestTypes.Require(typeName);
     [Test]
     public void StartPlaying_RestoresTimeScale()
     {
@@ -261,7 +249,7 @@ public class GameManagerStateTests : MonoBehaviour
         Assert.That(
             playerControllerType,
             Is.Not.Null,
-            "未能从 Assembly-CSharp 找到 PlayerController。");
+            "未能从 GoGoGhost.Client 找到 PlayerController。");
 
         gameManagerObject = new GameObject("PlayerDeathTest");
 
@@ -354,7 +342,7 @@ public class GameManagerStateTests : MonoBehaviour
         Assert.That(
             gameManagerType,
             Is.Not.Null,
-            "未能从 Assembly-CSharp 找到 GameManager。");
+            "未能从 GoGoGhost.Client 找到 GameManager。");
 
         Type gameResultType =
             ResolveComponentType("GameResult");
@@ -473,7 +461,7 @@ public class GameManagerStateTests : MonoBehaviour
         Assert.That(
             gameManagerType,
             Is.Not.Null,
-            "未能从 Assembly-CSharp 找到 GameManager。");
+            "未能从 GoGoGhost.Client 找到 GameManager。");
 
         Type gameResultType =
             ResolveComponentType("GameResult");
@@ -1052,7 +1040,7 @@ public class GameManagerStateTests : MonoBehaviour
 
         Assert.That(initMethod, Is.Not.Null);
 
-        initMethod.Invoke(uiManager, null);
+        initMethod.Invoke(uiManager, new[] { RuntimeTestTypes.CreatePanelPaths() });
 
         FieldInfo panelPathDictField =
             uiManagerType.GetField(

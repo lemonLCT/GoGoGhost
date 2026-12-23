@@ -82,6 +82,27 @@ public sealed class SettingsSaveTests
     }
 
     [Test]
+    public void SaveManager_UsesInjectedStoreForSettings()
+    {
+        Component manager = CreateSaveManager("SettingsSaveTest_Injected");
+        string directory = Path.Combine(testDirectory, "injected");
+        object store = Activator.CreateInstance(RequireType("LocalSaveStore"), directory);
+        Type contract = RequireType("ISaveStore");
+        Assert.That(contract.IsInterface && contract.IsInstanceOfType(store), Is.True);
+        MethodInfo init = manager.GetType().GetMethod("InitWithStore",
+            new[] { RequireType("DataManager"), RequireType("InventoryManager"), contract });
+        Assert.That(init, Is.Not.Null);
+        init.Invoke(manager, new object[] { null, null, store });
+
+        Invoke(manager, "SaveSettings", Activator.CreateInstance(RequireType("SettingsSaveData"), 0.35f, 3f, true));
+
+        Assert.That(File.Exists(Path.Combine(testDirectory, SettingsFileName)), Is.False);
+        Assert.That(TryRead(store, "TryReadPrimary", out string json), Is.True);
+        AssertSettings(JsonUtility.FromJson(json, RequireType("SettingsSaveData")), 0.35f, 3f, true);
+        AssertSettings(Invoke(manager, "LoadSettings"), 0.35f, 3f, true);
+    }
+
+    [Test]
     public void SaveManager_LoadSettingsWithoutFile_ReturnsDefaults()
     {
         Component saveManager = CreateSaveManager("SettingsSaveTest_Defaults");

@@ -5,7 +5,7 @@ description: "在 GoGoGhost 用 C# 接入 uGUI、BasePanel、UIManager，编写 
 
 # GoGoGhost 面板逻辑接入
 
-先读 `Assets/README.md`、`Assets/Scripts/README.md` 和 `Assets/Scripts/UI/README.md`。沿现有入口找到数据所有者、业务动作、进入和退出条件。参考 `PowerUpgradeMenuController` 与 `PowerUpgradePanel` 的分工，再核对目标自身的关闭行为。查配置用[游戏数据](../gogoghost-game-data/SKILL.md)。
+先读 `Assets/README.md`、`Assets/Scripts/README.md`、[UI 框架](../../../Assets/Scripts/Framework/UI/README.md) 和[业务界面](../../../Assets/Scripts/Client/UI/README.md)。沿现有入口找到数据所有者、业务动作、进入和退出条件。参考 `PowerUpgradeMenuController` 与 `PowerUpgradePanel` 的分工，再核对目标自身的关闭行为。查配置用[游戏数据](../gogoghost-game-data/SKILL.md)。
 
 ## 生成弹窗
 
@@ -26,6 +26,12 @@ dialog.Selected += OnSupplyChoice;
 
 ## 自定义面板
 
-1. 在 `Assets/Scripts/UI/Panels/<功能>/` 继承 `BasePanel`。视图持有 `[SerializeField] private` 的 Button、Image、TMP_Text 和子控件，按中文 Header 分组。控制器负责业务事件和生命周期，视图暴露显示与交互意图。
-2. 在 `UIConst.cs` 定义唯一键，在 `UIManager.CreatePanelPaths()` 的固定部分注册相对于 `Resources/Prefabs/Panel/` 的无扩展名路径。`GeneratedPanelRegistry.cs` 由生成器维护。通过 Unity Editor 的预制体 API 创建或修改，绑定 Inspector 并检查序列化结果。不要手写 Prefab、场景或 meta。
+1. 在 `Assets/Scripts/Client/UI/<功能>/` 继承 `BasePanel`。视图持有 `[SerializeField] private` 的 Button、Image、TMP_Text 和子控件，按中文 Header 分组。控制器负责业务事件和生命周期，视图暴露显示与交互意图。
+2. 在 `Assets/Scripts/Client/UI/Registry/UIConst.cs` 定义唯一键，在同目录 `PanelRegistry.cs` 的 `CreatePanelPaths()` 中登记相对于 `Resources/Prefabs/Panel/` 的无扩展名路径。`GeneratedPanelRegistry.cs` 由生成器维护，与两个分部类同属 `GoGoGhost.Client`。`GameRoot.InitManagers()` 调用 `UIManager.Init(PanelRegistry.CreatePanelPaths())` 注入完整路径表。通过 Unity Editor 的预制体 API 创建或修改，绑定 Inspector 并检查序列化结果。不要手写 Prefab、场景或 meta。
 3. 按[编译修复](../unity-mcp-csharp-compile-fix/SKILL.md)和[UI 排错](../gogoghost-ui-debug/SKILL.md)核查键、组件、布局和引用。用[自动化测试](../unity-mcp-automated-tests/SKILL.md)覆盖打开、取消、确认、关闭、重开、重复订阅与状态变化。实际业务路径要通过[受管试玩](../gogoghost-ai-playtest/SKILL.md)或专用 PlayMode 用例验证。报告实际跑过的入口、数据前后值和待绑定项。
+
+## 选档与场景切换
+
+- 通过 [SceneFlow](../../../Assets/Scripts/Client/Flow/SceneFlow.cs) 加载场景，场景名维护在同目录的 `SceneNames.cs`。启动、选档保持异步，暂停返回和结算跳转保持同步。
+- 菜单每次打开选档面板后调用 `BindSlotSelected(BeginGameFromSlot)`，替换旧回调。面板在 `OnDisable` 清理回调。防重复选择、禁用按钮和淡出留在菜单控制器。
+- 暂停和结算按钮先关各自的面板，再由 `SceneFlow` 切换状态并加载场景。暂停返回沿用最近的波初检查点。

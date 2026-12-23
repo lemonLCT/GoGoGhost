@@ -466,21 +466,5 @@ public sealed class ThirdPersonAimCameraTests
         field.SetValue(target, value);
     }
 
-    private static Type RequireType(string typeName)
-    {
-        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (assembly.GetName().Name != "Assembly-CSharp")
-            {
-                continue;
-            }
-
-            Type type = assembly.GetType(typeName);
-            Assert.That(type, Is.Not.Null, $"Assembly-CSharp is missing {typeName}.");
-            return type;
-        }
-
-        Assert.Fail("Assembly-CSharp is not loaded.");
-        return null;
-    }
+    private static Type RequireType(string typeName) => RuntimeTestTypes.Require(typeName);
 }

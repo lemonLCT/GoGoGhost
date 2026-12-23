@@ -2,7 +2,7 @@
 
 ## data-change 新物品能查到，为什么背包或读档还用不了
 
-检索词　新增武器 加一把新枪 新武器 新增物品 配置派生 批量修改 物品库 卡牌库 找不到ID 数据库注册 plan apply digest ScriptableObject
+检索词　新增武器 加一把新枪 新武器 新增物品 配置派生 批量修改 物品库 卡牌库 找不到ID 数据库注册 运行时索引 物品索引 卡牌索引 索引重建 空条目 空ID 重复ID ItemIndex WeaponCardIndex allItems allCards plan apply digest ScriptableObject
 
 `748e2f2` 整理物品效果，`0fc8802` 将数据接入武器，`139f238` 用 ID 跨局恢复，`f3af2fd` 增加 Editor 配置工具。把生产与消费拆成两条可独立验证的路径。
 
@@ -12,13 +12,17 @@
 | 预览 | plan 中逐项对照模板、前后值、新路径、注册库和关联 Prefab。不要在同一批又修改又克隆同一个源。仅咨询时停在查询或预览 |
 | 写入 | 只在已授权范围用同一 PID、原请求和 digest 执行 apply。ContentTools.Preview 摘要包含工具名、工程、进程、请求、计划和基线。进程、配置或依赖变了就重新预览。丢失回执先回读，避免重复创建 |
 | 产物 | 新配置入对应 Generated 目录并注册。派生武器还需独立运行时 Prefab 与新配置互相对应，原模板应保持原样。用 Editor 回读实际序列化结果及依赖 |
-| 运行 | GameRoot 持有的 DataManager 初始化 ItemDatabase 和已绑定的 WeaponCardDatabase。验证查 ID、获取途径、装备或使用、真实效果、过波后再读档。旧存档引用的 ID 若失效，检查逐条跳过或保留旧武器的分支 |
+| 运行 | 启动调用 DataManager.InitForStartup，两个数据库均须已绑定且非空。验证查 ID、获取途径、装备或使用、真实效果、过波后再读档。旧存档引用的 ID 若失效，检查逐条跳过或保留旧武器的分支 |
+
+配置资产中的 allItems 和 allCards 保存注册顺序。ItemDatabase 和 WeaponCardDatabase 在加载或调用 Init 时，根据原列表生成新的 ItemIndex 和 WeaponCardIndex。索引只保存 ID 到资产的映射，不保存背包数量、武器弹药或卡槽。重新注册后用 DataManager 查询，编辑器工具同样要重建索引再回读。
+
+两个索引都跳过空引用，遇到重复 ID 会报错并保留第一条。物品空 ID 会报错，卡牌空 ID 会跳过。两者都要求索引数等于非空源表的条目总数。单独调用 DataManager.Init 可以不提供卡牌库，正式启动必须走完整校验。
 
 迁移经验来自成熟项目配表、派生物与真实消费者的联查。这里采用 Unity 资产、数据库和运行时对象，不引入另一项目的导表命令。定位数值“改了没用”时要追到实际读取方法。
 
-入口　`GameDataTools.Execute` `DataBatch.Process` `ContentTools.Preview` `DataBatch.Apply` `DataBatch.CopyWeapon` `DataManager.Init` `DataManager.TryGetItem` `DataManager.TryGetWeaponCard`
+入口　`GameDataTools.Execute` `DataBatch.Process` `ContentTools.Preview` `DataBatch.Apply` `DataBatch.CopyWeapon` `DataManager.InitForStartup` `DataManager.Init` `ItemDatabase.Init` `ItemIndex.GetItemOrDefault` `WeaponCardDatabase.Init` `WeaponCardIndex.GetCardOrDefault` `DataManager.TryGetItem` `DataManager.TryGetWeaponCard`
 
-验证　`ContentToolsTests.DataQueryAndPlanDoNotModifyRegisteredCard` `ContentToolsTests.DataRejectsUnlistedFieldsInvalidNumbersAndDuplicateIds` `WeaponCardSaveTests.SaveAssets_HaveRuntimePrefabDatabaseAndPlayerBindings`
+验证　`ContentToolsTests.DataQueryAndPlanDoNotModifyRegisteredCard` `ContentToolsTests.DataRejectsUnlistedFieldsInvalidNumbersAndDuplicateIds` `WeaponCardSaveTests.SaveAssets_HaveRuntimePrefabDatabaseAndPlayerBindings` `WeaponCardSaveTests.DataManager_RebuildUsesNewEntriesWithoutChangingIds` `WeaponCardSaveTests.ItemDatabase_InvalidEntriesKeepFirstAndBlockStartup` `WeaponCardSaveTests.WeaponCardDatabase_InvalidEntriesKeepFirstAndBlockStartup` `WeaponCardSaveTests.DataManager_StandaloneLookupAllowsMissingCardsButStartupRequiresBothDatabases`
 
 关联　`weapon-config` `inventory` `weapon-restore` `asset-chain`
 

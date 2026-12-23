@@ -24,7 +24,7 @@
 
 检索词　近战 寻路 围攻 占位 卡墙 不移动 出生点 刷怪 NavMesh Agent 攻击槽
 
-`7bc43fc` 增加攻击槽，`4e605b4` 引入当前 BaseMelee 实现。`Assets/Scripts/Enemies/BasicMeleeEnemy.cs` 有 DISABLED_OLD_BASIC_MELEE_ENEMY 条件保护，默认查 BaseMelee 子目录及实际挂载脚本。不要凭同名类或历史路径定位。
+`7bc43fc` 增加攻击槽，`4e605b4` 引入当前 BaseMelee 实现。`Assets/Scripts/Client/Gameplay/Enemy/Legacy/BasicMeleeEnemy.cs` 有 DISABLED_OLD_BASIC_MELEE_ENEMY 条件保护，默认查 BaseMelee 子目录及实际挂载脚本。不要凭同名类或历史路径定位。
 
 1. 看刷怪器采样出生位置、NavMeshAgent 是否启用并位于网格上。多次采样失败会告警并回退原始点，随后检查 Warp 和网格覆盖。不要直接把出生点异常当成 AI 不追击。
 2. 看目标、移动与行动状态、受击锁，再看攻击槽。RegisterCandidate 目前没有分配逻辑，真正申请在 TryAcquireSlot，已有槽可复用，否则寻找可用的最近槽。无空位时要区别等待、绕行与寻路失败。

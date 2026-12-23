@@ -60,6 +60,18 @@
     "tool": "gogoghost_ui"
   },
   {
+    "id": "checkpoint-regression",
+    "prompt": "运行检查点和跨波续局的 EditMode 与 PlayMode 自动化回归测试",
+    "expected": "unity-mcp-automated-tests",
+    "tool": "run_tests"
+  },
+  {
+    "id": "config-index",
+    "prompt": "查询武器与卡牌的 ID，检查数据库注册和运行时索引",
+    "expected": "gogoghost-game-data",
+    "tool": "gogoghost_data"
+  },
+  {
     "id": "config",
     "prompt": "查询物品的预制体和数据库注册",
     "expected": "gogoghost-game-data",

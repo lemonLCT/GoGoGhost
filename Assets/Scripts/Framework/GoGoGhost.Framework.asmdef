@@ -1,0 +1,7 @@
+{
+  "name": "GoGoGhost.Framework",
+  "references": [
+    "UnityEngine.UI"
+  ],
+  "overrideReferences": true
+}

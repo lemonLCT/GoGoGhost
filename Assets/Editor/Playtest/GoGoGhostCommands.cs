@@ -114,7 +114,7 @@ public static class GoGoGhostCommands
             var root = Object.FindAnyObjectByType<GameRoot>();
             if (SceneManager.GetActiveScene().name != "MainMenuScene" || !root || !root.UI ||
                 Object.FindAnyObjectByType<BasePanel>() || string.IsNullOrEmpty(name) ||
-                !UIManager.CreatePanelPaths().TryGetValue(name, out string path) || path != "Generated/" + name)
+                !PanelRegistry.CreatePanelPaths().TryGetValue(name, out string path) || path != "Generated/" + name)
                 return new ErrorResponse("Preview requires a registered generated dialog and an unobstructed main menu");
             var prefab = Resources.Load<GameObject>("Prefabs/Panel/" + path);
             if (!prefab || !(prefab.GetComponent<BasePanel>() is GeneratedDialogPanel))

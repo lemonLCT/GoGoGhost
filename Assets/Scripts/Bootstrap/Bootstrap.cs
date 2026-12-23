@@ -1,15 +1,11 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
 public sealed class Bootstrap : MonoBehaviour
 {
-    internal const string MenuScene = "MainMenuScene";
-    internal const string GameplayScene = "Scene_Demo";
-
     [Header("常驻管理器")]
     [SerializeField] private GameRoot gameRoot;
 
@@ -21,8 +17,8 @@ public sealed class Bootstrap : MonoBehaviour
     {
         try
         {
-            CheckScene(MenuScene);
-            CheckScene(GameplayScene);
+            CheckScene(SceneNames.MainMenu);
+            CheckScene(SceneNames.Gameplay);
             if (GameRoot.Instance == null)
             {
                 if (gameRoot == null || gameRoot.transform.parent != null || gameRoot.transform == transform.root)
@@ -41,7 +37,7 @@ public sealed class Bootstrap : MonoBehaviour
             }
 
             ShowProgress(3, "正在进入主菜单");
-            await SceneManager.LoadSceneAsync(MenuScene, LoadSceneMode.Single);
+            await SceneFlow.LoadMainMenuAsync();
         }
         catch (Exception error)
         {
