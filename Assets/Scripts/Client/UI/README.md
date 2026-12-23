@@ -10,7 +10,8 @@
 
 ## 主菜单与选档
 
-- `MainMenu/MainMenuController.cs` 打开选档和设置面板，防止重复选档并控制淡出。启动、选档、暂停和结算统一通过 [SceneFlow](../Flow/SceneFlow.cs) 切换场景。单开菜单且没有常驻实例时先回到 `Bootstrap`。
+- `MainMenu/MainMenuController.cs` 显示应用版本，打开选档和设置面板，防止重复选档并控制淡出。启动、选档、暂停和结算统一通过 [SceneFlow](../Flow/SceneFlow.cs) 切换场景。单开菜单且没有常驻实例时先回到 `Bootstrap`。
+- `MainMenu/MainMenuButtonFocus.cs` 让共用箭头跟随鼠标悬停或导航选中的按钮。
 
 - `SaveSlot/SaveSlotEntry.cs` 单个存档槽位视图，显示状态、更新时间、下一波和玩家等级。
 - `SaveSlot/SaveSlotPanel.cs` 刷新三槽摘要，处理删除确认和关闭。菜单每次打开面板后调用 `BindSlotSelected` 传入选档回调，面板禁用时清理。

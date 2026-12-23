@@ -4,7 +4,9 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class MainMenuSceneContractTests
 {
@@ -13,6 +15,8 @@ public class MainMenuSceneContractTests
 
     private const string MainMenuScenePath =
         "Assets/Scenes/MainMenuScene.unity";
+
+    private const string MenuPrefabs = "Assets/Res/Prefabs/MainMenu/";
 
     private const string DemoScenePath =
         "Assets/Scenes/Scene_Demo.unity";
@@ -55,6 +59,8 @@ public class MainMenuSceneContractTests
             Assert.That(startup.FindProperty("gameRoot").objectReferenceValue, Is.EqualTo(gameRoot));
             AssertObjectReference(startup, "statusLabel");
             AssertObjectReference(startup, "progressFill");
+            Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(entry.transform.Find("Background")),
+                Is.EqualTo(MenuPrefabs + "MainMenuBackground.prefab"));
 
             using var root = new SerializedObject(gameRoot);
             foreach (string field in new[] { "gameManager", "dataManager", "inventoryManager", "saveManager", "settingsManager", "UIManager" })
@@ -124,6 +130,12 @@ public class MainMenuSceneContractTests
 
             Assert.That(canvas, Is.Not.Null);
             Assert.That(eventSystem, Is.Not.Null);
+            Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(canvas),
+                Is.EqualTo(MenuPrefabs + "MainMenu.prefab"));
+            Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(canvas.transform.Find("Background")),
+                Is.EqualTo(MenuPrefabs + "MainMenuBackground.prefab"));
+            Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(canvas.transform.Find("Content")),
+                Is.EqualTo(MenuPrefabs + "MainMenuContent.prefab"));
 
             Type gameRootType =
                 ResolveComponentType("GameRoot");
@@ -179,10 +191,89 @@ public class MainMenuSceneContractTests
             AssertObjectReference(
                 serializedController,
                 "fadeCanvasGroup");
+            AssertObjectReference(serializedController, "versionText");
         }
         finally
         {
             CloseScene(scene, openedByTest);
+        }
+    }
+
+    [TestCase(1920, 1080)]
+    [TestCase(1024, 768)]
+    [TestCase(1280, 800)]
+    [TestCase(2560, 1080)]
+    [TestCase(3840, 1080)]
+    [TestCase(1080, 1920)]
+    public void MainMenu_CoversScreenAndKeepsControlsAligned(int width, int height)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MenuPrefabs + "MainMenu.prefab");
+        Assert.That(prefab, Is.Not.Null);
+        var menu = UnityEngine.Object.Instantiate(prefab);
+        try
+        {
+            // 用实际 CanvasScaler 参数还原各分辨率下的 UI 尺寸，避免改动编辑器 Game View。
+            var scaler = menu.GetComponent<CanvasScaler>();
+            Assert.That(scaler.uiScaleMode, Is.EqualTo(CanvasScaler.ScaleMode.ScaleWithScreenSize));
+            Assert.That(scaler.screenMatchMode, Is.EqualTo(CanvasScaler.ScreenMatchMode.MatchWidthOrHeight));
+            var reference = scaler.referenceResolution;
+            float scale = Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(width / reference.x, 2f),
+                Mathf.Log(height / reference.y, 2f), scaler.matchWidthOrHeight));
+            menu.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            var root = (RectTransform)menu.transform;
+            root.localScale = Vector3.one;
+            root.sizeDelta = new Vector2(width, height) / scale;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(root);
+            Canvas.ForceUpdateCanvases();
+
+            Rect Bounds(string path)
+            {
+                var rect = (RectTransform)root.Find(path);
+                Vector3[] corners = new Vector3[4];
+                rect.GetWorldCorners(corners);
+                Vector2 min = root.InverseTransformPoint(corners[0]);
+                Vector2 max = root.InverseTransformPoint(corners[2]);
+                return new Rect(min, max - min);
+            }
+
+            var environment = root.Find("Background/Environment").GetComponent<Image>();
+            Rect background = Bounds("Background/Environment");
+            Assert.That(background.width / background.height,
+                Is.EqualTo(environment.sprite.rect.width / environment.sprite.rect.height).Within(0.002f));
+            Assert.That(background.xMin, Is.LessThanOrEqualTo(root.rect.xMin + 0.1f));
+            Assert.That(background.yMin, Is.LessThanOrEqualTo(root.rect.yMin + 0.1f));
+            Assert.That(background.xMax, Is.GreaterThanOrEqualTo(root.rect.xMax - 0.1f));
+            Assert.That(background.yMax, Is.GreaterThanOrEqualTo(root.rect.yMax - 0.1f));
+            Assert.That(root.Find("Background/Logo").GetComponent<Image>().preserveAspect, Is.True);
+            Assert.That(root.Find("VersionText").GetComponent<Graphic>().raycastTarget, Is.False);
+
+            Rect logo = Bounds("Background/Logo");
+            Rect start = Bounds("Content/StartButton");
+            Rect settings = Bounds("Content/SettingsButton");
+            Rect arrow = Bounds("Content/StartButton/Arrow");
+            foreach (Rect target in new[] { logo, start, settings, arrow, Bounds("VersionText") })
+            {
+                Assert.That(root.rect.Contains(target.min) && root.rect.Contains(target.max), Is.True, target.ToString());
+            }
+            Assert.That(start.center.x, Is.EqualTo(settings.center.x).Within(0.1f));
+            Assert.That(start.yMin, Is.GreaterThan(settings.yMax));
+            Assert.That(logo.yMin, Is.GreaterThan(start.yMax));
+            Assert.That(start.center.y, Is.EqualTo(arrow.center.y).Within(0.1f));
+            Assert.That(start.xMin - arrow.center.x, Is.EqualTo(19f).Within(0.1f));
+
+            Type focus = ResolveComponentType("MainMenuButtonFocus");
+            var hover = (IPointerEnterHandler)root.Find("Content/SettingsButton").GetComponent(focus);
+            hover.OnPointerEnter(null);
+            Rect moved = Bounds("Content/SettingsButton/Arrow");
+            Assert.That(moved.center.y, Is.EqualTo(settings.center.y).Within(0.1f));
+            Assert.That(moved.center.x, Is.EqualTo(arrow.center.x).Within(0.1f));
+            var select = (ISelectHandler)root.Find("Content/StartButton").GetComponent(focus);
+            select.OnSelect(null);
+            Assert.That(Bounds("Content/StartButton/Arrow").center, Is.EqualTo(arrow.center));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(menu);
         }
     }
 
