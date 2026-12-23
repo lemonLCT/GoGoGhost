@@ -4,6 +4,7 @@
 
 ## 项目工具
 
+- [Playtest/BootstrapPlayToolbar.cs](Playtest/BootstrapPlayToolbar.cs) 在原生播放键左侧提供“启动游戏”和“停止游戏”切换按钮，从 Bootstrap 启动，保留原生播放键的位置和启动设置。
 - [Content/](Content/README.md) 提供面板生成与换肤、游戏配置管理和资源检查。
 - [Tests/](Tests/README.md) 收录 EditMode 用例，运行时验收见 [PlayMode](../Tests/README.md)。
 - `BakeNavMeshByLayer.cs` 通过 `Tools/NavMesh/Bake Map And Obstacle Layers` 打开 `SampleScene`，按 Map 与 Obstacle 层烘焙并保存 NavMesh 数据。

@@ -21,6 +21,7 @@
 
 ## Bootstrap 启动
 
+- [BootstrapPlayToolbar.cs](../Editor/Playtest/BootstrapPlayToolbar.cs) 为本项目的 Unity 编辑器提供从 Bootstrap 启动游戏的工具栏按钮。
 - `Bootstrap/Bootstrap.cs` 校验场景、管理器与静态数据，预加载选档和设置面板，异步进入 `MainMenuScene`。
 - `Bootstrap/GameRoot.cs` 依次初始化游戏状态、静态数据、背包、存档、设置和 UI 管理器，启动检查通过后公开常驻实例。绑定场景音频、输入、相机、拾取和升级组件，销毁时解除订阅。
 
