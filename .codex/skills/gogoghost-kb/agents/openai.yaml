@@ -1,0 +1,4 @@
+interface:
+  display_name: "GoGoGhost 项目知识库"
+  short_description: "查项目历史踩坑、现行代码入口和测试用例，判断改动影响与回归范围"
+  default_prompt: "用 $gogoghost-kb 查换枪后读档如何恢复弹药和卡牌，列出相关代码、历史依据和回归用例。"

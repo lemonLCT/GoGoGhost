@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "PowerShell('{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"E:/foo/bar.meta\"}}' | powershell -NoProfile -File .claude/hooks/block-unity-binary-assets.ps1; \"---\"; '{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"E:/foo/bar.cs\"}}' | powershell -NoProfile -File .claude/hooks/block-unity-binary-assets.ps1; \"\\(end of cs test\\)\")"
-    ]
-  }
-}

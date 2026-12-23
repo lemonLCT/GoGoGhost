@@ -1,0 +1,85 @@
+commit	cards	evidence	scope
+01519302371296c7c5ccd5d0300e46e018ece652	start-flow	Bootstrap 初始化常驻管理器并预加载面板，主菜单移除 GameRoot，更新场景顺序测试	base
+3f9d1fa2c7475bbc15bebc0e1251c624d34e0754	skill-tools	合并 c750850 + f3af2fd，文件树与 f3af2fd 相同	base
+f3af2fda3f968e4848c56e57b4a64aa9ded3251b	hit-query,kill-credit,skill-tools,trace-evidence,combat-model,frame-cost,data-change,asset-chain,enemy-animation,ui-layout,font-glyph	飞行本体命中与玩家击杀计数修复，集成项目工具与试玩证据	base
+c75085075ac3e5890d3c3c9d781e8b276a7b1da7	-	合并 00c7fe5 + 5017d90	base
+5017d907eb8ff26ee7fb311bb8ce7d576441cb64	asset-chain	UI 图片及配套元文件改英文名，复查动态路径	base
+e282e6a9e66ee22845a38101796c558e7d0d2e6e	skill-tools	关闭 Play 域重载，检查跨轮静态状态与事件	base
+2a1c417a5c317e0f186414c831deb3cf97b159b7	panel-binding,asset-chain,font-glyph	TMP fallback 增加心形字形	base
+3d1e36dd51d3c5bf63fbdade609b0aeb4d86df20	inventory	主菜单场景扩容，区别新局与恢复容量	base
+43105448e4ae7330752716a55704849ebe79d433	weapon-config	AK47 攻击范围字段从 10 改到 200，仍需检查消费者	base
+4a624972a66aee2130381114830accab7c8cf32a	start-flow	结算重开改走 Scene_Demo	base
+44592d0849541723d51d575f7c9f5ddd42aa64de	hit-query	第三人称准星与相机碰撞	base
+504c9796b561099d9fc0fd1be5f3fd3e70ff1a1b	modal-input	设置关闭帧输入穿透	base
+a4ea956ec6f0b393b8880269a81be40ddb6288b6	panel-binding,asset-chain	Scene_Demo 面板与主菜单接入	base
+139f238dfa405ebd2cd365fd9577081bfeba603e	slot-recovery,wave-checkpoint,weapon-restore,inventory,level-queue,rebind-list,settings-flow,modal-input,start-flow,data-change	设置、三槽、局内恢复与存档界面	base
+ef4b370517a1e718c83085c728ceea3720cb278f	rebind-list,panel-binding,level-queue	强化界面改为统一面板框架	base
+e5d20edebf3f76484eeb026ed23f51c6f19cd6ef	-	合并 94c9ebc + 633f8d1	base
+633f8d14d1704df07b74a1c8cd55e580dd79b77c	-	更新项目导航，不能据此推断当前实现	base
+80639c19b7b01ba1fa14f31a4e870c78a9892edd	level-queue,kill-credit,wave-checkpoint,game-state,rebind-list	经验升级选择、伤害归属与延迟结算	base
+8538160942bf600b31da3631d9c5738466ba8717	game-state,wave-checkpoint,panel-binding,enemy-health	战斗状态、背包、结算与 HUD	base
+9eb35fc6b19373f0c3c30963636498b896cca498	start-flow	新增主菜单与场景入口	base
+4a5867df6732901bb930e439ef491a1ee8ac0cb7	game-state,modal-input,ui-layout	暂停面板与状态	base
+71ded94f2a81f815d49f80339d30511bbf82bd30	panel-binding,swap-weapon	玩家界面改为 Panel 与 Presenter	base
+94c9ebcfff59c060cb3d3e8f392e5125746f7e8d	panel-binding	演示场景加入玩家面板	base
+77ecf9c2c893d9948a879adf27a1524f6e3be82f	panel-binding,swap-weapon	演示场景 UI、武器与摄像机联动	base
+187f551102317e440dd3ed885d76fd944b9a01da	panel-binding	UIManager 面板开关与资源组织调整	base
+ddc72b18c0081c8b13c1c1819d5add45fc8ed789	start-flow	GameRoot 面板兜底的历史版本	base
+20609de19eb4687790f6ce93442aec8547d7aac5	inventory,slot-recovery	背包存取框架	base
+2cf6c456ff4282f11a5e34605823b7b760396904	weapon-config	修复基类重复序列化后坐力	base
+0fc88029bc895aa1493c708046236bd50397b096	weapon-config,data-change	武器属性读取 WeaponInfo	base
+34ab17e0f750d9ba286621bf3535c6ba42918731	swap-weapon	弹药显示通知调整	base
+748e2f2872799207af31d5333c6b0506dfc0b511	inventory,data-change	物品效果与数据目录整理	base
+2bcdeaeeb20ff6ea0f19945932f83eb21a1b3bbe	data-change	静态物品类型、武器定义与导航	base
+6f77bcb03f791fd2495be8ef5a07cbadf5e42e5d	-	合并 841a2be + 4e605b4	base
+4e605b46a43ae8a8dbaecc5cd743ed525c0c6d13	enemy-navigation,enemy-animation	新场景，近战脚本迁移与飞行敌人	base
+3c29a81c0ce25c72d9915cfaedb515ebcea2e6ed	-	合并 5029e35 + 6e41f55	base
+841a2be2cde70145a87ab5a347390f2db63db66c	swap-weapon	玩家面板、弹药绑定与武器信息	base
+a61d3874ef97debc83ee7d0c05126d7391c81b9d	panel-binding,enemy-health	早期玩家战斗 HUD	base
+cbd87778f43adb27a29cb9b02f8df5966d159fc9	skill-tools	项目 Skill 与助手导航	base
+95a79518ae263d4c0182a0ce806f2c3cd4190205	-	合并 5029e35 + 6e41f55	base
+6e41f555e77a5d1c44301a302184a7f12cc8569b	asset-chain	SampleScene 与忽略规则变动	base
+5029e357e88b4c520f1f59123867ee8683f04e01	skill-tools	共享开发 Skill 引入	base
+d3f45c0485b9b6d236e92610a948be32b61e9d02	-	AI 文件忽略规则调整	base
+38c070771422edc84eccb10f1e3391b1fa7d5266	-	合并 ad51de6 + 082de47	base
+082de47e1dc11e43d1c25850e9aabf24bbde14ae	asset-chain	SampleScene 删除较多内容，提交说明不足以归因	base
+ad51de61973dbcac27f1b891f40f58963812faae	staff-shot	法杖预制体变动	base
+187636f593aeb8dd977c47ebb1326a94d2111e92	-	合并 8396b55 + 40f88c8	base
+40f88c89c4af846650f77bf967b5c269f07caf00	asset-chain	SampleScene 内容修订，具体起因未证实	base
+ce442b3a1dad20cbdc49342a7da36acdfb45748f	-	合并 5a8cf28 + 97f1be1	base
+97f1be14d2100b39edf1d698101b0b59a879e6af	asset-chain	场景、字体与依赖元数据同步调整	base
+5eb675b936f7e25102b0d5fec303a2b36a4e57f6	-	合并 ea0b762 + 8396b55	base
+8396b5587e782f880e9201608420d176bee5529d	-	合并 dd2df98 + e890c80	base
+e890c80fe981257b5194dbf1c03c732990b42eb0	level-queue	早期强化与等级管理	base
+dd2df989749257c8ce66418a0cab3e410edcd362	staff-shot	元素卡保留法杖追踪载体	base
+5c9a10492d9733686ce089aa66118d0016454c5c	staff-shot	法杖与追踪弹初版	base
+a8707a65afabf3d6f54dc56bb695405e24601c33	staff-shot,weapon-config	燃烧、冰冻、卡槽与射击上下文	base
+e9a3c1071b450fcfa57b18cb1c233711e84f94ba	swap-weapon,pool-cycle	丢弃速度修正与尾焰迁移	base
+ea0b762b7fd22751b4e09eb8416790c5df9ce73b	panel-binding	场景准心和血条	base
+b0d218063812fb7422b778d680682ed34bd388e3	weapon-config	AutomaticRifle 冲突修正	base
+a551b869fe30d3f5896d33398015b145ebb7eb89	-	合并 807f939 + f5ff03a	base
+f5ff03ac8f31300ed8e2ad4ea6f6eb11f7a6fb55	-	合并 383def2 + 7bc43fc	base
+7bc43fc1b231feba817214778b303fb6d1a2bfb9	enemy-navigation,pool-cycle	敌人攻击槽、对象池、弹体与拖尾	base
+807f939a558d74d796338dc440e6d8e6a69b7064	-	合并 6001304 + bf9e8ca	base
+bf9e8ca408a7e34afd3fc820be2cd1c35cf9b6b2	swap-weapon,weapon-restore	武器拾取与丢弃	base
+b33f47256f5a4c34148164b63375c4378a4ba881	weapon-restore,weapon-config	武器特效卡与插槽	base
+00c7fe5b502fb671524038d471aea78bef0215bc	-	忽略规则调整	base
+14d4a64d69d12a7652d7ae9bdd88a4c99d633933	-	AI 文件跟踪范围调整	base
+600130415972fcdcec187d71f9315e09035d99e6	-	合并 8311eb2 + 383def2	base
+8311eb25ea3a03f667d0f908c7e8dcd42a09a0be	-	合并 9ee898d + 3ca4cbd	base
+9ee898dd2e1cfd0aa48f58ad1c7818741d10226d	-	渲染设置、工程文件与忽略规则	base
+5a8cf2849a76f6e340c45ab553a784788dacd2ab	-	助手配置及项目约束	base
+383def2479c178f5b6c5ffe135e242efb19bc2fc	swap-weapon	早期生命与弹药显示	base
+ed05e93ad3c2330cca0693b31db180b3ace10725	-	合并 d2cf020 + 3ca4cbd	base
+3ca4cbdb9bb31baf852925a12f5c7e49b703e0ec	-	合并 ad313ec + e767e7f	base
+e767e7f65568eeed2a028d2522e0acf96681160f	wave-checkpoint,game-state,settings-flow	刷怪器、背景音乐与玩家武器控制	base
+ad313ecd8a8a718c275a81da74cb9db787f82720	-	合并 1561ee5 + ac74bc6	base
+ac74bc6abc0dbec02239512c1f3615bf40c9b888	game-state,hit-query	初始移动、相机、武器和伤害接口	base
+d2cf020a6d3452f9c30b15e96b3eb7515ffada6c	-	渲染配置、依赖锁与引擎版本	base
+304973b961dd3a664c6a0370ed5e96ddfcb99507	-	说明文件调整	base
+1561ee593c3040a3573dcd6ff54188bb66799ed3	-	协作说明	base
+4be43bf4b8a53dbcadb58aad3e08e3dba65162d6	-	工程忽略规则	base
+0fa7efe8541c0f59b8f2f02d43ad21061f149688	-	Unity 工程和 LFS 初始化	base
+21b4a19fdce01a1be283e4637236075eb434d458	-	仓库初始说明与许可	base
+ac39b76a4eed98847f469a1d1d65dd0b66f6ece9	swap-weapon	旧 HighFrequencyHudController 图标与弹量显示，现行使用 PlayerPresenter	other
+747f6b7133831ba2729250993755c0a19304ebdd	enemy-health	敌人血条外观字段和 ConfigureAppearance，当前祖先链无此提交	other
