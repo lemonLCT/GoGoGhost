@@ -1,14 +1,15 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 主菜单控制器，负责管理主菜单界面和相关交互逻辑
 public class MainMenuController : MonoBehaviour
 {
     [Header("UI面板引用")]
     [SerializeField] private Button startButton;
-    [SerializeField] private Button settingsButton;             // 设置按钮
-    [SerializeField] private CanvasGroup fadeCanvasGroup;       // 渐变面板，用于过渡效果
+    [SerializeField] private Button settingsButton;
+    [SerializeField] private TMP_Text versionText;
+    [SerializeField] private CanvasGroup fadeCanvasGroup;
 
     [Header("过渡设置")]
     [SerializeField, Min(0f)] private float fadeDuration = 0.5f;
@@ -26,6 +27,7 @@ public class MainMenuController : MonoBehaviour
         }
 
         GameRoot.Instance.Game.EnterMainMenu();
+        versionText.text = $"v{Application.version}";
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
         fadeCanvasGroup.alpha = 0f;
@@ -41,7 +43,6 @@ public class MainMenuController : MonoBehaviour
         settingsButton.onClick.RemoveListener(HandleSettingsButtonClicked);
     }
 
-    // 开始按钮点击事件处理
     private void HandleStartButtonClicked()
     {
         var panel = (SaveSlotPanel)GameRoot.Instance.UI.OpenPanel(UIConst.SaveSlotPanel);
@@ -60,13 +61,12 @@ public class MainMenuController : MonoBehaviour
         SceneFlow.BeginGameFromSlot(slotNumber);
         StartCoroutine(FadeAndLoadScene());
     }
-    // 设置按钮点击事件处理
+
     private void HandleSettingsButtonClicked()
     {
         GameRoot.Instance.UI.OpenPanel(UIConst.SettingsPanel);
     }
 
-    // 渐变过渡并加载游戏场景
     private IEnumerator FadeAndLoadScene()
     {
         float elapsedTime = 0f;
@@ -76,7 +76,7 @@ public class MainMenuController : MonoBehaviour
             fadeCanvasGroup.alpha = Mathf.Clamp01(elapsedTime / fadeDuration); // 计算渐变透明度
             yield return null; // 等待下一帧
         }
-        fadeCanvasGroup.alpha = 1f; // 确保最终透明度为1
+        fadeCanvasGroup.alpha = 1f;
         yield return SceneFlow.LoadGameplayAsync();
     }
 }

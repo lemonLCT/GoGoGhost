@@ -16,7 +16,8 @@
 - `Res/Audio/BGM/` 保存背景音乐，播放逻辑见 [AudioManager.cs](Scripts/Framework/Audio/AudioManager.cs)。
 - `Res/Animation/Enemy/` 保存敌人动画控制器，驱动脚本在 [Gameplay/Enemy/](Scripts/Client/Gameplay/Enemy/)。
 - `Res/Materials/` 保存弹药、弹道、法杖等材质。
-- `Res/Prefabs/` 按 `Characters/`、`Enemy/`、`Weapon/`、`Projectile/` 和 `Card/` 存放预制体。
+- `Res/Prefabs/` 按 `Characters/`、`Enemy/`、`Weapon/`、`Projectile/`、`Card/` 和 `MainMenu/` 存放预制体。
+- [MainMenu.prefab](Res/Prefabs/MainMenu/MainMenu.prefab) 嵌套按钮组 `MainMenuContent` 和与启动页共用的 `MainMenuBackground`。原始合成图保存在 `Res/UI/`。
 
 ## 运行时加载资源 Resources
 
@@ -24,7 +25,7 @@
 
 - `Resources/GameData/` 保存物品数据库、武器配置、卡牌和背包测试表。注册列表由配置资产保存，[查询索引](Scripts/Client/Data/Runtime/) 加载时在内存中重建。
 - `Resources/Prefabs/` 保存可动态加载的武器和 UI 面板。面板路径见 [客户端注册表](Scripts/Client/UI/Registry/PanelRegistry.cs)。
-- `Resources/UI/` 保存玩家 HUD、武器图标和通用 UI 贴图。
+- `Resources/UI/` 保存玩家 HUD、武器图标和通用 UI 贴图。`MainMenu/` 下的 `TrainingGround.png` 和 `GoGoGhostLogo.png` 分别用作菜单背景和标题。
 - `Resources/Animation/` 保存背包槽位的悬停与选中动画。
 
 ## 其他目录

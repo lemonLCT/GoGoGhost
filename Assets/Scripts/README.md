@@ -25,6 +25,11 @@
 - `Bootstrap/Bootstrap.cs` 校验场景、管理器与静态数据，预加载选档和设置面板，异步进入 `MainMenuScene`。
 - `Bootstrap/GameRoot.cs` 依次初始化游戏状态、静态数据、背包、存档、设置和 UI 管理器，启动检查通过后公开常驻实例。绑定场景音频、输入、相机、拾取和升级组件，销毁时解除订阅。
 
+## Client/UI 主菜单
+
+- [MainMenuController.cs](Client/UI/MainMenu/MainMenuController.cs) 负责显示版本号、打开选档和设置面板、选档后淡出进局。
+- [MainMenuButtonFocus.cs](Client/UI/MainMenu/MainMenuButtonFocus.cs) 让共用箭头跟随指针悬停或导航选中的按钮。
+
 ## Client/Flow 流程
 
 - `Client/Flow/GameManager.cs` 游戏整体状态管理，维护游玩、暂停、背包、升级选择与结算状态。

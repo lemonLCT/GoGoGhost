@@ -163,6 +163,9 @@ public sealed class SaveLifecyclePlayModeTests
         Assert.That(cache["SettingsPanel"], Is.InstanceOf<GameObject>());
         Assert.That(FindActiveComponent(ResolveType("SaveSlotPanel")), Is.Null);
         Assert.That(FindActiveComponent(ResolveType("SettingsPanel")), Is.Null);
+        var menu = FindActiveComponent(ResolveType("MainMenuController"));
+        var version = menu.transform.Find("VersionText").GetComponent(ResolveType("TMPro.TMP_Text"));
+        Assert.That(ReadProperty<string>(version, "text"), Is.EqualTo($"v{Application.version}"));
 
         Click("SettingsButton");
         Assert.That(FindActiveComponent(ResolveType("SettingsPanel")), Is.Not.Null);
